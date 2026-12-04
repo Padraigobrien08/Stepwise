@@ -86,7 +86,6 @@ export function ImageUpload({ onJobStarted, disabled }: Props) {
         Or select a folder →
       </button>
       <input ref={folderInputRef} type="file"
-        // @ts-expect-error webkitdirectory non-standard
         webkitdirectory="" multiple className="hidden"
         onChange={e => e.target.files && addFiles(e.target.files)} />
 
