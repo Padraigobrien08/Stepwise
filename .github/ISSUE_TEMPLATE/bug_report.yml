@@ -11,7 +11,7 @@ body:
         first to avoid duplicates.
 
         Do **not** report security vulnerabilities here — follow
-        [SECURITY.md](https://github.com/Padraigobrien08/Stepwise/blob/main/SECURITY.md).
+        GitHub's private vulnerability reporting (Security tab → Report a vulnerability).
   - type: textarea
     id: what-happened
     attributes:
@@ -77,5 +77,5 @@ body:
       options:
         - label: I searched existing issues and this is not a duplicate.
           required: true
-        - label: I am not reporting a security vulnerability (those go through SECURITY.md).
+        - label: I am not reporting a security vulnerability (those go through private vulnerability reporting).
           required: true

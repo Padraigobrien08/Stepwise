@@ -3,8 +3,6 @@
 Thanks for your interest in contributing! This guide covers local setup, the
 checks your change must pass, and what we expect in a pull request.
 
-By participating you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
-
 ## Project layout
 
 Stepwise is a Python backend (`stepwise/`) plus a Next.js frontend (`web/`).
@@ -110,8 +108,7 @@ disable rules to make a check pass unless you can justify it in the PR.
 - **Update docs** (README, CHANGELOG, etc.) when behavior or setup changes.
 - **Add a CHANGELOG entry** under the `[Unreleased]` section following the
   [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
-- **Don't commit secrets.** Never commit `.env` or API keys. See
-  [SECURITY.md](SECURITY.md#handling-secrets).
+- **Don't commit secrets.** Never commit `.env` or API keys.
 
 ## Releasing
 
@@ -167,5 +164,5 @@ repository" button automatically.
 ## Reporting bugs & requesting features
 
 Use the [issue templates](https://github.com/Padraigobrien08/Stepwise/issues/new/choose).
-For anything security-related, follow [SECURITY.md](SECURITY.md) instead of
+For anything security-related, use GitHub's private vulnerability reporting (Security tab → Report a vulnerability) instead of
 opening a public issue.
