@@ -53,7 +53,7 @@ jiter==0.16.0
 joblib==1.5.3
 jsonschema-specifications==2025.9.1
 jsonschema==4.26.0
-kubernetes==36.0.2
+kubernetes==37.0.3
 llvmlite==0.48.0
 markdown-it-py==4.2.0
 MarkupSafe==3.0.3
