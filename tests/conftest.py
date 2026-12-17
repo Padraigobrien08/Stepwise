@@ -3,15 +3,33 @@
 import os
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 from unittest.mock import MagicMock
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+
+# Each test session gets a throwaway Postgres database, built by the real
+# migrations, on the server named by TEST_DATABASE_URL (default: docker-compose's db).
+_server_url = make_url(
+    os.environ.get(
+        "TEST_DATABASE_URL", "postgresql+psycopg://stepwise:stepwise@localhost:5432/stepwise"
+    )
+)
+_test_db_name = f"stepwise_test_{uuid.uuid4().hex[:8]}"
+_admin_engine = create_engine(_server_url, isolation_level="AUTOCOMMIT")
+with _admin_engine.connect() as _conn:
+    _conn.execute(text(f'CREATE DATABASE "{_test_db_name}"'))
 
 # Isolate test data and disable background schedulers before Settings loads.
 _test_root = tempfile.mkdtemp(prefix="stepwise_test_")
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-key-not-used-in-unit-tests")
 os.environ.setdefault("WATCHER_POLL_ENABLED", "false")
+os.environ["DATABASE_URL"] = _server_url.set(database=_test_db_name).render_as_string(
+    hide_password=False
+)
 os.environ["DATA_DIR"] = _test_root
-os.environ["DB_PATH"] = str(Path(_test_root) / "stepwise.db")
 os.environ["CHROMA_PATH"] = str(Path(_test_root) / "chroma")
 os.environ["FRAMES_DIR"] = str(Path(_test_root) / "frames")
 
@@ -26,7 +44,17 @@ for _mod in (
     sys.modules.setdefault(_mod, MagicMock())
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
+
+command.upgrade(Config(str(Path(__file__).parent.parent / "alembic.ini")), "head")
+
+
+def pytest_sessionfinish(session, exitstatus):
+    with _admin_engine.connect() as conn:
+        conn.execute(text(f'DROP DATABASE IF EXISTS "{_test_db_name}" WITH (FORCE)'))
+    _admin_engine.dispose()
 
 
 @pytest.fixture(scope="session")
