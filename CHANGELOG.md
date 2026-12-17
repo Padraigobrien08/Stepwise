@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Relational data moves from SQLite to Postgres, with the schema managed by
+  Alembic migrations instead of `create_all` plus hand-written `ALTER`s at
+  startup. Set `DATABASE_URL` (`postgres://` and `postgresql://` URLs are
+  accepted); `DB_PATH` is removed. The Docker image runs `alembic upgrade head`
+  on start, `docker compose` adds a `db` service, and tests and CI run against
+  real Postgres. Existing installs copy their data across with
+  `scripts/sqlite_to_postgres.py` (see README, "Upgrading from SQLite").
+  Postgres enforces foreign keys, so writes naming a `library_id` that has no
+  `libraries` row now fail instead of creating orphaned rows.
+
 - Default Claude models updated to current releases. `CONSOLIDATION_MODEL` moves
   from `claude-sonnet-4-6` to `claude-sonnet-5`, which is both newer and cheaper
   ($2/$10 per MTok against $3/$15), and `STRUCTURING_MODEL` drops its date

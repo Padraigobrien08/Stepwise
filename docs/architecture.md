@@ -9,7 +9,7 @@ tradeoffs each one makes. It complements the pipeline walkthroughs in the
 Stepwise is two services plus an integration:
 
 - **Backend** — a FastAPI app (`stepwise/`) that owns ingestion, indexing, and
-  retrieval. State lives in **ChromaDB** (vectors) and **SQLite/SQLAlchemy**
+  retrieval. State lives in **ChromaDB** (vectors) and **Postgres/SQLAlchemy**
   (relational).
 - **Frontend** — a Next.js dashboard (`web/`) for ingesting sources and querying
   the library.
@@ -63,19 +63,22 @@ the shortlist keeps the cost bounded.
 **Tradeoff.** Extra model to load and run per query. Worth it for precision on
 the handful of results a user actually sees.
 
-### 4. Split storage: ChromaDB for vectors, SQLite for relations
+### 4. Split storage: ChromaDB for vectors, Postgres for relations
 
 **Decision.** Vectors live in ChromaDB; tutorials, steps, jobs, and query logs
-live in SQLite via SQLAlchemy.
+live in Postgres via SQLAlchemy, with the schema managed by Alembic migrations.
 
 **Why.** Each store does what it is good at — ANN search vs. relational queries,
-joins, and telemetry. SQLite keeps operational overhead near zero for a
-single-node deployment.
+joins, and telemetry. This started on SQLite, which kept operational overhead
+near zero for a single node. It moved to Postgres for concurrent writers,
+enforced foreign keys (SQLite leaves them off by default), and versioned schema
+migrations in place of hand-written `ALTER`s at startup.
 
-**Tradeoff.** Two stores to keep consistent, and SQLite is single-writer — fine
-at this scale, a migration target if the workload grows. Multi-tenancy (per-tenant
-namespacing across both stores) is deferred to a later phase — see
-[roadmap.md](roadmap.md).
+**Tradeoff.** Two stores to keep consistent: a step row and its vector are not
+written in one transaction, which is what `/admin/consistency` exists to catch.
+Moving the vectors into Postgres with pgvector would remove that seam.
+Multi-tenancy (per-tenant namespacing across both stores) is deferred to a later
+phase — see [roadmap.md](roadmap.md).
 
 ### 5. Per-stage Claude model configuration
 
