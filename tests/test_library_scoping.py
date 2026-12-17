@@ -4,6 +4,7 @@ import uuid
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pytest
 
 from stepwise.indexing.indexer import TEXT_EMB_DIM
 
@@ -198,3 +199,25 @@ class TestLibraryApi:
         ids = {t["id"] for t in got}
         assert f"t-{lib_a}" in ids
         assert f"t-{lib_b}" not in ids
+
+    @pytest.mark.parametrize("path, kwargs", [
+        ("/ingest", {"json": {"url": "https://youtu.be/x"}}),
+        ("/ingest/images", {"data": {"title": "t"}, "files": {"files": ("a.png", b"x")}}),
+        ("/ingest/notion", {"json": {"page_id": "p", "notion_token": "t"}}),
+        ("/ingest/drive", {"json": {"source_url": "d://x", "title": "t", "video_id": "v",
+                                    "transcript": [], "frames": []}}),
+        ("/watchers", {"json": {"source_type": "youtube_channel", "source_id": "c"}}),
+        ("/query", {"json": {"query": "q"}}),
+        ("/query/sync", {"json": {"query": "q"}}),
+        ("/feedback", {"json": {"query": "q", "step_id": "s", "helpful": True}}),
+    ])
+    def test_unknown_library_is_404(self, app_client, path, kwargs):
+        # Postgres would reject the write with a foreign-key error (a 500), or the
+        # retriever would drop the query log; reject the request up front instead.
+        if "json" in kwargs:
+            kwargs["json"]["library_id"] = "no-such-library"
+        else:
+            kwargs["data"]["library_id"] = "no-such-library"
+        resp = app_client.post(path, **kwargs)
+        assert resp.status_code == 404
+        assert resp.json()["detail"] == "Library not found"

@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on start, `docker compose` adds a `db` service, and tests and CI run against
   real Postgres. Existing installs copy their data across with
   `scripts/sqlite_to_postgres.py` (see README, "Upgrading from SQLite").
-  Postgres enforces foreign keys, so writes naming a `library_id` that has no
-  `libraries` row now fail instead of creating orphaned rows.
+  Postgres enforces foreign keys, so a `library_id` must name an existing
+  library: the ingest, watcher, query and feedback endpoints now return 404 for
+  an unknown one instead of creating orphaned rows.
 
 - Default Claude models updated to current releases. `CONSOLIDATION_MODEL` moves
   from `claude-sonnet-4-6` to `claude-sonnet-5`, which is both newer and cheaper
