@@ -142,10 +142,13 @@ class TestIndexMetadataCarriesLibrary:
 class TestQueryLogScoped:
     def test_query_log_written_with_library_id(self):
         from stepwise.indexing.indexer import get_db_session
-        from stepwise.models import QueryLogDB
+        from stepwise.models import LibraryDB, QueryLogDB
         from stepwise.retrieval import retriever
 
         lib = f"lib-{uuid.uuid4().hex[:8]}"
+        with get_db_session() as session:
+            session.add(LibraryDB(id=lib, name="Scoped"))
+            session.commit()
         # Empty retrieval → early return after writing the log (no LLM call needed).
         empty = FakeChroma({"steps": FakeCollection([]),
                             "tutorial_centroids": FakeCollection([])})
@@ -180,10 +183,11 @@ class TestLibraryApi:
 
     def test_tutorials_filtered_by_library(self, app_client):
         from stepwise.indexing.indexer import get_db_session
-        from stepwise.models import TutorialDB
+        from stepwise.models import LibraryDB, TutorialDB
 
         lib_a, lib_b = f"a-{uuid.uuid4().hex[:6]}", f"b-{uuid.uuid4().hex[:6]}"
         with get_db_session() as session:
+            session.add_all([LibraryDB(id=lib_a, name="A"), LibraryDB(id=lib_b, name="B")])
             session.add(TutorialDB(id=f"t-{lib_a}", library_id=lib_a,
                                    source_url=f"u://{lib_a}", title="A"))
             session.add(TutorialDB(id=f"t-{lib_b}", library_id=lib_b,

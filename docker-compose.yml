@@ -1,4 +1,22 @@
 services:
+  db:
+    # pgvector image so the vector extension is available when steps move off Chroma.
+    image: pgvector/pgvector:pg17
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: stepwise
+      POSTGRES_PASSWORD: stepwise
+      POSTGRES_DB: stepwise
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stepwise -d stepwise"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
   api:
     build: .
     ports:
@@ -6,13 +24,16 @@ services:
     env_file:
       - .env
     environment:
+      DATABASE_URL: postgresql+psycopg://stepwise:stepwise@db:5432/stepwise
       DATA_DIR: /app/data
-      DB_PATH: /app/data/stepwise.db
       CHROMA_PATH: /app/data/chroma
       FRAMES_DIR: /app/data/frames
     volumes:
       - ./data:/app/data
       - ./stepwise:/app/stepwise   # live source mount — restart picks up changes
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   web:
@@ -35,3 +56,6 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+
+volumes:
+  pgdata:
