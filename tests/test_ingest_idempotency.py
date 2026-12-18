@@ -2,6 +2,8 @@
 
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 
 class _FakeSessionCtx:
     def __init__(self, session):
@@ -110,3 +112,17 @@ class TestIngestIdempotency:
         data = resp.json()
         assert data["existing"] is True
         assert data["tutorial_id"] == "notion-tut"
+
+
+@pytest.mark.parametrize("url", ["https://vimeo.com/123456789", "not a url"])
+def test_non_youtube_url_is_rejected_before_queueing(app_client, url):
+    with patch("stepwise.api.app.run_youtube_ingestion") as task:
+        resp = app_client.post("/ingest", json={"url": url})
+    assert resp.status_code == 422
+    task.assert_not_called()
+
+
+def test_rejection_detail_is_a_displayable_string(app_client):
+    # The web ingest modal shows `data.detail` as the error message.
+    resp = app_client.post("/ingest", json={"url": "https://vimeo.com/123456789"})
+    assert resp.json() == {"detail": "Not a YouTube video URL"}

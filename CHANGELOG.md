@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ($2/$10 per MTok against $3/$15), and `STRUCTURING_MODEL` drops its date
   suffix to the current `claude-haiku-4-5`. `HYDE_MODEL` and `SYNTHESIS_MODEL`
   are unchanged. Set the environment variables to pin the previous IDs.
+- `POST /ingest` returns 422 ("Not a YouTube video URL") for a URL it can't
+  take a YouTube video ID from, instead of accepting it with a 202 and failing
+  the job in the background.
 
 ## [0.1.0] - 2026-07-07
 
