@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   suffix to the current `claude-haiku-4-5`. `HYDE_MODEL` and `SYNTHESIS_MODEL`
   are unchanged. Set the environment variables to pin the previous IDs.
 
+### Fixed
+
+- Step structuring no longer fails on every call. `structure_segment` passed
+  `betas=` to the non-beta `messages.create`, which the SDK rejects with a
+  `TypeError` before sending, so ingestion from every source (YouTube, Drive,
+  Notion, screenshots) failed at the structuring stage. Prompt caching needs
+  no beta flag; `cache_control` on the system prompt is unchanged.
+
 ## [0.1.0] - 2026-07-07
 
 ### Added
