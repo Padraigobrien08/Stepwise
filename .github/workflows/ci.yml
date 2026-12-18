@@ -26,7 +26,8 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install -e ".[dev]"
+        # Same pins as the Docker image, so tests run against what ships.
+        run: pip install -c constraints.txt -e ".[dev]"
 
       - name: Ruff
         run: python3 -m ruff check stepwise tests scripts
