@@ -7,7 +7,7 @@ aiohttp==3.14.1
 aiosignal==1.4.0
 annotated-doc==0.0.4
 annotated-types==0.7.0
-anthropic==0.116.0
+anthropic==2.16.0
 anyio==4.14.1
 APScheduler==3.11.3
 attrs==26.1.0
@@ -41,9 +41,11 @@ greenlet==3.5.3
 grpcio==1.81.1
 h11==0.16.0
 hf-xet==1.5.1
+httpcore2==2.18.1
 httpcore==1.0.9
 httplib2==0.32.0
 httptools==0.8.0
+httpx2==2.18.1
 httpx==0.28.1
 huggingface_hub==1.22.0
 idna==3.18
@@ -138,6 +140,7 @@ torch==2.12.1
 tqdm==4.68.4
 transformers==5.13.0
 triton==3.7.1
+truststore==0.10.5
 typer==0.26.8
 typing-inspection==0.4.2
 typing_extensions==4.16.0
