@@ -211,12 +211,14 @@ def ingest(req: IngestRequest, background_tasks: BackgroundTasks) -> dict:
     with get_db_session() as session:
         session.add(JobDB(
             id=job_id, status="pending", library_id=req.library_id,
-            source_type="youtube", source_url=req.url, title=req.title,
+            source_type="youtube", source_url=canonical, title=req.title,
         ))
         session.commit()
 
+    # Pass the canonical URL on so the tutorial is stored under the same form the
+    # duplicate check above looks up.
     background_tasks.add_task(
-        run_youtube_ingestion, job_id, req.url, req.title, library_id=req.library_id
+        run_youtube_ingestion, job_id, canonical, req.title, library_id=req.library_id
     )
     return {"job_id": job_id}
 
