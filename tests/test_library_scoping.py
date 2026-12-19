@@ -8,16 +8,6 @@ import numpy as np
 from stepwise.indexing.indexer import TEXT_EMB_DIM
 
 
-class FakeChroma:
-    """Stands in for the Chroma client the indexer still mirrors writes to."""
-
-    def __init__(self, collections):
-        self._collections = collections
-
-    def get_or_create_collection(self, name):
-        return self._collections[name]
-
-
 def _two_libraries() -> tuple[str, str]:
     """Two libraries, one tutorial each, two steps per tutorial, all with vectors."""
     from stepwise.indexing.indexer import _fuse_embeddings, get_db_session
@@ -65,41 +55,39 @@ class TestCrossLibraryIsolation:
         assert {m["step_id"] for m in metas_b} <= {f"{lib_b}-s1", f"{lib_b}-s2"}
 
 
-class TestIndexMetadataCarriesLibrary:
-    def test_step_and_centroid_metadata_include_library_id(self):
+class TestIndexWritesLibrary:
+    def test_indexed_step_rows_carry_library_id(self):
         from stepwise.indexing import indexer
-        from stepwise.models import Step, Tutorial
+        from stepwise.models import LibraryDB, Step, StepDB, Tutorial
 
+        lib, tid = f"lib-{uuid.uuid4().hex[:8]}", f"tut-{uuid.uuid4().hex[:8]}"
+        with indexer.get_db_session() as session:
+            session.add(LibraryDB(id=lib, name=lib))
+            session.commit()
         tutorial = Tutorial(
-            id="tutA",
-            library_id="libA",
-            source_url="https://example.com/a",
+            id=tid,
+            library_id=lib,
+            source_url=f"https://example.com/{tid}",
             title="A",
             steps=[
-                Step(id="s1", tutorial_id="tutA", library_id="libA",
+                Step(id=f"{tid}-1", tutorial_id=tid, library_id=lib,
                      step_number=1, title="One", description="Do one."),
-                Step(id="s2", tutorial_id="tutA", library_id="libA",
+                Step(id=f"{tid}-2", tutorial_id=tid, library_id=lib,
                      step_number=2, title="Two", description="Do two."),
             ],
         )
-
-        steps_col, centroids_col = MagicMock(), MagicMock()
-        chroma = FakeChroma({"steps": steps_col, "tutorial_centroids": centroids_col})
         text_model = MagicMock()
         text_model.encode.return_value = np.ones((2, TEXT_EMB_DIM), dtype=np.float32)
 
         with (
-            patch.object(indexer, "_get_chroma", return_value=chroma),
             patch.object(indexer, "_get_text_model", return_value=text_model),
             patch.object(indexer, "_get_clip_model", return_value=MagicMock()),
         ):
-            texts, embeddings = indexer._embed_steps(tutorial.steps)
-            indexer._index_vectors(tutorial, texts, embeddings, indexer._centroid(embeddings))
+            indexer.index_tutorial(tutorial)
 
-        step_metas = steps_col.upsert.call_args.kwargs["metadatas"]
-        assert all(m["library_id"] == "libA" for m in step_metas)
-        centroid_metas = centroids_col.upsert.call_args.kwargs["metadatas"]
-        assert centroid_metas[0]["library_id"] == "libA"
+        with indexer.get_db_session() as session:
+            rows = session.query(StepDB).filter_by(tutorial_id=tid).all()
+            assert len(rows) == 2 and {r.library_id for r in rows} == {lib}
 
 
 class TestQueryLogScoped:

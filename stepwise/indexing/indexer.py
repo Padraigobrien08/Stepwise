@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import chromadb
 import numpy as np
 from PIL import Image
 from sqlalchemy import select
@@ -16,7 +15,6 @@ IMAGE_EMB_DIM = 512  # clip-ViT-B-32 (index-time screenshot encoding only)
 FUSED_EMB_DIM = TEXT_EMB_DIM + IMAGE_EMB_DIM
 
 _engine = None
-_chroma_client = None
 
 
 def _get_engine():
@@ -28,13 +26,6 @@ def _get_engine():
 
 def get_db_session() -> Session:
     return Session(_get_engine())
-
-
-def _get_chroma():
-    global _chroma_client
-    if _chroma_client is None:
-        _chroma_client = chromadb.PersistentClient(path=str(settings.chroma_path))
-    return _chroma_client
 
 
 def _get_text_model():
@@ -66,52 +57,21 @@ def _fuse_embeddings(text_emb: np.ndarray, image_emb: np.ndarray | None) -> np.n
     return fused / np.linalg.norm(fused)
 
 
-def migrate_chroma_default_library() -> None:
-    """Tag pre-existing Chroma vectors (indexed before library scoping) into the
-    default library. Metadata-only update — no re-embedding. Idempotent and
-    best-effort: safe to call on every startup and a no-op once everything is
-    tagged (or when Chroma is empty / mocked in tests).
-    """
-    import logging
-    log = logging.getLogger(__name__)
-    default_id = settings.default_library_id
-    try:
-        chroma = _get_chroma()
-        for name in ("steps", "tutorial_centroids"):
-            col = chroma.get_or_create_collection(name)
-            result = col.get(include=["metadatas"])
-            ids = result.get("ids") or []
-            metas = result.get("metadatas") or []
-            fix_ids, fix_metas = [], []
-            for cid, meta in zip(ids, metas):
-                meta = meta or {}
-                if not meta.get("library_id"):
-                    fix_ids.append(cid)
-                    fix_metas.append({**meta, "library_id": default_id})
-            if fix_ids:
-                col.update(ids=fix_ids, metadatas=fix_metas)
-                log.info("Tagged %d %s vectors into library '%s'",
-                         len(fix_ids), name, default_id)
-    except Exception:
-        log.warning("Chroma library backfill skipped", exc_info=True)
-
-
 def index_tutorial(tutorial: Tutorial) -> None:
-    """Persist a tutorial, its steps and their embeddings, then mirror them to Chroma.
+    """Persist a tutorial, its steps and their embeddings.
 
     Embeddings are computed before anything is written, and rows and vectors are
     committed together, so a failure leaves no tutorial that exists but can't be
     searched.
     """
-    texts, embeddings = _embed_steps(tutorial.steps)
+    embeddings = _embed_steps(tutorial.steps)
     centroid = _centroid(embeddings) if embeddings else None
     _index_relational(tutorial, embeddings, centroid)
-    _index_vectors(tutorial, texts, embeddings, centroid)
 
 
-def _embed_steps(steps: list) -> tuple[list[str], list[list[float]]]:
+def _embed_steps(steps: list) -> list[list[float]]:
     if not steps:
-        return [], []
+        return []
     texts = [f"{s.title}. {s.description}" for s in steps]
     text_embeddings = _get_text_model().encode(texts, convert_to_numpy=True)
 
@@ -123,7 +83,7 @@ def _embed_steps(steps: list) -> tuple[list[str], list[list[float]]]:
             img = Image.open(step.visual_reference).convert("RGB")
             image_emb = clip_model.encode(img, convert_to_numpy=True)
         fused_embeddings.append(_fuse_embeddings(text_emb, image_emb).tolist())
-    return texts, fused_embeddings
+    return fused_embeddings
 
 
 def _centroid(embeddings: list[list[float]]) -> list[float]:
@@ -164,57 +124,6 @@ def _index_relational(
             ))
 
         session.commit()
-
-
-def _index_vectors(
-    tutorial: Tutorial,
-    texts: list[str],
-    embeddings: list[list[float]],
-    centroid: list[float] | None,
-) -> None:
-    if not tutorial.steps:
-        return
-
-    collection = _get_chroma().get_or_create_collection("steps")
-    collection.upsert(
-        ids=[s.id for s in tutorial.steps],
-        embeddings=embeddings,
-        documents=texts,
-        metadatas=[
-            {
-                "library_id": tutorial.library_id,
-                "tutorial_id": s.tutorial_id,
-                "step_number": s.step_number,
-                "step_id": s.id,
-                "timestamp_start": s.timestamp_start or 0,
-                "visual_reference": s.visual_reference or "",
-            }
-            for s in tutorial.steps
-        ],
-    )
-
-    # Store a tutorial-level centroid for the pre-filter stage at query time.
-    centroids_col = _get_chroma().get_or_create_collection("tutorial_centroids")
-    centroids_col.upsert(
-        ids=[tutorial.id],
-        embeddings=[centroid],
-        documents=[tutorial.title or ""],
-        metadatas=[{"library_id": tutorial.library_id, "tutorial_id": tutorial.id}],
-    )
-
-
-def delete_tutorial_vectors(tutorial_id: str) -> None:
-    """Remove every vector a tutorial owns from Chroma: step vectors and centroid.
-
-    Step vectors are deleted by ``tutorial_id`` metadata (not by a caller-supplied
-    step-id list) so a reingest cannot leave orphaned step vectors behind even if
-    the step ids changed. The centroid is keyed by tutorial id.
-    """
-    chroma = _get_chroma()
-    steps_col = chroma.get_or_create_collection("steps")
-    steps_col.delete(where={"tutorial_id": tutorial_id})
-    centroids_col = chroma.get_or_create_collection("tutorial_centroids")
-    centroids_col.delete(ids=[tutorial_id])
 
 
 def check_vector_consistency() -> dict:

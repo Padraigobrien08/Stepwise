@@ -15,7 +15,7 @@ from sqlalchemy import text
 from stepwise.api.middleware import APIKeyMiddleware, RequestIDMiddleware
 from stepwise.config import settings
 from stepwise.indexing import get_db_session
-from stepwise.indexing.indexer import check_vector_consistency, delete_tutorial_vectors
+from stepwise.indexing.indexer import check_vector_consistency
 from stepwise.ingestion.pipeline import JobTracker
 from stepwise.ingestion.tasks import (
     run_drive_ingestion,
@@ -67,9 +67,6 @@ async def lifespan(app: FastAPI):
             "completed_at": now,
         })
         session.commit()
-    # One-time backfill: tag pre-scoping Chroma vectors into the default library.
-    from stepwise.indexing.indexer import migrate_chroma_default_library
-    migrate_chroma_default_library()
     if settings.watcher_poll_enabled:
         from stepwise.ingestion import scheduler
         scheduler.start(settings.watcher_poll_interval_minutes, _poll_all_active)
@@ -332,22 +329,13 @@ def list_tutorials(library_id: str = Query(default=DEFAULT_LIBRARY_ID)) -> list:
 
 
 def _delete_tutorial_data(tutorial_id: str) -> None:
-    """Remove tutorial + steps from SQLite and all vectors (steps + centroid) from ChromaDB."""
+    """Remove a tutorial and its steps; their vectors are columns on those rows."""
     with get_db_session() as session:
         t = session.get(TutorialDB, tutorial_id)
         if not t:
             return
         session.delete(t)
         session.commit()
-
-    try:
-        delete_tutorial_vectors(tutorial_id)
-    except Exception:
-        logging.getLogger(__name__).warning(
-            "ChromaDB vector cleanup failed for tutorial %s",
-            _sanitize_for_log(tutorial_id),
-            exc_info=True,
-        )
 
 
 @app.delete("/tutorials/{tutorial_id}", status_code=204)

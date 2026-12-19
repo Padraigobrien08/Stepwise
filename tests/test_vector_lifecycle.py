@@ -1,12 +1,9 @@
-"""Vector lifecycle: deleting/reingesting a tutorial must leave Chroma consistent.
+"""Vector lifecycle: deleting a tutorial must take its vectors with it.
 
-conftest replaces ``chromadb`` with a MagicMock for the fast contract tests. These
-tests need the real vector store, so the ``real_chroma`` fixture reimports the
-genuine module and points the indexer's cached client at a temp path.
+Vectors are columns on the tutorial and step rows, so the checks here are about
+rows: what delete removes, and what the consistency report sees.
 """
 
-import importlib
-import sys
 import uuid
 
 import numpy as np
@@ -15,62 +12,13 @@ import pytest
 from stepwise.indexing.indexer import (
     FUSED_EMB_DIM,
     check_vector_consistency,
-    delete_tutorial_vectors,
     get_db_session,
 )
 from stepwise.models import StepDB, TutorialDB
 
 
-@pytest.fixture
-def real_chroma(tmp_path, monkeypatch):
-    """Point indexer/retriever at a real, empty Chroma client on a temp path."""
-    saved = sys.modules.get("chromadb")
-    sys.modules.pop("chromadb", None)
-    real = importlib.import_module("chromadb")
-
-    client = real.PersistentClient(path=str(tmp_path / "chroma"))
-    from stepwise.indexing import indexer
-
-    # Both indexer._get_chroma and retriever's imported copy read this global.
-    monkeypatch.setattr(indexer, "_chroma_client", client)
-    yield client
-
-    if saved is not None:
-        sys.modules["chromadb"] = saved
-
-
 def _unit(vec: np.ndarray) -> list[float]:
     return (vec / np.linalg.norm(vec)).tolist()
-
-
-def _seed_vectors(
-    client, tutorial_id: str, step_ids: list[str], base: np.ndarray,
-    library_id: str = "local",
-):
-    """Write step vectors + a centroid for a tutorial, mirroring index_tutorial."""
-    embeddings = []
-    rng = np.random.default_rng(abs(hash(tutorial_id)) % (2**32))
-    for _ in step_ids:
-        embeddings.append(_unit(base + 0.01 * rng.standard_normal(FUSED_EMB_DIM)))
-
-    steps_col = client.get_or_create_collection("steps")
-    steps_col.upsert(
-        ids=step_ids,
-        embeddings=embeddings,
-        documents=[f"doc {sid}" for sid in step_ids],
-        metadatas=[{"library_id": library_id, "tutorial_id": tutorial_id,
-                    "step_id": sid, "step_number": i}
-                   for i, sid in enumerate(step_ids)],
-    )
-
-    centroid = np.mean(np.array(embeddings), axis=0)
-    centroids_col = client.get_or_create_collection("tutorial_centroids")
-    centroids_col.upsert(
-        ids=[tutorial_id],
-        embeddings=[_unit(centroid)],
-        documents=["title"],
-        metadatas=[{"library_id": library_id, "tutorial_id": tutorial_id}],
-    )
 
 
 @pytest.fixture
@@ -88,60 +36,20 @@ def db_cleanup():
 
 # ── delete ──────────────────────────────────────────────────────────────────
 
-def test_delete_removes_step_vectors_and_centroid(real_chroma):
-    tid = f"tut-{uuid.uuid4()}"
-    step_ids = [f"step-{uuid.uuid4()}" for _ in range(3)]
-    _seed_vectors(real_chroma, tid, step_ids, np.ones(FUSED_EMB_DIM))
+def test_delete_removes_only_the_target_tutorials_rows(db_cleanup):
+    from stepwise.api.app import _delete_tutorial_data
 
-    steps_col = real_chroma.get_or_create_collection("steps")
-    centroids_col = real_chroma.get_or_create_collection("tutorial_centroids")
-    assert steps_col.count() == 3
-    assert centroids_col.count() == 1
+    keep, drop = f"keep-{uuid.uuid4()}", f"drop-{uuid.uuid4()}"
+    db_cleanup.append(keep)
+    _tutorial_rows(keep, [f"k-{uuid.uuid4()}" for _ in range(2)], with_vectors=True, centroid=True)
+    _tutorial_rows(drop, [f"d-{uuid.uuid4()}" for _ in range(2)], with_vectors=True, centroid=True)
 
-    delete_tutorial_vectors(tid)
+    _delete_tutorial_data(drop)
 
-    assert steps_col.get(where={"tutorial_id": tid})["ids"] == []
-    assert tid not in centroids_col.get()["ids"]
-    assert centroids_col.count() == 0
-
-
-def test_delete_only_touches_target_tutorial(real_chroma):
-    keep_tid = f"keep-{uuid.uuid4()}"
-    drop_tid = f"drop-{uuid.uuid4()}"
-    keep_steps = [f"k-{uuid.uuid4()}" for _ in range(2)]
-    drop_steps = [f"d-{uuid.uuid4()}" for _ in range(2)]
-    _seed_vectors(real_chroma, keep_tid, keep_steps, np.ones(FUSED_EMB_DIM))
-    _seed_vectors(real_chroma, drop_tid, drop_steps, -np.ones(FUSED_EMB_DIM))
-
-    delete_tutorial_vectors(drop_tid)
-
-    steps_col = real_chroma.get_or_create_collection("steps")
-    centroids_col = real_chroma.get_or_create_collection("tutorial_centroids")
-    assert set(steps_col.get()["ids"]) == set(keep_steps)
-    assert centroids_col.get()["ids"] == [keep_tid]
-
-
-# ── reingest ────────────────────────────────────────────────────────────────
-
-def test_reingest_leaves_no_stale_step_vectors(real_chroma):
-    """Reingest = delete-by-tutorial then re-index; old step ids must not survive
-    even when the new run produces entirely different step ids."""
-    tid = f"tut-{uuid.uuid4()}"
-    old_steps = [f"old-{uuid.uuid4()}" for _ in range(4)]
-    _seed_vectors(real_chroma, tid, old_steps, np.ones(FUSED_EMB_DIM))
-
-    # Reingest deletes vectors by tutorial_id before re-indexing.
-    delete_tutorial_vectors(tid)
-    new_steps = [f"new-{uuid.uuid4()}" for _ in range(2)]
-    _seed_vectors(real_chroma, tid, new_steps, np.ones(FUSED_EMB_DIM))
-
-    steps_col = real_chroma.get_or_create_collection("steps")
-    ids = set(steps_col.get(where={"tutorial_id": tid})["ids"])
-    assert ids == set(new_steps)
-    assert not (ids & set(old_steps))
-    # Exactly one centroid remains for the tutorial.
-    centroids_col = real_chroma.get_or_create_collection("tutorial_centroids")
-    assert centroids_col.get()["ids"].count(tid) == 1
+    with get_db_session() as session:
+        assert session.get(TutorialDB, drop) is None
+        assert session.query(StepDB).filter_by(tutorial_id=drop).count() == 0
+        assert session.query(StepDB).filter_by(tutorial_id=keep).count() == 2
 
 
 # ── prefilter behaviour after deletion ───────────────────────────────────────

@@ -50,27 +50,24 @@ def _text_model(n_steps):
     return model
 
 
-def test_index_tutorial_stores_the_same_vectors_in_postgres_and_chroma():
+def test_index_tutorial_stores_step_vectors_and_centroid():
     from unittest.mock import MagicMock, patch
 
     from stepwise.indexing import indexer
 
     tutorial = _tutorial()
-    chroma = MagicMock()
     with (
-        patch.object(indexer, "_get_chroma", return_value=chroma),
         patch.object(indexer, "_get_text_model", return_value=_text_model(2)),
         patch.object(indexer, "_get_clip_model", return_value=MagicMock()),
     ):
         indexer.index_tutorial(tutorial)
+        expected = indexer._embed_steps(tutorial.steps)
 
-    upserts = [c.kwargs for c in chroma.get_or_create_collection.return_value.upsert.call_args_list]
-    chroma_steps, chroma_centroid = upserts[0]["embeddings"], upserts[1]["embeddings"][0]
     with get_db_session() as s:
-        for step, expected in zip(tutorial.steps, chroma_steps):
-            np.testing.assert_allclose(s.get(StepDB, step.id).embedding, expected, rtol=1e-6)
-        np.testing.assert_allclose(s.get(TutorialDB, tutorial.id).centroid, chroma_centroid,
-                                   rtol=1e-6)
+        for step, vec in zip(tutorial.steps, expected, strict=True):
+            np.testing.assert_allclose(s.get(StepDB, step.id).embedding, vec, rtol=1e-6)
+        np.testing.assert_allclose(s.get(TutorialDB, tutorial.id).centroid,
+                                   indexer._centroid(expected), rtol=1e-6)
 
 
 def test_embedding_failure_writes_nothing():
@@ -86,7 +83,6 @@ def test_embedding_failure_writes_nothing():
     broken = MagicMock()
     broken.encode.side_effect = RuntimeError("encoder failed")
     with (
-        patch.object(indexer, "_get_chroma", return_value=MagicMock()),
         patch.object(indexer, "_get_text_model", return_value=broken),
         pytest.raises(RuntimeError),
     ):
@@ -114,7 +110,6 @@ def test_reindex_fills_embeddings_and_keeps_the_rest_of_the_row():
         s.commit()
 
     with (
-        patch.object(indexer, "_get_chroma", return_value=MagicMock()),
         patch.object(indexer, "_get_text_model", return_value=MagicMock(
             encode=lambda texts, **_: np.ones((len(texts), 384), dtype=np.float32))),
         patch.object(indexer, "_get_clip_model", return_value=MagicMock()),

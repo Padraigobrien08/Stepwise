@@ -1,8 +1,6 @@
 """The one-off Chroma -> pgvector copy script, against a real Chroma client."""
 
-import importlib
 import importlib.util
-import sys
 import uuid
 from pathlib import Path
 
@@ -23,11 +21,9 @@ _spec.loader.exec_module(chroma_to_pgvector)
 
 @pytest.fixture
 def chroma(tmp_path):
-    """A real Chroma client; conftest replaces the chromadb module with a mock."""
-    saved = sys.modules.pop("chromadb", None)
-    yield importlib.import_module("chromadb").PersistentClient(path=str(tmp_path / "chroma"))
-    if saved is not None:
-        sys.modules["chromadb"] = saved
+    """A real Chroma client. chromadb is not a dependency, so skip without it."""
+    chromadb = pytest.importorskip("chromadb")
+    return chromadb.PersistentClient(path=str(tmp_path / "chroma"))
 
 
 def _vec(seed: int) -> list[float]:

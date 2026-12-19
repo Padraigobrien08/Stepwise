@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://stepwise:stepwise@localhost:5432/stepwise"
 
     data_dir: Path = Path("./data")
+    # Read only by scripts/chroma_to_pgvector.py, to find a pre-pgvector index.
+    # Kept as a field because a .env that still sets CHROMA_PATH would otherwise
+    # fail validation (extra_forbidden) at startup.
     chroma_path: Path = Path("./data/chroma")
     frames_dir: Path = Path("./data/frames")
 

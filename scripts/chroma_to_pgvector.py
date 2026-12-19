@@ -68,7 +68,13 @@ def main() -> None:
     if not args.chroma_path.is_dir():
         raise SystemExit(f"{args.chroma_path} not found")
 
-    import chromadb
+    try:
+        import chromadb
+    except ImportError:
+        raise SystemExit(
+            "chromadb is no longer a Stepwise dependency; for this one-off copy run:\n"
+            "  pip install chromadb"
+        ) from None
 
     client = chromadb.PersistentClient(path=str(args.chroma_path))
     for table, counts in copy(client, settings.database_url).items():

@@ -13,7 +13,7 @@ Stepwise ingests YouTube videos, Google Drive recordings, Notion docs, and scree
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude-Haiku%20%2B%20Sonnet-D97757?logo=anthropic&logoColor=white)
-![ChromaDB](https://img.shields.io/badge/ChromaDB-vectors-FF6B6B)
+![pgvector](https://img.shields.io/badge/pgvector-vectors-336791)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 <br/>
@@ -83,8 +83,7 @@ flowchart LR
 
     subgraph Index
         EMB[Text + CLIP<br/>fused index vectors]
-        CH[(ChromaDB)]
-        SQL[(Postgres)]
+        PG[(Postgres<br/>+ pgvector)]
     end
 
     subgraph Retrieval
@@ -95,8 +94,7 @@ flowchart LR
     end
 
     Sources --> Ingestion --> Structuring --> Index
-    Q[User query] --> HYDE --> PF --> CH --> CE --> SYN --> A[Cited answer<br/>+ timestamps + frames]
-    CH -.-> SQL
+    Q[User query] --> HYDE --> PF --> PG --> CE --> SYN --> A[Cited answer<br/>+ timestamps + frames]
 ```
 
 ---
@@ -124,7 +122,7 @@ download ─→ transcribe ─→ extract frames ─→ dedup frames ─→ alig
 
 ```
 query ─→ HyDE ─→ text embed (384-d) + zero visual half ─→ tutorial pre-filter ─→ vector search ─→ cross-encoder ─→ dedup ─→ synthesize
-        (Haiku)              (896-d fused query vector)      (centroid gate)        (ChromaDB)      (MiniLM rerank)         (Haiku, streamed)
+        (Haiku)              (896-d fused query vector)      (centroid gate)        (pgvector)      (MiniLM rerank)         (Haiku, streamed)
 ```
 
 - **HyDE** — Claude writes a hypothetical answer-shaped step; *that* gets embedded, not the raw question. Conversation history is included so follow-ups like *"how do I undo that?"* resolve correctly. ([why this works →](docs/hyde.md))
@@ -159,7 +157,7 @@ The design principle: **cut tokens, not modalities.** A transcript-only system w
 | **API** | FastAPI · async background jobs · SSE streaming |
 | **LLM** | Claude (Haiku for volume, Sonnet for judgment) via tool-use |
 | **Embeddings** | `all-MiniLM-L6-v2` (384-dim text) + `clip-ViT-B-32` (512-dim image at index time) → 896-dim fused; queries use text + zero visual half |
-| **Vector store** | ChromaDB (steps + tutorial centroids) |
+| **Vector store** | pgvector: `vector(896)` columns on steps and tutorials (centroids), exact search |
 | **Relational** | Postgres via SQLAlchemy, schema managed by Alembic migrations (tutorials, steps, jobs, query logs, watchers, feedback) |
 | **Re-ranking** | `cross-encoder/ms-marco-MiniLM-L-6-v2` |
 | **Media** | yt-dlp · Whisper · ffmpeg · Pillow |
@@ -292,9 +290,9 @@ curl -sX POST localhost:8000/query/sync -H 'content-type: application/json' \
 python scripts/ingest_corpus.py --library <uuid>
 ```
 
-- **Model.** A `libraries` row (`id`, `name`, `created_at`); every tutorial / step / job / watcher / query-log / feedback row carries a `library_id`. Chroma step and tutorial-centroid metadata include `library_id`, and retrieval (both the tutorial pre-filter and the step search) is confined to it.
+- **Model.** A `libraries` row (`id`, `name`, `created_at`); every tutorial / step / job / watcher / query-log / feedback row carries a `library_id`. Retrieval (both the tutorial pre-filter and the step search) is confined to it.
 - **Web UI.** A **Workspace** selector in the header switches the active library; the Library panel, ingestion, and queries all follow it. The choice is remembered in the browser.
-- **Upgrading an existing install.** Installs still on SQLite: see [Upgrading from SQLite](#upgrading-from-sqlite), which copies rows into `local` when they predate libraries. A one-time, metadata-only pass tags pre-existing Chroma vectors into `local` — no re-embedding, nothing to run by hand.
+- **Upgrading an existing install.** Installs still on SQLite: see [Upgrading from SQLite](#upgrading-from-sqlite), which copies rows into `local` when they predate libraries. Vectors move with the rows: see the same section.
 - **Out of scope (for now).** Auth / per-library access control, deleting or renaming libraries, and moving tutorials between libraries.
 
 ---
@@ -351,20 +349,27 @@ Beyond a demo, set these before exposing the API:
 
 - **`API_KEY` — required.** Generate a strong random value (e.g. `openssl rand -hex 32`) and set it on the API and every caller (web BFF, Zendesk, scripts). Without it the API is fully open.
 - **`CORS_ORIGINS` — set explicit origins.** Never ship `*` in production. List your real frontend origin(s), e.g. `CORS_ORIGINS="https://app.example.com"`. A wildcard combined with `API_KEY` is flagged with a warning at startup.
-- **Back up Postgres and the data volume together.** Postgres holds tutorials, steps, jobs, feedback and query logs: use `pg_dump` or your provider's snapshots. `DATA_DIR` (default `./data`) holds `chroma/` (vector index) and `frames/`. Step vectors in Chroma are keyed to step rows in Postgres, so snapshot both at the same point to stay consistent.
+- **Back up Postgres and the data volume together.** Postgres holds tutorials, steps, jobs, feedback and query logs: use `pg_dump` or your provider's snapshots. Step vectors and tutorial centroids are columns in Postgres, so the dump includes them. `DATA_DIR` (default `./data`) holds `frames/`, which `/admin/reindex` re-embeds from.
 - **Model download & cache.** On first run the embedding/CLIP models (`EMBEDDING_MODEL`, ~100–500 MB) download from Hugging Face into the HF cache (`~/.cache/huggingface`, or `HF_HOME` if set). This is a one-time cost per environment but happens lazily on the first ingest/query, adding startup latency and requiring outbound network access. For reproducible/offline deploys, pre-warm the cache during image build or mount a persistent cache volume so pods don't re-download on every restart. `/ready` deliberately does **not** load these models, so it stays fast even before the cache is warm.
 - **Probes & observability.** Point liveness at `/health` and readiness at `/ready`. Every request is logged with a request ID (`X-Request-ID`, generated if the client doesn't send one) and echoed back on the response; background job failures are logged with their job ID, so a failed ingest can be traced from `/jobs/{id}` to the logs.
 
 ### Upgrading from SQLite
 
-Earlier versions kept relational data in `data/stepwise.db`. To move an install to
-Postgres, migrate an empty database and copy the rows across (Chroma vectors stay
-where they are):
+Earlier versions kept relational data in `data/stepwise.db` and vectors in
+`data/chroma/`. To move an install to Postgres, migrate an empty database, copy
+the rows across, then copy the vectors into their columns:
 
 ```bash
 alembic upgrade head
 python scripts/sqlite_to_postgres.py data/stepwise.db
+pip install chromadb   # no longer a dependency; needed for this one copy
+python scripts/chroma_to_pgvector.py data/chroma
+stepwise check         # every step should have a vector
 ```
+
+The vectors are copied as stored rather than re-embedded, so nothing depends on
+frame paths resolving where you run it. `/admin/reindex` is the alternative when
+the frames are present at their recorded paths.
 
 The copy runs in one transaction and refuses a database that already has
 tutorials. Back up `data/` first.
@@ -394,7 +399,7 @@ stepwise/
 ├── ingestion/      youtube · drive · notion · images · watcher · frame dedup
 ├── alignment/      duration-aware transcript segmentation
 ├── structuring/    Claude step extraction · consolidation · trivial filter
-├── indexing/       fused text+CLIP embeddings · ChromaDB · duplicate detection
+├── indexing/       fused text+CLIP embeddings · pgvector · duplicate detection
 ├── retrieval/      HyDE · pre-filter · cross-encoder · streaming synthesis
 └── analysis/       query-log gap detection
 
@@ -435,5 +440,5 @@ See [docs/evaluation.md](docs/evaluation.md) for the full rubric, target, sample
 ---
 
 <div align="center">
-<sub>Built with FastAPI, Next.js, ChromaDB, and Claude.</sub>
+<sub>Built with FastAPI, Next.js, Postgres + pgvector, and Claude.</sub>
 </div>

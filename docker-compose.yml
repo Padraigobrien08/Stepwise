@@ -1,6 +1,6 @@
 services:
   db:
-    # pgvector image so the vector extension is available when steps move off Chroma.
+    # pgvector image: step vectors and tutorial centroids are vector columns.
     image: pgvector/pgvector:pg17
     ports:
       - "5432:5432"
