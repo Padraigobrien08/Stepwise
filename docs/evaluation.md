@@ -78,6 +78,11 @@ python scripts/run_eval.py --in-process --interactive
 Timestamped runs are written to `scripts/eval_results_*.json` (git-ignored
 scratch). The curated, committed benchmarks live in `docs/eval/`.
 
+Auto-scored runs are also saved to Postgres (`DATABASE_URL`): one `eval_runs`
+row with the metrics, the config, the git sha and the queries file's sha256, and
+one `eval_case_results` row per query, keyed by its `id`. Pass `--no-save` to
+skip this. Interactive runs are not saved.
+
 ## Before / after (full index)
 
 Committed artifacts:
