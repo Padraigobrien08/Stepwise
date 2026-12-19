@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
-import chromadb
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -765,7 +764,7 @@ def _run_reindex() -> None:
 
 @app.get("/admin/consistency")
 def get_vector_consistency() -> dict:
-    """Report SQLite↔Chroma drift: missing vectors, orphaned vectors, stale centroids."""
+    """Report steps without vectors and centroids without step vectors."""
     return check_vector_consistency()
 
 
@@ -866,7 +865,7 @@ def health():
 
 @app.get("/ready")
 def ready():
-    """Readiness probe: verify Postgres answers and Chroma is reachable.
+    """Readiness probe: verify Postgres (rows and vectors) answers.
 
     Unlike /health, this touches real dependencies, but deliberately avoids
     loading ML models so it stays cheap enough for orchestrator probes.
@@ -883,14 +882,6 @@ def ready():
     except Exception as exc:
         ok = False
         checks["db"] = f"error: {exc}"
-
-    # Chroma reachable (no embedding models loaded).
-    try:
-        chromadb.PersistentClient(path=str(settings.chroma_path)).heartbeat()
-        checks["chroma"] = "ok"
-    except Exception as exc:
-        ok = False
-        checks["chroma"] = f"error: {exc}"
 
     return JSONResponse(
         status_code=200 if ok else 503,

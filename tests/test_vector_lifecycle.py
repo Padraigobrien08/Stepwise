@@ -86,15 +86,6 @@ def db_cleanup():
         session.commit()
 
 
-def _insert_tutorial(tid: str, step_ids: list[str]):
-    with get_db_session() as session:
-        session.merge(TutorialDB(id=tid, source_url=f"http://x/{tid}", title="t"))
-        for i, sid in enumerate(step_ids):
-            session.merge(StepDB(id=sid, tutorial_id=tid, step_number=i,
-                                 title="s", description="d"))
-        session.commit()
-
-
 # ── delete ──────────────────────────────────────────────────────────────────
 
 def test_delete_removes_step_vectors_and_centroid(real_chroma):
@@ -179,39 +170,44 @@ def test_prefilter_excludes_deleted_tutorial():
 
 # ── consistency check ────────────────────────────────────────────────────────
 
-def test_consistency_clean(real_chroma, db_cleanup):
+def _tutorial_rows(tid: str, step_ids: list[str], with_vectors: bool, centroid: bool):
+    vec = _unit(np.ones(FUSED_EMB_DIM))
+    with get_db_session() as session:
+        session.add(TutorialDB(id=tid, source_url=f"http://x/{tid}",
+                               centroid=vec if centroid else None))
+        for i, sid in enumerate(step_ids, 1):
+            session.add(StepDB(id=sid, tutorial_id=tid, step_number=i,
+                               embedding=vec if with_vectors else None))
+        session.commit()
+
+
+def test_consistency_clean(db_cleanup):
     tid = f"tut-{uuid.uuid4()}"
-    step_ids = [f"s-{uuid.uuid4()}" for _ in range(2)]
     db_cleanup.append(tid)
-    _insert_tutorial(tid, step_ids)
-    _seed_vectors(real_chroma, tid, step_ids, np.ones(FUSED_EMB_DIM))
+    _tutorial_rows(tid, [f"s-{uuid.uuid4()}" for _ in range(2)], with_vectors=True, centroid=True)
 
     report = check_vector_consistency()
     assert not any(t["tutorial_id"] == tid for t in report["tutorials_missing_vectors"])
-    assert not (set(step_ids) & set(report["vectors_missing_sqlite"]))
     assert tid not in report["stale_centroids"]
 
 
-def test_consistency_stale_centroid_after_partial_delete(real_chroma, db_cleanup):
-    """A centroid whose tutorial row is gone is reported stale."""
+def test_consistency_stale_centroid(db_cleanup):
+    """A centroid with no step vectors behind it is reported stale."""
     tid = f"tut-{uuid.uuid4()}"
-    step_ids = [f"s-{uuid.uuid4()}" for _ in range(2)]
-    _seed_vectors(real_chroma, tid, step_ids, np.ones(FUSED_EMB_DIM))
-    # SQLite row never created → centroid + step vectors are orphaned.
+    db_cleanup.append(tid)
+    _tutorial_rows(tid, [], with_vectors=False, centroid=True)
 
     report = check_vector_consistency()
     assert tid in report["stale_centroids"]
-    assert set(step_ids) <= set(report["vectors_missing_sqlite"])
     assert report["ok"] is False
 
 
-def test_consistency_tutorial_missing_vectors(real_chroma, db_cleanup):
+def test_consistency_tutorial_missing_vectors(db_cleanup):
     tid = f"tut-{uuid.uuid4()}"
     step_ids = [f"s-{uuid.uuid4()}" for _ in range(3)]
     db_cleanup.append(tid)
-    _insert_tutorial(tid, step_ids)
-    # No vectors seeded for this tutorial.
+    _tutorial_rows(tid, step_ids, with_vectors=False, centroid=False)
 
     report = check_vector_consistency()
     entry = next(t for t in report["tutorials_missing_vectors"] if t["tutorial_id"] == tid)
-    assert set(entry["missing_step_ids"]) == set(step_ids)
+    assert entry["missing_step_ids"] == step_ids

@@ -239,26 +239,25 @@ stepwise query "how do I configure an API key?"
 | `POST` | `/watchers` · `POST /watchers/poll` | Manage & poll auto-ingestion sources |
 | `GET` | `/gaps?force=true` | Detect coverage gaps from query logs |
 | `GET` | `/admin/query-logs` · `/admin/stats` | Retrieval telemetry |
-| `GET` | `/admin/consistency` | SQLite↔Chroma vector drift report (see below) |
+| `GET` | `/admin/consistency` | Steps without vectors, centroids without step vectors (see below) |
 | `GET` | `/jobs` · `/jobs/{id}` | Background ingestion job status; the detail view adds source metadata, `started_at`, a `retryable` flag, and an `events` log of each stage |
 | `POST` | `/jobs/{id}/retry` | Re-run a failed/cancelled job — supported only for YouTube jobs whose input is re-fetchable |
 | `POST` | `/jobs/{id}/cancel` | Cancel a job — pending jobs stop immediately; a running job is marked cancelled and stops at its next stage boundary (in-flight work isn't force-killed) |
 | `GET` | `/health` | Liveness — always cheap, no dependency checks |
-| `GET` | `/ready` | Readiness — verifies DB writability + Chroma reachability (no ML models); `503` when a dependency is down |
+| `GET` | `/ready` | Readiness — verifies Postgres answers (no ML models); `503` when it doesn't |
 
 Full interactive schema at **`/docs`** when the API is running.
 
 Every ingest / query / watcher / gaps / admin / tutorial endpoint accepts a `library_id` (POST body field or `?library_id=` query param). It defaults to the built-in `local` library, so single-library setups need no changes. See **[Libraries (workspaces)](#libraries-workspaces)**.
 
-`/health` and `/ready` are the probe endpoints for an orchestrator (Docker healthcheck, Kubernetes liveness/readiness, Railway). Both are exempt from `API_KEY` auth. Use `/health` for liveness (does the process respond) and `/ready` for readiness (can it actually serve traffic) — `/ready` returns a per-check breakdown, e.g. `{"status":"ready","checks":{"db":"ok","chroma":"ok"}}`.
+`/health` and `/ready` are the probe endpoints for an orchestrator (Docker healthcheck, Kubernetes liveness/readiness, Railway). Both are exempt from `API_KEY` auth. Use `/health` for liveness (does the process respond) and `/ready` for readiness (can it actually serve traffic) — `/ready` returns a per-check breakdown, e.g. `{"status":"ready","checks":{"db":"ok"}}`.
 
 ### Vector consistency check
 
-Postgres is the source of truth for tutorials/steps; Chroma holds the step vectors and per-tutorial centroids used by the retrieval pre-filter. The consistency check reports any drift between the two stores:
+Step vectors and per-tutorial centroids live in Postgres (pgvector) on the rows they belong to. The consistency check reports rows that retrieval can't use:
 
-- **`tutorials_missing_vectors`** — tutorials whose steps have no vectors in Chroma
-- **`vectors_missing_sqlite`** — orphaned step vectors with no matching SQLite row
-- **`stale_centroids`** — centroids whose tutorial is gone (or has no backing step vectors)
+- **`tutorials_missing_vectors`** — tutorials with steps that have no embedding (search can't return them)
+- **`stale_centroids`** — tutorials with a centroid but no step embeddings behind it
 
 Run it from the CLI:
 
@@ -266,7 +265,7 @@ Run it from the CLI:
 stepwise check
 ```
 
-Exit code `0` and a green ✓ mean the stores agree; a non-zero exit lists every inconsistency. The same report is available as JSON at `GET /admin/consistency` (`{"ok": true, ...}` when clean).
+Exit code `0` and a green ✓ mean every step is searchable; a non-zero exit lists every inconsistency. The same report is available as JSON at `GET /admin/consistency` (`{"ok": true, ...}` when clean).
 
 ---
 

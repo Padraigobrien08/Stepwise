@@ -3,6 +3,7 @@ from pathlib import Path
 import chromadb
 import numpy as np
 from PIL import Image
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from stepwise.config import settings
@@ -217,61 +218,36 @@ def delete_tutorial_vectors(tutorial_id: str) -> None:
 
 
 def check_vector_consistency() -> dict:
-    """Cross-check SQLite rows against Chroma vectors and report drift.
+    """Report steps that search can't find and centroids with nothing behind them.
 
     Buckets:
-      - ``tutorials_missing_vectors``: tutorials with steps in SQLite whose step
-        vectors are absent from Chroma.
-      - ``vectors_missing_sqlite``: step-vector ids in Chroma with no SQLite row.
-      - ``stale_centroids``: centroids whose tutorial no longer exists in SQLite
-        or that have no backing step vectors.
+      - ``tutorials_missing_vectors``: tutorials with steps that have no embedding.
+      - ``stale_centroids``: tutorials with a centroid but no step embeddings.
     """
-    chroma = _get_chroma()
-    steps_col = chroma.get_or_create_collection("steps")
-    centroids_col = chroma.get_or_create_collection("tutorial_centroids")
-
-    steps_data = steps_col.get(include=["metadatas"])
-    vector_step_ids = set(steps_data["ids"])
-    vector_tutorial_ids = {
-        m["tutorial_id"]
-        for m in steps_data["metadatas"]
-        if m and m.get("tutorial_id")
-    }
-    centroid_ids = set(centroids_col.get()["ids"])
-
     with get_db_session() as session:
-        tutorials = session.query(TutorialDB).all()
-        sqlite_tutorial_ids = set()
-        sqlite_step_ids: set[str] = set()
-        tutorial_step_ids: dict[str, list[str]] = {}
-        for t in tutorials:
-            sqlite_tutorial_ids.add(t.id)
-            step_ids = [s.id for s in t.steps]
-            tutorial_step_ids[t.id] = step_ids
-            sqlite_step_ids.update(step_ids)
+        missing = session.execute(
+            select(StepDB.tutorial_id, StepDB.id)
+            .where(StepDB.embedding.is_(None))
+            .order_by(StepDB.tutorial_id, StepDB.step_number)
+        ).all()
+        has_vectors = select(StepDB.id).where(
+            StepDB.tutorial_id == TutorialDB.id, StepDB.embedding.isnot(None)
+        ).exists()
+        stale_centroids = list(session.scalars(
+            select(TutorialDB.id)
+            .where(TutorialDB.centroid.isnot(None), ~has_vectors)
+            .order_by(TutorialDB.id)
+        ))
 
-    tutorials_missing_vectors = []
-    for tid, step_ids in tutorial_step_ids.items():
-        if not step_ids:
-            continue  # no steps → nothing to embed
-        missing = [sid for sid in step_ids if sid not in vector_step_ids]
-        if missing:
-            tutorials_missing_vectors.append(
-                {"tutorial_id": tid, "missing_step_ids": missing}
-            )
-
-    vectors_missing_sqlite = sorted(vector_step_ids - sqlite_step_ids)
-    stale_centroids = sorted(
-        cid
-        for cid in centroid_ids
-        if cid not in sqlite_tutorial_ids or cid not in vector_tutorial_ids
-    )
+    by_tutorial: dict[str, list[str]] = {}
+    for tutorial_id, step_id in missing:
+        by_tutorial.setdefault(tutorial_id, []).append(step_id)
+    tutorials_missing_vectors = [
+        {"tutorial_id": tid, "missing_step_ids": ids} for tid, ids in by_tutorial.items()
+    ]
 
     return {
-        "ok": not (
-            tutorials_missing_vectors or vectors_missing_sqlite or stale_centroids
-        ),
+        "ok": not (tutorials_missing_vectors or stale_centroids),
         "tutorials_missing_vectors": tutorials_missing_vectors,
-        "vectors_missing_sqlite": vectors_missing_sqlite,
         "stale_centroids": stale_centroids,
     }
