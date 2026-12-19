@@ -96,12 +96,44 @@ def migrate_chroma_default_library() -> None:
 
 
 def index_tutorial(tutorial: Tutorial) -> None:
-    """Persist tutorial + steps to SQLite and embed steps into ChromaDB."""
-    _index_relational(tutorial)
-    _index_vectors(tutorial)
+    """Persist a tutorial, its steps and their embeddings, then mirror them to Chroma.
+
+    Embeddings are computed before anything is written, and rows and vectors are
+    committed together, so a failure leaves no tutorial that exists but can't be
+    searched.
+    """
+    texts, embeddings = _embed_steps(tutorial.steps)
+    centroid = _centroid(embeddings) if embeddings else None
+    _index_relational(tutorial, embeddings, centroid)
+    _index_vectors(tutorial, texts, embeddings, centroid)
 
 
-def _index_relational(tutorial: Tutorial) -> None:
+def _embed_steps(steps: list) -> tuple[list[str], list[list[float]]]:
+    if not steps:
+        return [], []
+    texts = [f"{s.title}. {s.description}" for s in steps]
+    text_embeddings = _get_text_model().encode(texts, convert_to_numpy=True)
+
+    clip_model = _get_clip_model()
+    fused_embeddings = []
+    for step, text_emb in zip(steps, text_embeddings):
+        image_emb = None
+        if step.visual_reference and Path(step.visual_reference).exists():
+            img = Image.open(step.visual_reference).convert("RGB")
+            image_emb = clip_model.encode(img, convert_to_numpy=True)
+        fused_embeddings.append(_fuse_embeddings(text_emb, image_emb).tolist())
+    return texts, fused_embeddings
+
+
+def _centroid(embeddings: list[list[float]]) -> list[float]:
+    """Mean of the step embeddings, re-normalised to unit length."""
+    centroid = np.mean(embeddings, axis=0)
+    return (centroid / np.linalg.norm(centroid)).tolist()
+
+
+def _index_relational(
+    tutorial: Tutorial, embeddings: list[list[float]], centroid: list[float] | None
+) -> None:
     with get_db_session() as session:
         session.merge(TutorialDB(
             id=tutorial.id,
@@ -110,9 +142,10 @@ def _index_relational(tutorial: Tutorial) -> None:
             title=tutorial.title,
             source_type=tutorial.source_type,
             meta=tutorial.meta,
+            centroid=centroid,
         ))
 
-        for step in tutorial.steps:
+        for step, embedding in zip(tutorial.steps, embeddings, strict=True):
             session.merge(StepDB(
                 id=step.id,
                 library_id=tutorial.library_id,
@@ -126,33 +159,25 @@ def _index_relational(tutorial: Tutorial) -> None:
                 timestamp_end=step.timestamp_end,
                 transcript_source=step.transcript_source,
                 confidence_score=step.confidence_score,
+                embedding=embedding,
             ))
 
         session.commit()
 
 
-def _index_vectors(tutorial: Tutorial) -> None:
+def _index_vectors(
+    tutorial: Tutorial,
+    texts: list[str],
+    embeddings: list[list[float]],
+    centroid: list[float] | None,
+) -> None:
     if not tutorial.steps:
         return
 
-    text_model = _get_text_model()
-    clip_model = _get_clip_model()
     collection = _get_chroma().get_or_create_collection("steps")
-
-    texts = [f"{s.title}. {s.description}" for s in tutorial.steps]
-    text_embeddings = text_model.encode(texts, convert_to_numpy=True)
-
-    fused_embeddings = []
-    for step, text_emb in zip(tutorial.steps, text_embeddings):
-        image_emb = None
-        if step.visual_reference and Path(step.visual_reference).exists():
-            img = Image.open(step.visual_reference).convert("RGB")
-            image_emb = clip_model.encode(img, convert_to_numpy=True)
-        fused_embeddings.append(_fuse_embeddings(text_emb, image_emb).tolist())
-
     collection.upsert(
         ids=[s.id for s in tutorial.steps],
-        embeddings=fused_embeddings,
+        embeddings=embeddings,
         documents=texts,
         metadatas=[
             {
@@ -168,13 +193,10 @@ def _index_vectors(tutorial: Tutorial) -> None:
     )
 
     # Store a tutorial-level centroid for the pre-filter stage at query time.
-    # Centroid = mean of all step embeddings, re-normalised to unit length.
-    centroid = np.mean(fused_embeddings, axis=0)
-    centroid = centroid / np.linalg.norm(centroid)
     centroids_col = _get_chroma().get_or_create_collection("tutorial_centroids")
     centroids_col.upsert(
         ids=[tutorial.id],
-        embeddings=[centroid.tolist()],
+        embeddings=[centroid],
         documents=[tutorial.title or ""],
         metadatas=[{"library_id": tutorial.library_id, "tutorial_id": tutorial.id}],
     )

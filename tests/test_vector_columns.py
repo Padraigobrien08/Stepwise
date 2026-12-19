@@ -25,3 +25,71 @@ def test_embedding_and_centroid_round_trip():
         step = s.get(StepDB, f"{tid}-1")
         np.testing.assert_allclose(step.embedding, vec)
         np.testing.assert_allclose(s.get(TutorialDB, tid).centroid, vec)
+
+
+def _tutorial(n_steps=2):
+    from stepwise.models import Step, Tutorial
+
+    tid = f"tut-{uuid.uuid4().hex[:8]}"
+    steps = [
+        Step(id=f"{tid}-{i}", tutorial_id=tid, step_number=i, title=f"T{i}", description="d")
+        for i in range(1, n_steps + 1)
+    ]
+    return Tutorial(id=tid, source_url=f"https://youtu.be/{tid}", title="t", steps=steps)
+
+
+def _text_model(n_steps):
+    from unittest.mock import MagicMock
+
+    from stepwise.indexing.indexer import TEXT_EMB_DIM
+
+    model = MagicMock()
+    rng = np.random.default_rng(1)
+    model.encode.return_value = rng.standard_normal((n_steps, TEXT_EMB_DIM)).astype(np.float32)
+    return model
+
+
+def test_index_tutorial_stores_the_same_vectors_in_postgres_and_chroma():
+    from unittest.mock import MagicMock, patch
+
+    from stepwise.indexing import indexer
+
+    tutorial = _tutorial()
+    chroma = MagicMock()
+    with (
+        patch.object(indexer, "_get_chroma", return_value=chroma),
+        patch.object(indexer, "_get_text_model", return_value=_text_model(2)),
+        patch.object(indexer, "_get_clip_model", return_value=MagicMock()),
+    ):
+        indexer.index_tutorial(tutorial)
+
+    upserts = [c.kwargs for c in chroma.get_or_create_collection.return_value.upsert.call_args_list]
+    chroma_steps, chroma_centroid = upserts[0]["embeddings"], upserts[1]["embeddings"][0]
+    with get_db_session() as s:
+        for step, expected in zip(tutorial.steps, chroma_steps):
+            np.testing.assert_allclose(s.get(StepDB, step.id).embedding, expected, rtol=1e-6)
+        np.testing.assert_allclose(s.get(TutorialDB, tutorial.id).centroid, chroma_centroid,
+                                   rtol=1e-6)
+
+
+def test_embedding_failure_writes_nothing():
+    # Before this change the rows were committed first, leaving a tutorial that
+    # dedupe treats as existing but that search can never return.
+    from unittest.mock import MagicMock, patch
+
+    import pytest
+
+    from stepwise.indexing import indexer
+
+    tutorial = _tutorial()
+    broken = MagicMock()
+    broken.encode.side_effect = RuntimeError("encoder failed")
+    with (
+        patch.object(indexer, "_get_chroma", return_value=MagicMock()),
+        patch.object(indexer, "_get_text_model", return_value=broken),
+        pytest.raises(RuntimeError),
+    ):
+        indexer.index_tutorial(tutorial)
+
+    with get_db_session() as s:
+        assert s.get(TutorialDB, tutorial.id) is None

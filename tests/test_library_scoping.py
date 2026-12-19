@@ -131,7 +131,8 @@ class TestIndexMetadataCarriesLibrary:
             patch.object(indexer, "_get_text_model", return_value=text_model),
             patch.object(indexer, "_get_clip_model", return_value=MagicMock()),
         ):
-            indexer._index_vectors(tutorial)
+            texts, embeddings = indexer._embed_steps(tutorial.steps)
+            indexer._index_vectors(tutorial, texts, embeddings, indexer._centroid(embeddings))
 
         step_metas = steps_col.upsert.call_args.kwargs["metadatas"]
         assert all(m["library_id"] == "libA" for m in step_metas)
