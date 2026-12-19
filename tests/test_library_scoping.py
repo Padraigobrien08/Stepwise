@@ -7,41 +7,10 @@ import numpy as np
 
 from stepwise.indexing.indexer import TEXT_EMB_DIM
 
-# ── Fake Chroma that honours the where-clause the retriever builds ──────────────
-
-def _match(meta: dict, where) -> bool:
-    """Evaluate the subset of Chroma's where-syntax the retriever emits."""
-    if not where:
-        return True
-    if "$and" in where:
-        return all(_match(meta, clause) for clause in where["$and"])
-    for field, cond in where.items():
-        if "$eq" in cond and meta.get(field) != cond["$eq"]:
-            return False
-        if "$in" in cond and meta.get(field) not in cond["$in"]:
-            return False
-    return True
-
-
-class FakeCollection:
-    def __init__(self, records=None):
-        # records: list of {id, document, metadata}
-        self._records = records or []
-
-    def count(self):
-        return len(self._records)
-
-    def query(self, query_embeddings, n_results, where=None, include=None):
-        matched = [r for r in self._records if _match(r["metadata"], where)][:n_results]
-        return {
-            "ids": [[r["id"] for r in matched]],
-            "documents": [[r["document"] for r in matched]],
-            "metadatas": [[r["metadata"] for r in matched]],
-            "distances": [[0.5 for _ in matched]],
-        }
-
 
 class FakeChroma:
+    """Stands in for the Chroma client the indexer still mirrors writes to."""
+
     def __init__(self, collections):
         self._collections = collections
 
@@ -49,30 +18,23 @@ class FakeChroma:
         return self._collections[name]
 
 
-def _step_record(step_id, library_id, tutorial_id, n):
-    return {
-        "id": step_id,
-        "document": f"Step {n}. Do thing {n} in {library_id}.",
-        "metadata": {
-            "library_id": library_id,
-            "tutorial_id": tutorial_id,
-            "step_number": n,
-            "step_id": step_id,
-            "timestamp_start": 0,
-            "visual_reference": "",
-        },
-    }
+def _two_libraries() -> tuple[str, str]:
+    """Two libraries, one tutorial each, two steps per tutorial, all with vectors."""
+    from stepwise.indexing.indexer import _fuse_embeddings, get_db_session
+    from stepwise.models import LibraryDB, StepDB, TutorialDB
 
-
-def _two_library_chroma():
-    steps = FakeCollection([
-        _step_record("sA1", "libA", "tutA", 1),
-        _step_record("sA2", "libA", "tutA", 2),
-        _step_record("sB1", "libB", "tutB", 1),
-        _step_record("sB2", "libB", "tutB", 2),
-    ])
-    # Empty centroids → pre-filter returns None → search whole library.
-    return FakeChroma({"steps": steps, "tutorial_centroids": FakeCollection([])})
+    vec = _fuse_embeddings(np.ones(TEXT_EMB_DIM, dtype=np.float32), None).tolist()
+    libs = (f"libA-{uuid.uuid4().hex[:8]}", f"libB-{uuid.uuid4().hex[:8]}")
+    with get_db_session() as session:
+        for lib in libs:
+            session.add(LibraryDB(id=lib, name=lib))
+            session.add(TutorialDB(id=f"{lib}-t", library_id=lib, source_url=f"https://y/{lib}"))
+            for n in (1, 2):
+                session.add(StepDB(id=f"{lib}-s{n}", library_id=lib, tutorial_id=f"{lib}-t",
+                                   step_number=n, title=f"Step {n}", description="Do it.",
+                                   embedding=vec))
+        session.commit()
+    return libs
 
 
 class TestCrossLibraryIsolation:
@@ -88,19 +50,19 @@ class TestCrossLibraryIsolation:
             patch.object(retriever, "_hypothetical_step", return_value="hypo."),
             patch.object(retriever, "_get_text_model", return_value=text_model),
             patch.object(retriever, "_get_cross_encoder", return_value=cross_encoder),
-            patch.object(retriever, "_get_chroma", return_value=_two_library_chroma()),
         ):
-            return retriever._chromadb_lookup("how?", library_id, None, 5, [])
+            return retriever._lookup("how?", library_id, None, 5, [])
 
     def test_query_returns_only_its_library(self):
-        _docs, metas_a, _dists, _timing = self._lookup("libA")
+        lib_a, lib_b = _two_libraries()
+        _docs, metas_a, _dists, _timing = self._lookup(lib_a)
         assert metas_a, "expected results in libA"
-        assert {m["library_id"] for m in metas_a} == {"libA"}
-        assert {m["step_id"] for m in metas_a} <= {"sA1", "sA2"}
+        assert {m["library_id"] for m in metas_a} == {lib_a}
+        assert {m["step_id"] for m in metas_a} <= {f"{lib_a}-s1", f"{lib_a}-s2"}
 
-        _docs, metas_b, _dists, _timing = self._lookup("libB")
-        assert {m["library_id"] for m in metas_b} == {"libB"}
-        assert {m["step_id"] for m in metas_b} <= {"sB1", "sB2"}
+        _docs, metas_b, _dists, _timing = self._lookup(lib_b)
+        assert {m["library_id"] for m in metas_b} == {lib_b}
+        assert {m["step_id"] for m in metas_b} <= {f"{lib_b}-s1", f"{lib_b}-s2"}
 
 
 class TestIndexMetadataCarriesLibrary:
@@ -150,16 +112,13 @@ class TestQueryLogScoped:
         with get_db_session() as session:
             session.add(LibraryDB(id=lib, name="Scoped"))
             session.commit()
-        # Empty retrieval → early return after writing the log (no LLM call needed).
-        empty = FakeChroma({"steps": FakeCollection([]),
-                            "tutorial_centroids": FakeCollection([])})
+        # Empty library → early return after writing the log (no LLM call needed).
         text_model = MagicMock()
         text_model.encode.return_value = np.ones(TEXT_EMB_DIM, dtype=np.float32)
 
         with (
             patch.object(retriever, "_hypothetical_step", return_value="hypo."),
             patch.object(retriever, "_get_text_model", return_value=text_model),
-            patch.object(retriever, "_get_chroma", return_value=empty),
         ):
             result = retriever.query_steps("anything", library_id=lib)
 

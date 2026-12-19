@@ -155,22 +155,26 @@ def test_reingest_leaves_no_stale_step_vectors(real_chroma):
 
 # ── prefilter behaviour after deletion ───────────────────────────────────────
 
-def test_prefilter_excludes_deleted_tutorial(real_chroma):
+def test_prefilter_excludes_deleted_tutorial():
+    from stepwise.api.app import _delete_tutorial_data
+    from stepwise.models import LibraryDB
     from stepwise.retrieval.retriever import _relevant_tutorial_ids
 
-    tid = f"tut-{uuid.uuid4()}"
-    step_ids = [f"s-{uuid.uuid4()}" for _ in range(3)]
-    base = np.ones(FUSED_EMB_DIM)
-    _seed_vectors(real_chroma, tid, step_ids, base)
+    lib, tid = f"lib-{uuid.uuid4().hex[:8]}", f"tut-{uuid.uuid4()}"
+    centroid = _unit(np.ones(FUSED_EMB_DIM))
+    with get_db_session() as session:
+        session.add(LibraryDB(id=lib, name=lib))
+        session.add(TutorialDB(id=tid, library_id=lib, source_url=f"http://x/{tid}",
+                               centroid=centroid))
+        session.commit()
 
     # A query aligned with the tutorial's centroid selects it pre-deletion.
-    query_vec = _unit(base)
-    assert _relevant_tutorial_ids(query_vec, "local", exclude_id=None) == [tid]
+    assert _relevant_tutorial_ids(centroid, lib, exclude_id=None) == [tid]
 
-    delete_tutorial_vectors(tid)
+    _delete_tutorial_data(tid)
 
-    # Centroid collection is now empty → prefilter falls back to "search all".
-    assert _relevant_tutorial_ids(query_vec, "local", exclude_id=None) is None
+    # No centroids left in the library → prefilter falls back to "search all".
+    assert _relevant_tutorial_ids(centroid, lib, exclude_id=None) is None
 
 
 # ── consistency check ────────────────────────────────────────────────────────

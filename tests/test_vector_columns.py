@@ -3,6 +3,7 @@
 import uuid
 
 import numpy as np
+import pytest
 
 from stepwise.indexing.indexer import FUSED_EMB_DIM, get_db_session
 from stepwise.models import StepDB, TutorialDB
@@ -128,3 +129,54 @@ def test_reindex_fills_embeddings_and_keeps_the_rest_of_the_row():
         step = s.get(StepDB, f"{tid}-2")
         assert (step.action_type, step.timestamp_start, step.timestamp_end,
                 step.transcript_source, step.confidence_score) == ("click", 2.0, 2.5, "said", 0.7)
+
+
+def _library_with(tutorials: dict[str, list[list[float]]]) -> str:
+    """A fresh library holding the given tutorials, each a list of step vectors."""
+    from stepwise.models import LibraryDB
+
+    lib = f"lib-{uuid.uuid4().hex[:8]}"
+    with get_db_session() as s:
+        s.add(LibraryDB(id=lib, name=lib))
+        for name, vecs in tutorials.items():
+            tid = f"{lib}-{name}"
+            s.add(TutorialDB(id=tid, library_id=lib, source_url=f"https://y/{tid}"))
+            for n, v in enumerate(vecs, 1):
+                s.add(StepDB(id=f"{tid}-{n}", library_id=lib, tutorial_id=tid,
+                             step_number=n, title="t", description="d", embedding=v))
+        s.commit()
+    return lib
+
+
+def _axis(i: int) -> list[float]:
+    v = np.zeros(FUSED_EMB_DIM, dtype=np.float32)
+    v[i] = 1.0
+    return v.tolist()
+
+
+def test_search_distances_are_squared_l2():
+    # The thresholds were calibrated on Chroma's squared L2; pgvector's <-> is plain
+    # L2. Orthogonal unit vectors: squared L2 = 2.0 (plain L2 would be ~1.414).
+    from stepwise.retrieval.retriever import _search_steps
+
+    lib = _library_with({"a": [_axis(0), _axis(1)]})
+    _docs, metas, distances = _search_steps(_axis(0), lib, None)
+
+    assert [m["step_number"] for m in metas] == [1, 2]
+    assert distances == pytest.approx([0.0, 2.0])
+
+
+def test_overlap_check_flags_a_duplicate_tutorial_and_not_a_distinct_one():
+    from stepwise.indexing.dedup import check_tutorial_overlap
+
+    lib = _library_with({
+        "orig": [_axis(0), _axis(1)],
+        "copy": [_axis(0), _axis(1)],   # same steps as orig
+        "other": [_axis(5), _axis(6)],  # unrelated
+    })
+    check_tutorial_overlap(f"{lib}-copy", lib)
+    check_tutorial_overlap(f"{lib}-other", lib)
+
+    with get_db_session() as s:
+        assert s.get(TutorialDB, f"{lib}-copy").meta["potential_duplicate_of"] == f"{lib}-orig"
+        assert "potential_duplicate_of" not in (s.get(TutorialDB, f"{lib}-other").meta or {})
