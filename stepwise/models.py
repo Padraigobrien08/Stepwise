@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 
+from pgvector.sqlalchemy import Vector
 from pydantic import BaseModel, Field
 from sqlalchemy import (
     JSON,
@@ -55,6 +56,8 @@ class TutorialDB(Base):
     title = Column(String)
     source_type = Column(String, default="youtube")
     meta = Column(JSON, default=dict)
+    # Normalised mean of the step embeddings, for picking tutorials before steps.
+    centroid = Column(Vector(896), nullable=True)
     steps = relationship("StepDB", back_populates="tutorial", cascade="all, delete-orphan")
 
 
@@ -75,6 +78,8 @@ class StepDB(Base):
     timestamp_end = Column(Float)
     transcript_source = Column(Text)
     confidence_score = Column(Float)
+    # Fused text+image embedding; 896 = indexer.FUSED_EMB_DIM (a test checks they match).
+    embedding = Column(Vector(896), nullable=True)
     tutorial = relationship("TutorialDB", back_populates="steps")
 
 

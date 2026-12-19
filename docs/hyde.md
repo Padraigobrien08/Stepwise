@@ -73,7 +73,7 @@ Each step is stored as a fused **896-dimensional** unit vector:
 |---|---|---|---|
 | Text | `all-MiniLM-L6-v2` | 384 | Always — step title + description |
 | Image | `clip-ViT-B-32` | 512 | When a screenshot file exists on disk |
-| Fused | concat + L2 norm | 896 | Stored in ChromaDB |
+| Fused | concat + L2 norm | 896 | Stored in pgvector |
 
 Steps without a screenshot use a **zero image half** before the final
 normalisation. Steps with a screenshot include a CLIP image embedding in the

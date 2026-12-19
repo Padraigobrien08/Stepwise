@@ -10,13 +10,15 @@ This runs as a background task so it never blocks the ingest response.
 import logging
 import random
 
-from stepwise.indexing.indexer import _get_chroma, get_db_session
-from stepwise.models import TutorialDB
+from sqlalchemy import select
+
+from stepwise.indexing.indexer import get_db_session
+from stepwise.models import StepDB, TutorialDB
 
 log = logging.getLogger(__name__)
 
-# Step-level distance below which two steps are considered near-duplicates.
-# Empirically: identical steps land ~0.0–0.1; paraphrases ~0.2–0.4.
+# Step-level distance (squared L2, as in retriever) below which two steps are
+# considered near-duplicates. Empirically: identical steps land ~0.0–0.1; paraphrases ~0.2–0.4.
 _STEP_DUP_DISTANCE = 0.4
 
 # If this fraction of sampled steps have a near-duplicate in another tutorial,
@@ -34,17 +36,17 @@ def check_tutorial_overlap(tutorial_id: str, library_id: str) -> None:
     if significant overlap is detected. Safe to call multiple times — idempotent.
     """
     try:
-        col = _get_chroma().get_or_create_collection("steps")
-
-        result = col.get(
-            where={"tutorial_id": {"$eq": tutorial_id}},
-            include=["embeddings"],
-        )
-        embeddings = result.get("embeddings")
-        if not result["ids"] or embeddings is None or len(embeddings) == 0:
+        with get_db_session() as session:
+            own = session.execute(
+                select(StepDB.id, StepDB.embedding).where(
+                    StepDB.tutorial_id == tutorial_id, StepDB.embedding.isnot(None)
+                )
+            ).all()
+        if not own:
             return
 
-        step_ids = result["ids"]
+        step_ids = [step_id for step_id, _ in own]
+        embeddings = [emb for _, emb in own]
 
         # Sample for efficiency on large tutorials
         n = min(_SAMPLE_SIZE, len(step_ids))
@@ -54,17 +56,15 @@ def check_tutorial_overlap(tutorial_id: str, library_id: str) -> None:
 
         overlap: dict[str, int] = {}
         for emb in sample_embs:
-            neighbors = col.query(
-                query_embeddings=[emb],
-                n_results=3,
-                where={"library_id": {"$eq": library_id}},
-                include=["metadatas", "distances"],
-            )
-            for meta, dist in zip(
-                neighbors["metadatas"][0], neighbors["distances"][0]
-            ):
-                other_tid = meta.get("tutorial_id")
-                other_step_id = meta.get("step_id")
+            dist = StepDB.embedding.l2_distance(emb)
+            with get_db_session() as session:
+                neighbors = session.execute(
+                    select(StepDB.id, StepDB.tutorial_id, dist)
+                    .where(StepDB.library_id == library_id, StepDB.embedding.isnot(None))
+                    .order_by(dist)
+                    .limit(3)
+                ).all()
+            for other_step_id, other_tid, d in neighbors:
                 # Skip self-hits and steps we sampled
                 if (
                     not other_tid
@@ -72,7 +72,7 @@ def check_tutorial_overlap(tutorial_id: str, library_id: str) -> None:
                     or other_step_id in sample_ids
                 ):
                     continue
-                if dist <= _STEP_DUP_DISTANCE:
+                if d ** 2 <= _STEP_DUP_DISTANCE:
                     overlap[other_tid] = overlap.get(other_tid, 0) + 1
 
         flagged = None
