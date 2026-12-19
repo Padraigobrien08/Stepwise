@@ -93,3 +93,38 @@ def test_embedding_failure_writes_nothing():
 
     with get_db_session() as s:
         assert s.get(TutorialDB, tutorial.id) is None
+
+
+def test_reindex_fills_embeddings_and_keeps_the_rest_of_the_row():
+    # A tutorial indexed before migration 0002: rows exist, vectors don't.
+    from unittest.mock import MagicMock, patch
+
+    from stepwise.api import app as app_module
+    from stepwise.indexing import indexer
+
+    tid = f"tut-{uuid.uuid4().hex[:8]}"
+    with get_db_session() as s:
+        s.add(TutorialDB(id=tid, source_url=f"https://youtu.be/{tid}", title="t",
+                         meta={"duration": 60}))
+        for i in (1, 2):
+            s.add(StepDB(id=f"{tid}-{i}", tutorial_id=tid, step_number=i, title=f"T{i}",
+                         description="d", action_type="click", timestamp_start=float(i),
+                         timestamp_end=i + 0.5, transcript_source="said", confidence_score=0.7))
+        s.commit()
+
+    with (
+        patch.object(indexer, "_get_chroma", return_value=MagicMock()),
+        patch.object(indexer, "_get_text_model", return_value=MagicMock(
+            encode=lambda texts, **_: np.ones((len(texts), 384), dtype=np.float32))),
+        patch.object(indexer, "_get_clip_model", return_value=MagicMock()),
+    ):
+        app_module._run_reindex()
+
+    with get_db_session() as s:
+        steps = s.query(StepDB).filter_by(tutorial_id=tid).all()
+        assert len(steps) == 2 and all(st.embedding is not None for st in steps)
+        t = s.get(TutorialDB, tid)
+        assert t.centroid is not None and t.meta == {"duration": 60}
+        step = s.get(StepDB, f"{tid}-2")
+        assert (step.action_type, step.timestamp_start, step.timestamp_end,
+                step.transcript_source, step.confidence_score) == ("click", 2.0, 2.5, "said", 0.7)
