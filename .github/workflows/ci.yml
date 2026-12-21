@@ -95,8 +95,8 @@ jobs:
       # Boot the backend against a real Postgres with throwaway env vars. The
       # container runs the migrations on start, so this also checks that they
       # apply cleanly to an empty database. The dummy key is never used — /health
-      # needs nothing, and /ready only queries Postgres and opens a fresh Chroma
-      # path without loading any models. Polling is disabled so no background
+      # needs nothing, and /ready only queries Postgres without loading any
+      # models. Polling is disabled so no background
       # source fetches run during the probe.
       - name: Run Postgres and backend containers
         run: |
@@ -141,7 +141,7 @@ jobs:
           echo "$health" | grep -q '"status":"ok"'
 
           echo "== /ready =="
-          # /ready returns 200 when Postgres and Chroma are reachable, 503 otherwise.
+          # /ready returns 200 when Postgres answers, 503 otherwise.
           code=$(curl -sS -o /tmp/ready.json -w '%{http_code}' http://localhost:8000/ready)
           cat /tmp/ready.json; echo
           if [ "$code" != "200" ]; then

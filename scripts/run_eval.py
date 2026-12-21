@@ -110,7 +110,7 @@ class InProcessRunner:
             ]
 
     def run(self, query: str, top_k: int) -> dict:
-        docs, metas, distances, timing = self._retriever._chromadb_lookup(
+        docs, metas, distances, timing = self._retriever._lookup(
             query,
             self._retriever.settings.default_library_id,
             None,

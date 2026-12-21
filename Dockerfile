@@ -20,7 +20,7 @@ COPY alembic.ini ./
 COPY migrations/ ./migrations/
 
 # Run as an unprivileged user. Own /app (incl. the data dir) so the app can
-# write the Chroma index and extracted frames.
+# write extracted frames.
 RUN useradd --create-home --uid 1000 appuser \
     && mkdir -p /app/data \
     && chown -R appuser:appuser /app

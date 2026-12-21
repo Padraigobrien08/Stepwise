@@ -38,7 +38,6 @@ for _mod in (
     "sentence_transformers",
     "whisper",
     "openai_whisper",
-    "chromadb",
     "cv2",
 ):
     sys.modules.setdefault(_mod, MagicMock())

@@ -16,8 +16,7 @@ class TestReadyEndpoint:
         assert resp.status_code == 200
         body = resp.json()
         assert body["status"] == "ready"
-        assert body["checks"]["db"] == "ok"
-        assert body["checks"]["chroma"] == "ok"
+        assert body["checks"] == {"db": "ok"}
 
     def test_ready_reports_db_unreachable(self, app_client):
         with patch(
@@ -29,19 +28,6 @@ class TestReadyEndpoint:
         body = resp.json()
         assert body["status"] == "not ready"
         assert body["checks"]["db"].startswith("error:")
-
-    def test_ready_reports_chroma_unavailable(self, app_client):
-        with patch(
-            "stepwise.api.app.chromadb.PersistentClient",
-            side_effect=RuntimeError("chroma down"),
-        ):
-            resp = app_client.get("/ready")
-        assert resp.status_code == 503
-        body = resp.json()
-        assert body["status"] == "not ready"
-        assert body["checks"]["chroma"].startswith("error:")
-        # DB is unaffected, so its check should still pass.
-        assert body["checks"]["db"] == "ok"
 
     def test_ready_does_not_load_ml_models(self, app_client):
         # Readiness must stay cheap: if it tries to load encoders, fail loudly.

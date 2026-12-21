@@ -117,7 +117,7 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
    - `CE_DROP_GAP = 7.0` — drop tail steps scoring far below the best kept step.
 2. **Cross-encoder now runs for a single candidate too** (previously skipped when
    only one survived the distance filter), so a lone weak match can be rejected.
-3. **Clean-corpus mode** (`allowed_tutorial_ids` on `_chromadb_lookup`, exposed
+3. **Clean-corpus mode** (`allowed_tutorial_ids` on `_lookup`, exposed
    via `run_eval.py --clean-corpus`).
 4. **`distance` and `ce_score` are now returned per step** by `/query` and
    `/query/sync`.

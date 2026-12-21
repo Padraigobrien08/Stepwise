@@ -14,7 +14,7 @@ Both sides talk to the same backend API, so adding a new surface or a new source
 is a small, well-defined change — see [Adding a source adapter](#adding-a-new-source-adapter).
 
 ```
-  SOURCES  ──►  Ingestion pipeline  ──►  Index (ChromaDB + SQLite)  ──►  Query API  ──►  SURFACES
+  SOURCES  ──►  Ingestion pipeline  ──►  Index (Postgres + pgvector)  ──►  Query API  ──►  SURFACES
   YouTube                                                                             Zendesk
   Drive                                                                               Intercom  (planned)
   Notion                                                                              Slack     (planned)
