@@ -87,7 +87,7 @@ flowchart LR
     end
 
     subgraph Retrieval
-        HYDE[HyDE text embed<br/>zero visual half]
+        HYDE[HyDE text embed]
         PF[Tutorial<br/>pre-filter]
         CE[Cross-encoder<br/>re-rank]
         SYN[Claude synthesis<br/>streamed SSE]
@@ -121,12 +121,12 @@ download ─→ transcribe ─→ extract frames ─→ dedup frames ─→ alig
 ## The retrieval pipeline
 
 ```
-query ─→ HyDE ─→ text embed (384-d) + zero visual half ─→ tutorial pre-filter ─→ vector search ─→ cross-encoder ─→ dedup ─→ synthesize
+query ─→ HyDE ─→ text embed (384-d) ─→ tutorial pre-filter ─→ vector search ─→ cross-encoder ─→ dedup ─→ synthesize
         (Haiku)              (896-d fused query vector)      (centroid gate)        (pgvector)      (MiniLM rerank)         (Haiku, streamed)
 ```
 
 - **HyDE** — Claude writes a hypothetical answer-shaped step; *that* gets embedded, not the raw question. Conversation history is included so follow-ups like *"how do I undo that?"* resolve correctly. ([why this works →](docs/hyde.md))
-- **Text-first retrieval** — query vectors use HyDE text + a **zero visual half** (no CLIP at query time). Visual context enters search through Claude-extracted step descriptions; screenshots are returned as evidence, not used for image-to-image matching. See [docs/hyde.md](docs/hyde.md) for the full embedding scheme.
+- **Text-first retrieval** — queries compare HyDE text with the **text half** of each step's vector (no CLIP at query time). Visual context enters search through Claude-extracted step descriptions; screenshots are returned as evidence, not used for image-to-image matching. See [docs/hyde.md](docs/hyde.md) for the full embedding scheme.
 - **Tutorial pre-filter** — a per-tutorial **centroid** index gates the search: if one tutorial is clearly relevant, search is scoped to it; otherwise it falls back to the full corpus.
 - **Cross-encoder re-rank** — `ms-marco-MiniLM` re-scores the top candidates for precision the bi-encoder can't reach alone.
 - **Near-duplicate suppression** — steps ≥85% textually similar collapse to the best-ranked copy.
@@ -156,7 +156,7 @@ The design principle: **cut tokens, not modalities.** A transcript-only system w
 |---|---|
 | **API** | FastAPI · async background jobs · SSE streaming |
 | **LLM** | Claude (Haiku for volume, Sonnet for judgment) via tool-use |
-| **Embeddings** | `all-MiniLM-L6-v2` (384-dim text) + `clip-ViT-B-32` (512-dim image at index time) → 896-dim fused; queries use text + zero visual half |
+| **Embeddings** | `all-MiniLM-L6-v2` (384-dim text) + `clip-ViT-B-32` (512-dim image at index time) → 896-dim fused; queries compare with the text half |
 | **Vector store** | pgvector: `vector(896)` columns on steps and tutorials (centroids), exact search |
 | **Relational** | Postgres via SQLAlchemy, schema managed by Alembic migrations (tutorials, steps, jobs, query logs, watchers, feedback) |
 | **Re-ranking** | `cross-encoder/ms-marco-MiniLM-L-6-v2` |

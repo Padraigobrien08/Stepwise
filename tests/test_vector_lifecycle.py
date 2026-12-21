@@ -11,6 +11,7 @@ import pytest
 
 from stepwise.indexing.indexer import (
     FUSED_EMB_DIM,
+    TEXT_EMB_DIM,
     check_vector_consistency,
     get_db_session,
 )
@@ -68,12 +69,13 @@ def test_prefilter_excludes_deleted_tutorial():
         session.commit()
 
     # A query aligned with the tutorial's centroid selects it pre-deletion.
-    assert _relevant_tutorial_ids(centroid, lib, exclude_id=None) == [tid]
+    query = centroid[:TEXT_EMB_DIM]
+    assert _relevant_tutorial_ids(query, lib, exclude_id=None) == [tid]
 
     _delete_tutorial_data(tid)
 
     # No centroids left in the library → prefilter falls back to "search all".
-    assert _relevant_tutorial_ids(centroid, lib, exclude_id=None) is None
+    assert _relevant_tutorial_ids(query, lib, exclude_id=None) is None
 
 
 # ── consistency check ────────────────────────────────────────────────────────

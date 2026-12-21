@@ -6,11 +6,11 @@ import uuid
 from collections.abc import Generator
 
 import anthropic
-import numpy as np
-from sqlalchemy import select
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import func, select
 
 from stepwise.config import settings
-from stepwise.indexing.indexer import _fuse_embeddings, _get_text_model, get_db_session
+from stepwise.indexing.indexer import TEXT_EMB_DIM, _get_text_model, get_db_session
 from stepwise.ml.registry import get_cross_encoder
 from stepwise.models import QueryLogDB, StepDB, TutorialDB
 
@@ -21,15 +21,13 @@ _client = None
 TOP_K = 5
 FETCH_K = 15        # candidates fetched before cross-encoder re-ranking
 
-# Distances are squared L2 between unit vectors, so 2 - 2·cos, in [0, 4]. That is
-# the unit Chroma reported when these were calibrated; pgvector's <-> is plain L2,
-# so queries square it.
-# Empirical calibration: relevant ~0.84–1.00, borderline ~1.17–1.35, irrelevant ~1.42+.
-MAX_DISTANCE = 1.4
+# Distances compare text with text (see _text_distance) and are squared L2 between
+# unit vectors, so 2 - 2·cos, in [0, 4].
+MAX_DISTANCE = 1.15
 
 # Tutorial pre-filter: only restrict to top tutorials if the best centroid is
 # within this distance. If all tutorials are far, search across all.
-CENTROID_THRESHOLD = 1.1
+CENTROID_THRESHOLD = 0.5
 TOP_TUTORIALS = 3
 
 # Cross-encoder relevance gate (applied after re-ranking). The cross-encoder
@@ -90,17 +88,29 @@ def _hypothetical_step(query: str, history: list[dict]) -> str:
     return response.content[0].text.strip()
 
 
+# ── Distance ─────────────────────────────────────────────────────────────────
+
+def _text_distance(column, text_embedding: list[float]):
+    """SQL for the distance between a query and the text half of a stored vector.
+
+    Stored vectors are [text | image]. A query has no image, so comparing whole
+    vectors would push away every step that has a screenshot.
+    """
+    text_half = func.subvector(column, 1, TEXT_EMB_DIM, type_=Vector(TEXT_EMB_DIM))
+    return 2 * text_half.cosine_distance(text_embedding)
+
+
 # ── Tutorial pre-filter ───────────────────────────────────────────────────────
 
 def _relevant_tutorial_ids(
-    query_embedding: list[float], library_id: str, exclude_id: str | None
+    text_embedding: list[float], library_id: str, exclude_id: str | None
 ) -> list[str] | None:
     """Return tutorial IDs to restrict search to, or None (search all in library).
 
     Ranks the library's tutorial centroids. If no centroid is close enough,
     returns None so the whole library is searched.
     """
-    dist = TutorialDB.centroid.l2_distance(query_embedding)
+    dist = _text_distance(TutorialDB.centroid, text_embedding)
     with get_db_session() as session:
         rows = session.execute(
             select(TutorialDB.id, dist)
@@ -111,35 +121,22 @@ def _relevant_tutorial_ids(
     if not rows:
         return None
 
-    if rows[0][1] ** 2 > CENTROID_THRESHOLD:
+    if rows[0][1] > CENTROID_THRESHOLD:
         return None  # nothing is close — don't restrict
 
     return [tid for tid, _ in rows]
 
 
-def _make_query_embedding(text_emb: np.ndarray) -> np.ndarray:
-    """Build a query vector in the same fused space as indexed steps (896-dim).
-
-    Text-first retrieval: queries embed HyDE hypothetical text only. The visual
-    half is literal zeros — not CLIP-text — so query vectors align with steps
-    whose on-screen content was distilled into Claude-extracted descriptions.
-
-    Screenshot CLIP embeddings are stored at index time for diagnostics and
-    future visual-query work; they are not used at query time today.
-    """
-    return _fuse_embeddings(text_emb, None)
-
-
 # ── Core lookup ───────────────────────────────────────────────────────────────
 
 def _search_steps(
-    query_embedding: list[float], library_id: str, tutorial_ids: list[str] | None
+    text_embedding: list[float], library_id: str, tutorial_ids: list[str] | None
 ) -> tuple[list[str], list[dict], list[float]]:
     """Nearest FETCH_K steps in the library, optionally limited to some tutorials.
 
-    Returns (docs, metas, distances), nearest first, distances in squared L2.
+    Returns (docs, metas, distances), nearest first.
     """
-    dist = StepDB.embedding.l2_distance(query_embedding)
+    dist = _text_distance(StepDB.embedding, text_embedding)
     query = select(StepDB, dist).where(
         StepDB.library_id == library_id, StepDB.embedding.isnot(None)
     )
@@ -158,7 +155,7 @@ def _search_steps(
                 "timestamp_start": step.timestamp_start or 0,
                 "visual_reference": step.visual_reference or "",
             })
-            distances.append(d ** 2)
+            distances.append(d)
     return docs, metas, distances
 
 
@@ -190,8 +187,7 @@ def _lookup(
     t_hyde = int((time.monotonic() - t0) * 1000)
 
     t1 = time.monotonic()
-    text_emb = _get_text_model().encode(hypo, convert_to_numpy=True)
-    query_embedding = _make_query_embedding(text_emb).tolist()
+    text_embedding = _get_text_model().encode(hypo, convert_to_numpy=True).tolist()
 
     # Which tutorials to search — every branch is scoped to the library.
     tutorial_ids_searched = None
@@ -203,11 +199,11 @@ def _lookup(
         search_ids = tutorial_ids_searched
     else:
         tutorial_ids_searched = _relevant_tutorial_ids(
-            query_embedding, library_id, exclude_id=tutorial_id
+            text_embedding, library_id, exclude_id=tutorial_id
         )
         search_ids = tutorial_ids_searched or None
 
-    docs, metas, distances = _search_steps(query_embedding, library_id, search_ids)
+    docs, metas, distances = _search_steps(text_embedding, library_id, search_ids)
     t_retrieval = int((time.monotonic() - t1) * 1000)
 
     timing = {
