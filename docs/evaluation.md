@@ -5,18 +5,26 @@ tuning pass.
 
 ## What we measure
 
-`scripts/eval_queries.json` holds 25 simulated Stripe support tickets. Each
+`scripts/eval_queries.json` holds 56 simulated Stripe support tickets. Each
 query carries ground-truth targets so the eval can score itself:
 
 | field | meaning |
 | --- | --- |
 | `expected_video_ids` | ingested tutorial(s) whose steps actually answer the query, by YouTube `video_id` (stable across re-ingests, unlike UUID tutorial IDs) |
 | `coverage` | `full` — a tutorial directly covers it · `partial` — a tutorial touches it · `none` — **no** ingested tutorial covers it, so the correct behavior is to return no steps |
-| `expected_topics` | legacy topic hints (kept for reference) |
+| `expected_topics` | legacy topic hints (q01–q25 only, kept for reference) |
 
 `intended_corpus_video_ids` lists the 6 Stripe tutorials the eval is designed
 around. Ground truth was assigned by reading the actual extracted step titles of
 each ingested tutorial, not by inspecting retrieval output.
+
+q26–q56 were added on 2026-12-21 and are synthetic. Claude wrote 64 questions from
+topic names alone, without seeing the tutorials. A separate Claude instance
+labelled them by reading every Stripe step, without seeing search results, and
+quoted the step behind each answer. Repeats and doubtful labels were dropped, 35
+were picked by a rule fixed in advance, and a person reviewed those and dropped 4
+more. The questions were committed before retrieval was run on them, so their
+first score is a held-out one: the thresholds were tuned on q01–q25 only.
 
 ## Three metrics — do not conflate them
 
@@ -30,7 +38,7 @@ harness (`scripts/run_eval.py`) reports three separate metrics:
 2. **No-answer calibration** — over uncovered (`coverage: none`) queries: the
    fraction that correctly return no steps instead of surfacing something
    irrelevant.
-3. **Overall support success** — strict PASS across all 25 (answerable-PASS +
+3. **Overall support success** — strict PASS across all queries (answerable-PASS +
    no-answer-correct). Reported for completeness, but never quoted alone: it
    climbs whenever *either* sub-metric does, so it hides regressions.
 
@@ -132,8 +140,8 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
 > (answerable flat, no-answer up, bleed down) is stable across draws.
 
 These numbers use the labels from before 2026-12-21, when q07, q08 and q12 moved
-from uncovered to covered and q24 gained a second tutorial. The split is now 20
-answerable and 5 uncovered, so newer runs can't be compared with this table.
+from uncovered to covered and q24 gained a second tutorial, and they cover q01–q25
+only. Newer runs can't be compared with this table.
 
 ### What changed
 

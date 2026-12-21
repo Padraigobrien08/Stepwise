@@ -2,7 +2,7 @@
 """
 Retrieval eval runner for Stepwise.
 
-Scores the 25 simulated Stripe support queries in scripts/eval_queries.json
+Scores the 56 simulated Stripe support queries in scripts/eval_queries.json
 against their ground-truth targets (expected_video_ids + coverage) and prints
 retrieval diagnostics: retrieved tutorial/step IDs, L2 distances, cross-encoder
 scores, whether an expected tutorial appeared in the top-k, and any
