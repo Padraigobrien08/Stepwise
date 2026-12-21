@@ -59,6 +59,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Search compares a query with the text half of each step's vector. It compared
+  whole vectors, and a query has no image, so steps with a screenshot looked
+  further away than steps without one. `MAX_DISTANCE` (now 1.15) and
+  `CENTROID_THRESHOLD` (0.5) are rescaled to match; stored vectors don't change.
 - Step structuring no longer fails on every call. `structure_segment` passed
   `betas=` to the non-beta `messages.create`, which the SDK rejects with a
   `TypeError` before sending, so ingestion from every source (YouTube, Drive,

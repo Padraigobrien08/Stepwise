@@ -5,7 +5,13 @@ import uuid
 import numpy as np
 import pytest
 
-from stepwise.indexing.indexer import FUSED_EMB_DIM, get_db_session
+from stepwise.indexing.indexer import (
+    FUSED_EMB_DIM,
+    IMAGE_EMB_DIM,
+    TEXT_EMB_DIM,
+    _fuse_embeddings,
+    get_db_session,
+)
 from stepwise.models import StepDB, TutorialDB
 
 
@@ -150,15 +156,30 @@ def _axis(i: int) -> list[float]:
 
 
 def test_search_distances_are_squared_l2():
-    # The thresholds were calibrated on Chroma's squared L2; pgvector's <-> is plain
-    # L2. Orthogonal unit vectors: squared L2 = 2.0 (plain L2 would be ~1.414).
+    # The unit the thresholds are in. Orthogonal unit vectors: 2.0 (plain L2 would be
+    # ~1.414, cosine distance 1.0).
     from stepwise.retrieval.retriever import _search_steps
 
     lib = _library_with({"a": [_axis(0), _axis(1)]})
-    _docs, metas, distances = _search_steps(_axis(0), lib, None)
+    _docs, metas, distances = _search_steps(_axis(0)[:TEXT_EMB_DIM], lib, None)
 
     assert [m["step_number"] for m in metas] == [1, 2]
     assert distances == pytest.approx([0.0, 2.0])
+
+
+def test_a_screenshot_does_not_change_a_steps_distance():
+    # A query has no image, so an image half in the comparison made every step with
+    # a screenshot look further away than the same step without one.
+    from stepwise.retrieval.retriever import _search_steps
+
+    text = np.array(_axis(0)[:TEXT_EMB_DIM])
+    query = (text + np.array(_axis(1)[:TEXT_EMB_DIM])).tolist()  # cos 0.707 to the step
+    image = np.ones(IMAGE_EMB_DIM)
+    lib = _library_with({"a": [_fuse_embeddings(text, None).tolist(),
+                               _fuse_embeddings(text, image).tolist()]})
+    _docs, _metas, distances = _search_steps(query, lib, None)
+
+    assert distances == pytest.approx([2 - 2 ** 0.5] * 2)
 
 
 def test_overlap_check_flags_a_duplicate_tutorial_and_not_a_distinct_one():

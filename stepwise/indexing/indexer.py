@@ -39,13 +39,12 @@ def _get_clip_model():
 def _fuse_embeddings(text_emb: np.ndarray, image_emb: np.ndarray | None) -> np.ndarray:
     """Concatenate normalised text + image embeddings, then normalise the result.
 
-    Index time: steps with screenshots pass a CLIP image embedding; steps without
-    use a zero image half. Query time: always pass image_emb=None (see
-    retriever._make_query_embedding) for text-first retrieval.
+    Steps with screenshots pass a CLIP image embedding; steps without use a zero
+    image half. Queries compare with the text half only (retriever._text_distance).
 
     Final normalisation ensures consistent unit-norm vectors across the whole
-    collection regardless of whether a step has an image. This makes L2 distance
-    equivalent to cosine distance and the MAX_DISTANCE threshold reliable.
+    collection regardless of whether a step has an image, so L2 distance is
+    equivalent to cosine distance.
     """
     t = text_emb / np.linalg.norm(text_emb)
     i = (

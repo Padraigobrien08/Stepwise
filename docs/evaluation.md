@@ -207,9 +207,7 @@ only. Newer runs can't be compared with this table.
 
 - **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
   webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
-  (1.4) drops it before re-ranking: its squared distance is 1.45 and 1.50 without
-  HyDE. The query's image half is always zero, so a step with a screenshot sits
-  further away than its text alone would (1.22 and 1.29).
+  (1.15) drops it before re-ranking: its distance is 1.22 and 1.29 without HyDE.
 - **Semantically-adjacent gaps (q17 "add team member").**
   No covering tutorial exists, but retrieval surfaces topically-near steps
   (signing in) that the cross-encoder rates as *positively* relevant (CE +4…+6). No CE floor can reject these without also

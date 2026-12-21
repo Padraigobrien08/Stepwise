@@ -84,23 +84,18 @@ image half. That visual signal is stored for diagnostics and future work; it is
 
 1. HyDE generates a hypothetical answer-shaped step (text only).
 2. MiniLM embeds that text (384-dim).
-3. `_make_query_embedding()` fuses it with a **zero visual half** (512-dim):
-
-```
-[text_norm (384-dim) | zeros (512-dim)]  →  L2-normalised 896-dim query vector
-```
+3. pgvector compares it with the **text half** of each stored vector
+   (`subvector(embedding, 1, 384)`).
 
 No CLIP model is loaded during query retrieval. Visual information reaches
 search only through Claude-extracted step descriptions (e.g. button labels, menu
 paths) that were written during multimodal structuring.
 
-### Why the zero visual half
+### Why only the text half
 
-Using a zero image half at query time keeps query vectors in the same subspace
-as text-heavy indexed steps and avoids mixing CLIP-text encodings with CLIP-image
-encodings. The distance score is driven by how close the HyDE hypothetical is to
-each step's **text** embedding, with indexed screenshot embeddings acting as a
-secondary signal in the fused space rather than enabling image-query search.
+A query has no image. Comparing whole vectors gave every step with a screenshot a
+fixed penalty, so it looked further away than the same step without one, and correct
+steps fell outside the distance cutoff.
 
 **True visual query retrieval** (e.g. search by screenshot or CLIP-text query
 embedding) is a future extension, not current behaviour.
@@ -112,7 +107,6 @@ embedding) is a future extension, not current behaviour.
 | Significantly better recall for question-style queries | Adds one LLM call before retrieval (~0.5–1s latency) |
 | Closes query-document vocabulary gap | Hypothetical can occasionally mislead if LLM hallucinates an irrelevant topic |
 | Honest text-first retrieval — no false claim of image search | Does not match on raw pixels or uploaded query images |
-| Query vectors align with zero-image-half steps | Steps with strong CLIP image halves are a weaker text-first match |
 
 ## The hallucination doesn't matter
 

@@ -79,8 +79,8 @@ and search filters by library and tutorial in plain SQL.
 **Tradeoff.** Search is an exact scan (no HNSW index). At a few hundred steps
 that is fast and, unlike Chroma's approximate index, deterministic. Add an
 index when the corpus is large enough for scan time to show up in query
-latency. pgvector's `<->` is plain L2, and the retrieval thresholds were
-calibrated on squared L2, so queries square the distance before comparing.
+latency. Queries compare against the text half of the vector only, so that index
+would have to be on `subvector(embedding, 1, 384)`.
 Multi-tenancy beyond the `library_id` column is deferred to a later phase —
 see [roadmap.md](roadmap.md).
 

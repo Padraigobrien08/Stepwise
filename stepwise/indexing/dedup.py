@@ -17,7 +17,7 @@ from stepwise.models import StepDB, TutorialDB
 
 log = logging.getLogger(__name__)
 
-# Step-level distance (squared L2, as in retriever) below which two steps are
+# Step-level distance (squared L2 over the whole vector) below which two steps are
 # considered near-duplicates. Empirically: identical steps land ~0.0–0.1; paraphrases ~0.2–0.4.
 _STEP_DUP_DISTANCE = 0.4
 
