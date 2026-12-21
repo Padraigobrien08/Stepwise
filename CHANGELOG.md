@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Eval runs are saved to Postgres (migration `0003`). `scripts/run_eval.py`
+  stores each auto-scored run with its metrics, config, git sha and the queries
+  file's sha256, plus one row per query; `--no-save` skips it. `GET /eval/runs`
+  and `GET /eval/runs/{id}` read them back.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by
