@@ -186,8 +186,16 @@ def list_libraries() -> list:
         ]
 
 
+def _require_library(library_id: str) -> None:
+    """404 for a library_id with no row, before anything is written under it."""
+    with get_db_session() as session:
+        if session.get(LibraryDB, library_id) is None:
+            raise HTTPException(status_code=404, detail="Library not found")
+
+
 @app.post("/ingest", status_code=202)
 def ingest(req: IngestRequest, background_tasks: BackgroundTasks) -> dict:
+    _require_library(req.library_id)
     canonical = _canonical_url(req.url)
     with get_db_session() as session:
         existing = (
@@ -210,12 +218,14 @@ def ingest(req: IngestRequest, background_tasks: BackgroundTasks) -> dict:
     with get_db_session() as session:
         session.add(JobDB(
             id=job_id, status="pending", library_id=req.library_id,
-            source_type="youtube", source_url=req.url, title=req.title,
+            source_type="youtube", source_url=canonical, title=req.title,
         ))
         session.commit()
 
+    # Pass the canonical URL on so the tutorial is stored under the same form the
+    # duplicate check above looks up.
     background_tasks.add_task(
-        run_youtube_ingestion, job_id, req.url, req.title, library_id=req.library_id
+        run_youtube_ingestion, job_id, canonical, req.title, library_id=req.library_id
     )
     return {"job_id": job_id}
 
@@ -382,6 +392,7 @@ async def ingest_images_endpoint(
     library_id: str = Form(default=DEFAULT_LIBRARY_ID, max_length=MAX_ID_LEN),
     files: list[UploadFile] = File(...),
 ) -> dict:
+    _require_library(library_id)
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded")
     if len(files) > MAX_UPLOAD_FILES:
@@ -423,6 +434,7 @@ async def ingest_images_endpoint(
 
 @app.post("/ingest/notion", status_code=202)
 def ingest_notion_endpoint(req: NotionIngestRequest, background_tasks: BackgroundTasks) -> dict:
+    _require_library(req.library_id)
     # Idempotency: canonical Notion URL
     notion_url = f"https://www.notion.so/{req.page_id.replace('-', '')}"
     with get_db_session() as session:
@@ -451,6 +463,7 @@ def ingest_notion_endpoint(req: NotionIngestRequest, background_tasks: Backgroun
 
 @app.post("/ingest/drive", status_code=202)
 def ingest_drive_endpoint(req: DriveIngestRequest, background_tasks: BackgroundTasks) -> dict:
+    _require_library(req.library_id)
     # Idempotency check
     with get_db_session() as session:
         existing = (
@@ -572,6 +585,7 @@ def cancel_job(job_id: str) -> dict:
 
 @app.post("/watchers", status_code=201)
 def create_watcher(req: WatcherCreateRequest) -> dict:
+    _require_library(req.library_id)
     watcher_id = str(uuid.uuid4())
     with get_db_session() as session:
         session.add(WatcherDB(
@@ -670,6 +684,7 @@ def poll_watcher_endpoint(watcher_id: str, background_tasks: BackgroundTasks) ->
 
 @app.post("/query")
 def query(req: QueryRequest) -> StreamingResponse:
+    _require_library(req.library_id)
     return StreamingResponse(
         query_steps_stream(
             req.query, library_id=req.library_id, tutorial_id=req.tutorial_id,
@@ -683,6 +698,7 @@ def query(req: QueryRequest) -> StreamingResponse:
 @app.post("/query/sync")
 def query_sync(req: QueryRequest) -> dict:
     """Non-streaming query — returns JSON {answer, steps}. Used by eval, Zendesk, and tests."""
+    _require_library(req.library_id)
     return query_steps(
         req.query, library_id=req.library_id, tutorial_id=req.tutorial_id,
         top_k=req.top_k, history=req.history,
@@ -691,6 +707,7 @@ def query_sync(req: QueryRequest) -> dict:
 
 @app.post("/feedback", status_code=201)
 def submit_feedback(req: FeedbackRequest) -> dict:
+    _require_library(req.library_id)
     with get_db_session() as session:
         session.add(FeedbackDB(
             id=str(uuid.uuid4()),

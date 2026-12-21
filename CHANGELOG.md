@@ -31,8 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on start, `docker compose` adds a `db` service, and tests and CI run against
   real Postgres. Existing installs copy their data across with
   `scripts/sqlite_to_postgres.py` (see README, "Upgrading from SQLite").
-  Postgres enforces foreign keys, so writes naming a `library_id` that has no
-  `libraries` row now fail instead of creating orphaned rows.
+  Postgres enforces foreign keys, so a `library_id` must name an existing
+  library: the ingest, watcher, query and feedback endpoints now return 404 for
+  an unknown one instead of creating orphaned rows.
 
 - Vectors move from ChromaDB into Postgres with pgvector: step embeddings and
   tutorial centroids are `vector(896)` columns (migration `0002`, which needs a
@@ -57,6 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TypeError` before sending, so ingestion from every source (YouTube, Drive,
   Notion, screenshots) failed at the structuring stage. Prompt caching needs
   no beta flag; `cache_control` on the system prompt is unchanged.
+- Submitting the same YouTube video in a different URL form (`youtu.be/ID` vs
+  `youtube.com/watch?v=ID&t=...`) no longer creates a duplicate tutorial.
+  `POST /ingest` checked for duplicates under the canonical URL but stored the
+  tutorial under the URL as submitted; it now stores the canonical form.
+  Tutorials ingested before this change keep the URL they were stored under.
 
 ## [0.1.0] - 2026-07-07
 
