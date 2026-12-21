@@ -131,6 +131,10 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
 > the committed artifacts are a single self-consistent snapshot. The *shape*
 > (answerable flat, no-answer up, bleed down) is stable across draws.
 
+These numbers use the labels from before 2026-12-21, when q07, q08 and q12 moved
+from uncovered to covered and q24 gained a second tutorial. The split is now 20
+answerable and 5 uncovered, so newer runs can't be compared with this table.
+
 ### What changed
 
 1. **Cross-encoder relevance gate** (`stepwise/retrieval/retriever.py`). After
@@ -154,14 +158,18 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
 
 ## Remaining failure modes
 
-- **Semantically-adjacent gaps (q12 "test card numbers", q17 "add team member").**
+- **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
+  webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
+  (1.4) drops it before re-ranking: its squared distance is 1.45 and 1.50 without
+  HyDE. The query's image half is always zero, so a step with a screenshot sits
+  further away than its text alone would (1.22 and 1.29).
+- **Semantically-adjacent gaps (q17 "add team member").**
   No covering tutorial exists, but retrieval surfaces topically-near steps
-  (secret-key retrieval, account-settings) that the cross-encoder rates as
-  *positively* relevant (CE +4…+6). No CE floor can reject these without also
+  (signing in) that the cross-encoder rates as *positively* relevant (CE +4…+6). No CE floor can reject these without also
   dropping genuinely-covered queries, so no-answer calibration tops out here.
   The unified no-answer synthesis prompt is the second line of defense; the real
   fix is ingesting the missing subscription / refund / team tutorials.
-- **Ranking near-ties on multi-tutorial queries (q21, q24, q25).** The expected
+- **Ranking near-ties on multi-tutorial queries (q21, q25).** The expected
   tutorial is retrieved but not at rank 1 (e.g. q21 "integrate into my website"
   ranks the payment-methods tutorial just above the integration tutorial), so
   they score PARTIAL rather than PASS.

@@ -62,16 +62,16 @@
       "ticket": "How do I cancel a customer's subscription?",
       "topic": "subscriptions",
       "expected_topics": ["subscriptions"],
-      "expected_video_ids": [],
-      "coverage": "none"
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "partial"
     },
     {
       "id": "q08",
       "ticket": "How do I pause a subscription without cancelling it?",
       "topic": "subscriptions",
       "expected_topics": ["subscriptions"],
-      "expected_video_ids": [],
-      "coverage": "none"
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "partial"
     },
     {
       "id": "q09",
@@ -102,8 +102,8 @@
       "ticket": "What test card numbers can I use?",
       "topic": "getting_started",
       "expected_topics": ["getting_started", "integration"],
-      "expected_video_ids": [],
-      "coverage": "none"
+      "expected_video_ids": ["1l4NMj-NTUE", "lqRxtGOUQ2o"],
+      "coverage": "full"
     },
     {
       "id": "q13",
@@ -198,7 +198,7 @@
       "ticket": "How do I switch from test mode to live mode?",
       "topic": "getting_started",
       "expected_topics": ["getting_started", "account_setup"],
-      "expected_video_ids": ["4eN9by7m2eA"],
+      "expected_video_ids": ["4eN9by7m2eA", "J62rD-pvzck"],
       "coverage": "partial"
     },
     {
