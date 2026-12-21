@@ -414,15 +414,15 @@ docs/               HyDE explainer
 
 ## Evaluation
 
-A 25-query harness ([`scripts/run_eval.py`](scripts/run_eval.py)) replays realistic Stripe support questions against the tutorial corpus and scores each result against ground-truth targets. It reports **separate metrics** rather than one blended number — a no-answer win on an uncovered query is not the same as retrieving the right step. The rows below come from **two different runs** (a live full-index run and a pinned A/B benchmark), so read them as such:
+A 56-query harness ([`scripts/run_eval.py`](scripts/run_eval.py)) replays realistic Stripe support questions against the tutorial corpus and scores each result against ground-truth targets. It reports **separate metrics** rather than one blended number — a no-answer win on an uncovered query is not the same as retrieving the right step. The rows below come from **two different runs** (a live full-index run and a pinned A/B benchmark), so read them as such:
 
 | Run · metric | Scored over | Result |
 |---|---|---|
-| **Full index · strict pass** *(lead number)* | all 25 queries | **52%** (13/25) · 76% incl. partial |
+| **Full index · strict pass** *(lead number)* | the original 25 queries | **52%** (13/25) · 76% incl. partial |
 | A/B benchmark · answerable pass rate | 17 *covered* queries | 82% (14/17) |
 | A/B benchmark · no-answer calibration | 8 *uncovered* queries | 75% (up from 12%) |
 
-Strict pass (2026-07-06, 11-tutorial index) sits below the 70% target, and the gap is **corpus coverage, not ranking**: webhooks, getting-started, and integration score 100%, while misses cluster on topics the tutorials don't cover (refunds, disputes, payout timing). The A/B benchmark pins the HyDE hypothetical and candidate set, then swaps only post-processing, so its delta reflects the retrieval-quality tuning rather than run-to-run variance.
+Strict pass (2026-07-06, 11-tutorial index) sits below the 70% target, and the gap is **corpus coverage, not ranking**: webhooks, getting-started, and integration score 100%, while misses cluster on topics the tutorials don't cover (refunds, disputes, payout timing). The A/B benchmark pins the HyDE hypothetical and candidate set, then swaps only post-processing, so its delta reflects the retrieval-quality tuning rather than run-to-run variance. Both predate a label correction to four queries ([details](docs/evaluation.md#before--after-full-index)).
 
 ```bash
 python scripts/run_eval.py --self-check              # offline smoke check

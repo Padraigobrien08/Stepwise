@@ -23,7 +23,7 @@ ERRORING = QUERIES[0]["id"]
 class FakeRunner:
     """Covered queries find an expected tutorial at rank 2; uncovered find nothing."""
 
-    def __init__(self, _clean_corpus):
+    def __init__(self, _clean_corpus, use_hyde=True):
         pass
 
     def run(self, query, top_k):

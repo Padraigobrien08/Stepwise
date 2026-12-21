@@ -2,7 +2,7 @@
 """
 Retrieval eval runner for Stepwise.
 
-Scores the 25 simulated Stripe support queries in scripts/eval_queries.json
+Scores the 56 simulated Stripe support queries in scripts/eval_queries.json
 against their ground-truth targets (expected_video_ids + coverage) and prints
 retrieval diagnostics: retrieved tutorial/step IDs, L2 distances, cross-encoder
 scores, whether an expected tutorial appeared in the top-k, and any
@@ -17,6 +17,8 @@ Modes:
   --clean-corpus restrict retrieval to intended_corpus_video_ids (in-process
                  only) so eval runs against only the intended corpus, avoiding
                  cross-corpus bleed
+  --no-hyde      embed the query itself instead of a Claude-written answer
+                 (in-process only): free and repeatable, but not what users get
   --interactive  prompt for a manual 1/2/3 score per query (legacy)
   --self-check   validate the queries file + scoring logic offline (no network,
                  no models) — the smoke path
@@ -105,13 +107,14 @@ def run_http(api: str, query: str, top_k: int) -> dict:
 class InProcessRunner:
     """Call the retriever directly. Optionally restrict to a clean corpus."""
 
-    def __init__(self, clean_corpus_video_ids: list[str] | None):
+    def __init__(self, clean_corpus_video_ids: list[str] | None, use_hyde: bool = True):
         # Imported lazily so --self-check and --api modes never load ML models.
         from stepwise.indexing import get_db_session
         from stepwise.models import TutorialDB
         from stepwise.retrieval import retriever
 
         self._retriever = retriever
+        self._use_hyde = use_hyde
         self._vid_by_tid = {}
         self._allowed = None
         with get_db_session() as session:
@@ -131,6 +134,7 @@ class InProcessRunner:
             top_k,
             [],
             allowed_tutorial_ids=self._allowed,
+            use_hyde=self._use_hyde,
         )
         ce = timing.get("ce_scores", {})
         steps = [
@@ -245,6 +249,8 @@ def main() -> int:
     parser.add_argument("--clean-corpus", action="store_true",
                         help="Restrict retrieval to intended_corpus_video_ids "
                              "(in-process only)")
+    parser.add_argument("--no-hyde", action="store_true",
+                        help="Embed the query itself; no Claude calls (in-process only)")
     parser.add_argument("--interactive", action="store_true",
                         help="Manually score each query (legacy 1/2/3)")
     parser.add_argument("--self-check", action="store_true",
@@ -265,13 +271,17 @@ def main() -> int:
 
     if args.clean_corpus and not args.in_process:
         parser.error("--clean-corpus requires --in-process")
+    if args.no_hyde and not args.in_process:
+        parser.error("--no-hyde requires --in-process")
 
     runner = None
     if args.in_process:
-        runner = InProcessRunner(sorted(corpus) if args.clean_corpus else None)
+        runner = InProcessRunner(sorted(corpus) if args.clean_corpus else None,
+                                 use_hyde=not args.no_hyde)
 
     print("Stepwise — Retrieval Eval")
     transport = "in-process" + (" (clean corpus)" if args.clean_corpus else "") \
+        + (" (no HyDE)" if args.no_hyde else "") \
         if args.in_process else f"HTTP {args.api}"
     print(f"Transport: {transport}  |  top_k={args.top_k}  |  queries={len(queries)}")
     print("=" * 64)
@@ -368,7 +378,7 @@ def run_config(args) -> dict:
 
     return config | {
         "embedding_model": settings.embedding_model,
-        "hyde_model": settings.hyde_model,
+        "hyde_model": None if args.no_hyde else settings.hyde_model,
         "retrieval": {"FETCH_K": r.FETCH_K, "MAX_DISTANCE": r.MAX_DISTANCE,
                       "CENTROID_THRESHOLD": r.CENTROID_THRESHOLD,
                       "TOP_TUTORIALS": r.TOP_TUTORIALS, "MIN_CE_SCORE": r.MIN_CE_SCORE,
