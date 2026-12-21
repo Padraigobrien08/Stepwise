@@ -237,6 +237,7 @@ stepwise query "how do I configure an API key?"
 | `POST` | `/watchers` · `POST /watchers/poll` | Manage & poll auto-ingestion sources |
 | `GET` | `/gaps?force=true` | Detect coverage gaps from query logs |
 | `GET` | `/admin/query-logs` · `/admin/stats` | Retrieval telemetry |
+| `GET` | `/eval/runs` · `/eval/runs/{id}` | Saved eval runs, newest first; one run with every case |
 | `GET` | `/admin/consistency` | Steps without vectors, centroids without step vectors (see below) |
 | `GET` | `/jobs` · `/jobs/{id}` | Background ingestion job status; the detail view adds source metadata, `started_at`, a `retryable` flag, and an `events` log of each stage |
 | `POST` | `/jobs/{id}/retry` | Re-run a failed/cancelled job — supported only for YouTube jobs whose input is re-fetchable |

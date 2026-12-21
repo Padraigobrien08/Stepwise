@@ -25,6 +25,8 @@ from stepwise.ingestion.tasks import (
 )
 from stepwise.logging_config import setup_logging
 from stepwise.models import (
+    EvalCaseResultDB,
+    EvalRunDB,
     FeedbackDB,
     JobDB,
     LibraryDB,
@@ -812,6 +814,67 @@ def get_query_logs(
             }
             for entry in logs
         ]
+
+
+def _eval_run_dict(run: EvalRunDB) -> dict:
+    return {
+        "id": run.id,
+        "library_id": run.library_id,
+        "created_at": run.created_at.isoformat(),
+        "finished_at": run.finished_at.isoformat(),
+        "dataset_path": run.dataset_path,
+        "dataset_sha256": run.dataset_sha256,
+        "git_sha": run.git_sha,
+        "config": run.config,
+        "metrics": run.metrics,
+    }
+
+
+@app.get("/eval/runs")
+def list_eval_runs(
+    limit: int = Query(default=50, ge=1, le=200),
+    library_id: str = Query(default=DEFAULT_LIBRARY_ID),
+) -> list:
+    """Saved eval runs, newest first, without their cases."""
+    with get_db_session() as session:
+        runs = (
+            session.query(EvalRunDB)
+            .filter(EvalRunDB.library_id == library_id)
+            .order_by(EvalRunDB.created_at.desc())
+            .limit(limit)
+            .all()
+        )
+        return [_eval_run_dict(run) for run in runs]
+
+
+@app.get("/eval/runs/{run_id}")
+def get_eval_run(run_id: str) -> dict:
+    """One eval run with how every query was scored."""
+    with get_db_session() as session:
+        run = session.get(EvalRunDB, run_id)
+        if not run:
+            raise HTTPException(status_code=404, detail="Eval run not found")
+        cases = (
+            session.query(EvalCaseResultDB)
+            .filter(EvalCaseResultDB.run_id == run_id)
+            .order_by(EvalCaseResultDB.case_id)
+            .all()
+        )
+        return _eval_run_dict(run) | {
+            "cases": [
+                {
+                    "case_id": c.case_id,
+                    "query": c.query,
+                    "coverage": c.coverage,
+                    "verdict": c.verdict,
+                    "first_hit_rank": c.first_hit_rank,
+                    "expected_video_ids": c.expected_video_ids,
+                    "retrieved": c.retrieved,
+                    "error": c.error,
+                }
+                for c in cases
+            ]
+        }
 
 
 @app.get("/admin/stats")
