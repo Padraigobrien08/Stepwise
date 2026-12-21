@@ -21,7 +21,7 @@ _chroma_client = None
 def _get_engine():
     global _engine
     if _engine is None:
-        _engine = get_engine(settings.db_path)
+        _engine = get_engine(settings.database_url)
     return _engine
 
 

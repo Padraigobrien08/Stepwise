@@ -16,6 +16,24 @@ jobs:
   python:
     name: Python
     runs-on: ubuntu-latest
+    # Tests run against real Postgres: conftest creates a throwaway database per
+    # session and builds it with the Alembic migrations.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: stepwise
+          POSTGRES_PASSWORD: stepwise
+          POSTGRES_DB: stepwise
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stepwise -d stepwise"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://stepwise:stepwise@localhost:5432/stepwise
     steps:
       - uses: actions/checkout@v7
 
@@ -75,15 +93,31 @@ jobs:
       - name: Build frontend image
         run: docker build -t stepwise-web:ci ./web
 
-      # Boot the backend with throwaway env vars. The dummy key is never used —
-      # /health needs nothing, and /ready only touches the SQLite dir and a fresh
-      # Chroma path (both writable in the container) without loading any models.
-      # Polling is disabled so no background source fetches run during the probe.
-      - name: Run backend container
+      # Boot the backend against a real Postgres with throwaway env vars. The
+      # container runs the migrations on start, so this also checks that they
+      # apply cleanly to an empty database. The dummy key is never used — /health
+      # needs nothing, and /ready only queries Postgres and opens a fresh Chroma
+      # path without loading any models. Polling is disabled so no background
+      # source fetches run during the probe.
+      - name: Run Postgres and backend containers
         run: |
-          docker run -d --name stepwise-api -p 8000:8000 \
+          docker network create stepwise
+          docker run -d --name stepwise-db --network stepwise \
+            -e POSTGRES_USER=stepwise -e POSTGRES_PASSWORD=stepwise -e POSTGRES_DB=stepwise \
+            --health-cmd "pg_isready -U stepwise -d stepwise" --health-interval 2s \
+            pgvector/pgvector:pg17
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' stepwise-db)" = healthy ] && break
+            if [ "$i" -eq 30 ]; then
+              echo "::error::Postgres did not become healthy within 60s"
+              exit 1
+            fi
+            sleep 2
+          done
+          docker run -d --name stepwise-api --network stepwise -p 8000:8000 \
             -e ANTHROPIC_API_KEY=ci-not-a-real-key \
             -e WATCHER_POLL_ENABLED=false \
+            -e DATABASE_URL=postgresql+psycopg://stepwise:stepwise@stepwise-db:5432/stepwise \
             stepwise-api:ci
 
       - name: Probe /health and /ready
@@ -108,7 +142,7 @@ jobs:
           echo "$health" | grep -q '"status":"ok"'
 
           echo "== /ready =="
-          # /ready returns 200 when the DB and Chroma are reachable, 503 otherwise.
+          # /ready returns 200 when Postgres and Chroma are reachable, 503 otherwise.
           code=$(curl -sS -o /tmp/ready.json -w '%{http_code}' http://localhost:8000/ready)
           cat /tmp/ready.json; echo
           if [ "$code" != "200" ]; then

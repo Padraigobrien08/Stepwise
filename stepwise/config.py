@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -19,8 +19,11 @@ class Settings(BaseSettings):
     synthesis_model: str = "claude-haiku-4-5"              # streamed answer synthesis
     consolidation_model: str = "claude-sonnet-5"        # step consolidation (judgment)
 
+    # Postgres, via the psycopg 3 driver. The default matches docker-compose's
+    # `db` service for local development; deployments must set DATABASE_URL.
+    database_url: str = "postgresql+psycopg://stepwise:stepwise@localhost:5432/stepwise"
+
     data_dir: Path = Path("./data")
-    db_path: Path = Path("./data/stepwise.db")
     chroma_path: Path = Path("./data/chroma")
     frames_dir: Path = Path("./data/frames")
 
@@ -51,6 +54,16 @@ class Settings(BaseSettings):
     #   CORS_ORIGINS="https://app.example.com,https://admin.example.com"
     # A wildcard combined with an API key is flagged at startup (see app.py).
     cors_origins: str = "*"
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg_driver(cls, url: str) -> str:
+        # Hosted Postgres (Railway, Heroku, Neon) hands out postgres:// or
+        # postgresql:// URLs; SQLAlchemy maps those to psycopg2, which isn't installed.
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
 
     def cors_origin_list(self) -> list[str]:
         raw = self.cors_origins.strip()

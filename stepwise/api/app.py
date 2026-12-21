@@ -1,5 +1,4 @@
 import logging
-import os
 import re
 import uuid
 from contextlib import asynccontextmanager
@@ -892,7 +891,7 @@ def health():
 
 @app.get("/ready")
 def ready():
-    """Readiness probe: verify the DB is writable and Chroma is reachable.
+    """Readiness probe: verify Postgres answers and Chroma is reachable.
 
     Unlike /health, this touches real dependencies, but deliberately avoids
     loading ML models so it stays cheap enough for orchestrator probes.
@@ -901,13 +900,8 @@ def ready():
     checks: dict[str, str] = {}
     ok = True
 
-    # DB path writable and reachable.
+    # Postgres reachable.
     try:
-        db_dir = settings.db_path.parent
-        if not os.access(db_dir, os.W_OK):
-            raise OSError(f"{db_dir} is not writable")
-        if settings.db_path.exists() and not os.access(settings.db_path, os.W_OK):
-            raise OSError(f"{settings.db_path} is not writable")
         with get_db_session() as session:
             session.execute(text("SELECT 1"))
         checks["db"] = "ok"

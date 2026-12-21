@@ -19,9 +19,11 @@ class TestReadyEndpoint:
         assert body["checks"]["db"] == "ok"
         assert body["checks"]["chroma"] == "ok"
 
-    def test_ready_reports_db_not_writable(self, app_client):
-        # Simulate the DB directory being read-only.
-        with patch("stepwise.api.app.os.access", return_value=False):
+    def test_ready_reports_db_unreachable(self, app_client):
+        with patch(
+            "stepwise.api.app.get_db_session",
+            side_effect=RuntimeError("connection refused"),
+        ):
             resp = app_client.get("/ready")
         assert resp.status_code == 503
         body = resp.json()
