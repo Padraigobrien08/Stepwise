@@ -13,7 +13,7 @@ Stepwise ingests YouTube videos, Google Drive recordings, Notion docs, and scree
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude-Haiku%20%2B%20Sonnet-D97757?logo=anthropic&logoColor=white)
-![ChromaDB](https://img.shields.io/badge/ChromaDB-vectors-FF6B6B)
+![pgvector](https://img.shields.io/badge/pgvector-vectors-336791)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 <br/>
@@ -83,8 +83,7 @@ flowchart LR
 
     subgraph Index
         EMB[Text + CLIP<br/>fused index vectors]
-        CH[(ChromaDB)]
-        SQL[(SQLite)]
+        PG[(Postgres<br/>+ pgvector)]
     end
 
     subgraph Retrieval
@@ -95,8 +94,7 @@ flowchart LR
     end
 
     Sources --> Ingestion --> Structuring --> Index
-    Q[User query] --> HYDE --> PF --> CH --> CE --> SYN --> A[Cited answer<br/>+ timestamps + frames]
-    CH -.-> SQL
+    Q[User query] --> HYDE --> PF --> PG --> CE --> SYN --> A[Cited answer<br/>+ timestamps + frames]
 ```
 
 ---
@@ -124,7 +122,7 @@ download ─→ transcribe ─→ extract frames ─→ dedup frames ─→ alig
 
 ```
 query ─→ HyDE ─→ text embed (384-d) + zero visual half ─→ tutorial pre-filter ─→ vector search ─→ cross-encoder ─→ dedup ─→ synthesize
-        (Haiku)              (896-d fused query vector)      (centroid gate)        (ChromaDB)      (MiniLM rerank)         (Haiku, streamed)
+        (Haiku)              (896-d fused query vector)      (centroid gate)        (pgvector)      (MiniLM rerank)         (Haiku, streamed)
 ```
 
 - **HyDE** — Claude writes a hypothetical answer-shaped step; *that* gets embedded, not the raw question. Conversation history is included so follow-ups like *"how do I undo that?"* resolve correctly. ([why this works →](docs/hyde.md))
@@ -159,8 +157,8 @@ The design principle: **cut tokens, not modalities.** A transcript-only system w
 | **API** | FastAPI · async background jobs · SSE streaming |
 | **LLM** | Claude (Haiku for volume, Sonnet for judgment) via tool-use |
 | **Embeddings** | `all-MiniLM-L6-v2` (384-dim text) + `clip-ViT-B-32` (512-dim image at index time) → 896-dim fused; queries use text + zero visual half |
-| **Vector store** | ChromaDB (steps + tutorial centroids) |
-| **Relational** | SQLite via SQLAlchemy (tutorials, steps, jobs, query logs, watchers, feedback) |
+| **Vector store** | pgvector: `vector(896)` columns on steps and tutorials (centroids), exact search |
+| **Relational** | Postgres via SQLAlchemy, schema managed by Alembic migrations (tutorials, steps, jobs, query logs, watchers, feedback) |
 | **Re-ranking** | `cross-encoder/ms-marco-MiniLM-L-6-v2` |
 | **Media** | yt-dlp · Whisper · ffmpeg · Pillow |
 | **Web** | Next.js 16 · React 19 · Tailwind v4 · shadcn |
@@ -199,10 +197,14 @@ docker compose up --build
 ### Local
 
 ```bash
+# Database (Postgres in Docker; or point DATABASE_URL at your own)
+docker compose up -d db
+
 # Backend
 python -m venv venv && source venv/bin/activate
 pip install -e .
 echo "ANTHROPIC_API_KEY=sk-ant-..." > .env
+alembic upgrade head
 uvicorn stepwise.api.app:app --reload
 
 # Frontend (separate terminal)
@@ -235,26 +237,26 @@ stepwise query "how do I configure an API key?"
 | `POST` | `/watchers` · `POST /watchers/poll` | Manage & poll auto-ingestion sources |
 | `GET` | `/gaps?force=true` | Detect coverage gaps from query logs |
 | `GET` | `/admin/query-logs` · `/admin/stats` | Retrieval telemetry |
-| `GET` | `/admin/consistency` | SQLite↔Chroma vector drift report (see below) |
+| `GET` | `/eval/runs` · `/eval/runs/{id}` | Saved eval runs, newest first; one run with every case |
+| `GET` | `/admin/consistency` | Steps without vectors, centroids without step vectors (see below) |
 | `GET` | `/jobs` · `/jobs/{id}` | Background ingestion job status; the detail view adds source metadata, `started_at`, a `retryable` flag, and an `events` log of each stage |
 | `POST` | `/jobs/{id}/retry` | Re-run a failed/cancelled job — supported only for YouTube jobs whose input is re-fetchable |
 | `POST` | `/jobs/{id}/cancel` | Cancel a job — pending jobs stop immediately; a running job is marked cancelled and stops at its next stage boundary (in-flight work isn't force-killed) |
 | `GET` | `/health` | Liveness — always cheap, no dependency checks |
-| `GET` | `/ready` | Readiness — verifies DB writability + Chroma reachability (no ML models); `503` when a dependency is down |
+| `GET` | `/ready` | Readiness — verifies Postgres answers (no ML models); `503` when it doesn't |
 
 Full interactive schema at **`/docs`** when the API is running.
 
 Every ingest / query / watcher / gaps / admin / tutorial endpoint accepts a `library_id` (POST body field or `?library_id=` query param). It defaults to the built-in `local` library, so single-library setups need no changes. See **[Libraries (workspaces)](#libraries-workspaces)**.
 
-`/health` and `/ready` are the probe endpoints for an orchestrator (Docker healthcheck, Kubernetes liveness/readiness, Railway). Both are exempt from `API_KEY` auth. Use `/health` for liveness (does the process respond) and `/ready` for readiness (can it actually serve traffic) — `/ready` returns a per-check breakdown, e.g. `{"status":"ready","checks":{"db":"ok","chroma":"ok"}}`.
+`/health` and `/ready` are the probe endpoints for an orchestrator (Docker healthcheck, Kubernetes liveness/readiness, Railway). Both are exempt from `API_KEY` auth. Use `/health` for liveness (does the process respond) and `/ready` for readiness (can it actually serve traffic) — `/ready` returns a per-check breakdown, e.g. `{"status":"ready","checks":{"db":"ok"}}`.
 
 ### Vector consistency check
 
-SQLite is the source of truth for tutorials/steps; Chroma holds the step vectors and per-tutorial centroids used by the retrieval pre-filter. The consistency check reports any drift between the two stores:
+Step vectors and per-tutorial centroids live in Postgres (pgvector) on the rows they belong to. The consistency check reports rows that retrieval can't use:
 
-- **`tutorials_missing_vectors`** — tutorials whose steps have no vectors in Chroma
-- **`vectors_missing_sqlite`** — orphaned step vectors with no matching SQLite row
-- **`stale_centroids`** — centroids whose tutorial is gone (or has no backing step vectors)
+- **`tutorials_missing_vectors`** — tutorials with steps that have no embedding (search can't return them)
+- **`stale_centroids`** — tutorials with a centroid but no step embeddings behind it
 
 Run it from the CLI:
 
@@ -262,7 +264,7 @@ Run it from the CLI:
 stepwise check
 ```
 
-Exit code `0` and a green ✓ mean the stores agree; a non-zero exit lists every inconsistency. The same report is available as JSON at `GET /admin/consistency` (`{"ok": true, ...}` when clean).
+Exit code `0` and a green ✓ mean every step is searchable; a non-zero exit lists every inconsistency. The same report is available as JSON at `GET /admin/consistency` (`{"ok": true, ...}` when clean).
 
 ---
 
@@ -289,9 +291,9 @@ curl -sX POST localhost:8000/query/sync -H 'content-type: application/json' \
 python scripts/ingest_corpus.py --library <uuid>
 ```
 
-- **Model.** A `libraries` row (`id`, `name`, `created_at`); every tutorial / step / job / watcher / query-log / feedback row carries a `library_id`. Chroma step and tutorial-centroid metadata include `library_id`, and retrieval (both the tutorial pre-filter and the step search) is confined to it.
+- **Model.** A `libraries` row (`id`, `name`, `created_at`); every tutorial / step / job / watcher / query-log / feedback row carries a `library_id`. Retrieval (both the tutorial pre-filter and the step search) is confined to it.
 - **Web UI.** A **Workspace** selector in the header switches the active library; the Library panel, ingestion, and queries all follow it. The choice is remembered in the browser.
-- **Upgrading an existing install.** The SQLite schema auto-migrates on startup (adds `library_id`, backfilling existing rows into `local`), and a one-time, metadata-only pass tags pre-existing Chroma vectors into `local` — no re-embedding, nothing to run by hand.
+- **Upgrading an existing install.** Installs still on SQLite: see [Upgrading from SQLite](#upgrading-from-sqlite), which copies rows into `local` when they predate libraries. Vectors move with the rows: see the same section.
 - **Out of scope (for now).** Auth / per-library access control, deleting or renaming libraries, and moving tutorials between libraries.
 
 ---
@@ -348,9 +350,30 @@ Beyond a demo, set these before exposing the API:
 
 - **`API_KEY` — required.** Generate a strong random value (e.g. `openssl rand -hex 32`) and set it on the API and every caller (web BFF, Zendesk, scripts). Without it the API is fully open.
 - **`CORS_ORIGINS` — set explicit origins.** Never ship `*` in production. List your real frontend origin(s), e.g. `CORS_ORIGINS="https://app.example.com"`. A wildcard combined with `API_KEY` is flagged with a warning at startup.
-- **Back up the data volume.** All durable state lives under `DATA_DIR` (default `./data`): `stepwise.db` (SQLite — tutorials, steps, jobs, feedback, query logs) and `chroma/` (vector index). Snapshot the whole directory on a schedule; the two must be backed up together to stay consistent. The Docker image mounts this as a volume — back up the host path.
+- **Back up Postgres and the data volume together.** Postgres holds tutorials, steps, jobs, feedback and query logs: use `pg_dump` or your provider's snapshots. Step vectors and tutorial centroids are columns in Postgres, so the dump includes them. `DATA_DIR` (default `./data`) holds `frames/`, which `/admin/reindex` re-embeds from.
 - **Model download & cache.** On first run the embedding/CLIP models (`EMBEDDING_MODEL`, ~100–500 MB) download from Hugging Face into the HF cache (`~/.cache/huggingface`, or `HF_HOME` if set). This is a one-time cost per environment but happens lazily on the first ingest/query, adding startup latency and requiring outbound network access. For reproducible/offline deploys, pre-warm the cache during image build or mount a persistent cache volume so pods don't re-download on every restart. `/ready` deliberately does **not** load these models, so it stays fast even before the cache is warm.
 - **Probes & observability.** Point liveness at `/health` and readiness at `/ready`. Every request is logged with a request ID (`X-Request-ID`, generated if the client doesn't send one) and echoed back on the response; background job failures are logged with their job ID, so a failed ingest can be traced from `/jobs/{id}` to the logs.
+
+### Upgrading from SQLite
+
+Earlier versions kept relational data in `data/stepwise.db` and vectors in
+`data/chroma/`. To move an install to Postgres, migrate an empty database, copy
+the rows across, then copy the vectors into their columns:
+
+```bash
+alembic upgrade head
+python scripts/sqlite_to_postgres.py data/stepwise.db
+pip install chromadb   # no longer a dependency; needed for this one copy
+python scripts/chroma_to_pgvector.py data/chroma
+stepwise check         # every step should have a vector
+```
+
+The vectors are copied as stored rather than re-embedded, so nothing depends on
+frame paths resolving where you run it. `/admin/reindex` is the alternative when
+the frames are present at their recorded paths.
+
+The copy runs in one transaction and refuses a database that already has
+tutorials. Back up `data/` first.
 
 ### Choosing Claude models
 
@@ -377,7 +400,7 @@ stepwise/
 ├── ingestion/      youtube · drive · notion · images · watcher · frame dedup
 ├── alignment/      duration-aware transcript segmentation
 ├── structuring/    Claude step extraction · consolidation · trivial filter
-├── indexing/       fused text+CLIP embeddings · ChromaDB · duplicate detection
+├── indexing/       fused text+CLIP embeddings · pgvector · duplicate detection
 ├── retrieval/      HyDE · pre-filter · cross-encoder · streaming synthesis
 └── analysis/       query-log gap detection
 
@@ -391,15 +414,15 @@ docs/               HyDE explainer
 
 ## Evaluation
 
-A 25-query harness ([`scripts/run_eval.py`](scripts/run_eval.py)) replays realistic Stripe support questions against the tutorial corpus and scores each result against ground-truth targets. It reports **separate metrics** rather than one blended number — a no-answer win on an uncovered query is not the same as retrieving the right step. The rows below come from **two different runs** (a live full-index run and a pinned A/B benchmark), so read them as such:
+A 56-query harness ([`scripts/run_eval.py`](scripts/run_eval.py)) replays realistic Stripe support questions against the tutorial corpus and scores each result against ground-truth targets. It reports **separate metrics** rather than one blended number — a no-answer win on an uncovered query is not the same as retrieving the right step. The rows below come from **two different runs** (a live full-index run and a pinned A/B benchmark), so read them as such:
 
 | Run · metric | Scored over | Result |
 |---|---|---|
-| **Full index · strict pass** *(lead number)* | all 25 queries | **52%** (13/25) · 76% incl. partial |
+| **Full index · strict pass** *(lead number)* | the original 25 queries | **52%** (13/25) · 76% incl. partial |
 | A/B benchmark · answerable pass rate | 17 *covered* queries | 82% (14/17) |
 | A/B benchmark · no-answer calibration | 8 *uncovered* queries | 75% (up from 12%) |
 
-Strict pass (2026-07-06, 11-tutorial index) sits below the 70% target, and the gap is **corpus coverage, not ranking**: webhooks, getting-started, and integration score 100%, while misses cluster on topics the tutorials don't cover (refunds, disputes, payout timing). The A/B benchmark pins the HyDE hypothetical and candidate set, then swaps only post-processing, so its delta reflects the retrieval-quality tuning rather than run-to-run variance.
+Strict pass (2026-07-06, 11-tutorial index) sits below the 70% target, and the gap is **corpus coverage, not ranking**: webhooks, getting-started, and integration score 100%, while misses cluster on topics the tutorials don't cover (refunds, disputes, payout timing). The A/B benchmark pins the HyDE hypothetical and candidate set, then swaps only post-processing, so its delta reflects the retrieval-quality tuning rather than run-to-run variance. Both predate a label correction to four queries ([details](docs/evaluation.md#before--after-full-index)).
 
 ```bash
 python scripts/run_eval.py --self-check              # offline smoke check
@@ -418,5 +441,5 @@ See [docs/evaluation.md](docs/evaluation.md) for the full rubric, target, sample
 ---
 
 <div align="center">
-<sub>Built with FastAPI, Next.js, ChromaDB, and Claude.</sub>
+<sub>Built with FastAPI, Next.js, Postgres + pgvector, and Claude.</sub>
 </div>

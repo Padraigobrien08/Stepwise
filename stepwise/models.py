@@ -1,12 +1,13 @@
 from datetime import datetime, timezone
 from enum import Enum
-from pathlib import Path
 from typing import Optional
 
+from pgvector.sqlalchemy import Vector
 from pydantic import BaseModel, Field
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     Float,
@@ -15,8 +16,8 @@ from sqlalchemy import (
     String,
     Text,
     create_engine,
-    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, relationship
 
 
@@ -57,6 +58,8 @@ class TutorialDB(Base):
     title = Column(String)
     source_type = Column(String, default="youtube")
     meta = Column(JSON, default=dict)
+    # Normalised mean of the step embeddings, for picking tutorials before steps.
+    centroid = Column(Vector(896), nullable=True)
     steps = relationship("StepDB", back_populates="tutorial", cascade="all, delete-orphan")
 
 
@@ -77,6 +80,8 @@ class StepDB(Base):
     timestamp_end = Column(Float)
     transcript_source = Column(Text)
     confidence_score = Column(Float)
+    # Fused text+image embedding; 896 = indexer.FUSED_EMB_DIM (a test checks they match).
+    embedding = Column(Vector(896), nullable=True)
     tutorial = relationship("TutorialDB", back_populates="steps")
 
 
@@ -175,6 +180,52 @@ class QueryLogDB(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
+
+class EvalRunDB(Base):
+    """One run of scripts/run_eval.py over a query set, written when it finishes."""
+    __tablename__ = "eval_runs"
+
+    id = Column(String, primary_key=True)
+    library_id = Column(
+        String, ForeignKey("libraries.id"), default=DEFAULT_LIBRARY_ID, index=True
+    )
+    created_at = Column(DateTime, nullable=False, index=True)   # run started
+    finished_at = Column(DateTime, nullable=False)
+    dataset_path = Column(String, nullable=False)
+    # Runs are only comparable case by case if they scored the same query file.
+    dataset_sha256 = Column(String(64), nullable=False)
+    git_sha = Column(String, nullable=True)       # None outside a git checkout
+    config = Column(JSONB, nullable=False)        # transport, top_k, models, thresholds
+    metrics = Column(JSONB, nullable=False)       # run_eval.compute_metrics output
+    cases = relationship(
+        "EvalCaseResultDB", back_populates="run", cascade="all, delete-orphan"
+    )
+
+
+class EvalCaseResultDB(Base):
+    """How one query in a run was scored. case_id is the query's id in the dataset."""
+    __tablename__ = "eval_case_results"
+    __table_args__ = (
+        CheckConstraint(
+            "verdict IN ('PASS', 'PARTIAL', 'MISS', 'ERROR')", name="ck_eval_case_verdict"
+        ),
+    )
+
+    run_id = Column(
+        String, ForeignKey("eval_runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    case_id = Column(String, primary_key=True)
+    query = Column(Text, nullable=False)
+    coverage = Column(String, nullable=False)     # full | partial | none
+    verdict = Column(String, nullable=False)
+    # 1-based rank of the first step from an expected tutorial; None if none in top-k.
+    first_hit_rank = Column(Integer, nullable=True)
+    expected_video_ids = Column(JSONB, nullable=False)
+    retrieved = Column(JSONB, nullable=False)     # [{step_id, video_id, distance, ce_score}]
+    error = Column(Text, nullable=True)
+    run = relationship("EvalRunDB", back_populates="cases")
+
+
 # Pydantic models for API / logic layer
 
 class Step(BaseModel):
@@ -210,67 +261,16 @@ class Segment(BaseModel):
     frame_paths: list[str] = Field(default_factory=list)
 
 
-# Tables that gained a library_id column and need backfilling on existing DBs.
-_LIBRARY_SCOPED_TABLES = (
-    "tutorials",
-    "steps",
-    "jobs",
-    "watchers",
-    "query_logs",
-    "feedback",
-)
+def get_engine(database_url: str):
+    """Engine for the app database. The schema is owned by Alembic
+    (``alembic upgrade head``), so nothing is created or altered here.
 
-
-def _migrate_libraries(engine) -> None:
-    """Idempotently bring an existing SQLite DB up to the library-scoped schema.
-
-    ``create_all`` creates the new ``libraries`` table but never ALTERs existing
-    tables, so older DBs are missing the ``library_id`` column. Add it where
-    absent and backfill rows into the default library.
+    The session time zone is pinned to UTC: the models write UTC datetimes into
+    ``timestamp without time zone`` columns, and Postgres would otherwise convert
+    them using the server's own time zone.
     """
-    with engine.begin() as conn:
-        conn.execute(
-            text("INSERT OR IGNORE INTO libraries (id, name, created_at) "
-                 "VALUES (:id, :name, :ts)"),
-            {
-                "id": DEFAULT_LIBRARY_ID,
-                "name": "Local",
-                "ts": datetime.now(timezone.utc),
-            },
-        )
-        for table in _LIBRARY_SCOPED_TABLES:
-            cols = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
-            if "library_id" not in cols:
-                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN library_id VARCHAR"))
-            conn.execute(
-                text(f"UPDATE {table} SET library_id = :lib WHERE library_id IS NULL"),
-                {"lib": DEFAULT_LIBRARY_ID},
-            )
-
-
-def get_engine(db_path: Path):
-    engine = create_engine(f"sqlite:///{db_path}")
-    Base.metadata.create_all(engine)
-    _migrate_libraries(engine)
-    _migrate_jobs_columns(engine)
-    return engine
-
-
-def _migrate_jobs_columns(engine) -> None:
-    """Additively add columns introduced after the initial `jobs` schema.
-
-    SQLite's `create_all` creates missing tables but never alters existing ones,
-    so a database created before these columns existed needs a lightweight,
-    idempotent ALTER. New tables (e.g. job_events) are handled by create_all.
-    """
-    new_columns = {
-        "source_type": "VARCHAR",
-        "source_url": "VARCHAR",
-        "title": "VARCHAR",
-        "started_at": "DATETIME",
-    }
-    with engine.begin() as conn:
-        existing = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(jobs)")}
-        for name, ddl in new_columns.items():
-            if name not in existing:
-                conn.exec_driver_sql(f"ALTER TABLE jobs ADD COLUMN {name} {ddl}")
+    return create_engine(
+        database_url,
+        pool_pre_ping=True,
+        connect_args={"options": "-c timezone=UTC"},
+    )

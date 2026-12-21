@@ -1,5 +1,4 @@
 import logging
-import os
 import re
 import uuid
 from contextlib import asynccontextmanager
@@ -7,7 +6,6 @@ from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
-import chromadb
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -17,7 +15,7 @@ from sqlalchemy import text
 from stepwise.api.middleware import APIKeyMiddleware, RequestIDMiddleware
 from stepwise.config import settings
 from stepwise.indexing import get_db_session
-from stepwise.indexing.indexer import check_vector_consistency, delete_tutorial_vectors
+from stepwise.indexing.indexer import check_vector_consistency
 from stepwise.ingestion.pipeline import JobTracker
 from stepwise.ingestion.tasks import (
     run_drive_ingestion,
@@ -27,9 +25,13 @@ from stepwise.ingestion.tasks import (
 )
 from stepwise.logging_config import setup_logging
 from stepwise.models import (
+    EvalCaseResultDB,
+    EvalRunDB,
     FeedbackDB,
     JobDB,
     LibraryDB,
+    Step,
+    Tutorial,
     TutorialDB,
     WatcherDB,
     WatcherSourceType,
@@ -67,9 +69,6 @@ async def lifespan(app: FastAPI):
             "completed_at": now,
         })
         session.commit()
-    # One-time backfill: tag pre-scoping Chroma vectors into the default library.
-    from stepwise.indexing.indexer import migrate_chroma_default_library
-    migrate_chroma_default_library()
     if settings.watcher_poll_enabled:
         from stepwise.ingestion import scheduler
         scheduler.start(settings.watcher_poll_interval_minutes, _poll_all_active)
@@ -304,7 +303,7 @@ def get_tutorial(tutorial_id: str) -> dict:
                     "timestamp_end": s.timestamp_end,
                     "confidence_score": s.confidence_score,
                 }
-                for s in sorted(t.steps, key=lambda s: s.step_number)
+                for s in t.steps
             ],
         }
 
@@ -332,22 +331,13 @@ def list_tutorials(library_id: str = Query(default=DEFAULT_LIBRARY_ID)) -> list:
 
 
 def _delete_tutorial_data(tutorial_id: str) -> None:
-    """Remove tutorial + steps from SQLite and all vectors (steps + centroid) from ChromaDB."""
+    """Remove a tutorial and its steps; their vectors are columns on those rows."""
     with get_db_session() as session:
         t = session.get(TutorialDB, tutorial_id)
         if not t:
             return
         session.delete(t)
         session.commit()
-
-    try:
-        delete_tutorial_vectors(tutorial_id)
-    except Exception:
-        logging.getLogger(__name__).warning(
-            "ChromaDB vector cleanup failed for tutorial %s",
-            _sanitize_for_log(tutorial_id),
-            exc_info=True,
-        )
 
 
 @app.delete("/tutorials/{tutorial_id}", status_code=204)
@@ -717,81 +707,54 @@ def submit_feedback(req: FeedbackRequest) -> dict:
 def reindex_all(background_tasks: BackgroundTasks) -> dict:
     """Re-embed all tutorials with the current embedding function.
 
-    Run this after changing _fuse_embeddings to keep ChromaDB consistent.
+    Run this after changing _fuse_embeddings, or to fill vectors for tutorials
+    indexed before they were stored in Postgres.
     """
     background_tasks.add_task(_run_reindex)
     return {"message": "Reindex started"}
 
 
+def _tutorial_from_row(t: TutorialDB) -> Tutorial:
+    # Every column is carried over: index_tutorial merges the rows back, so a
+    # field left out here would be wiped.
+    library_id = t.library_id or DEFAULT_LIBRARY_ID
+    return Tutorial(
+        id=t.id, library_id=library_id, source_url=t.source_url, title=t.title,
+        source_type=t.source_type, meta=t.meta or {},
+        steps=[
+            Step(
+                id=s.id, tutorial_id=t.id, library_id=library_id,
+                step_number=s.step_number, title=s.title or "",
+                description=s.description or "", action_type=s.action_type,
+                visual_reference=s.visual_reference, timestamp_start=s.timestamp_start,
+                timestamp_end=s.timestamp_end, transcript_source=s.transcript_source,
+                confidence_score=s.confidence_score,
+            )
+            for s in t.steps
+        ],
+    )
+
+
 def _run_reindex() -> None:
     import logging
     log = logging.getLogger(__name__)
-    from pathlib import Path
-
-    from PIL import Image
-
-    from stepwise.indexing.indexer import _fuse_embeddings, _get_chroma
-    from stepwise.ml.registry import get_clip_encoder, get_text_encoder
+    from stepwise.indexing import index_tutorial
 
     with get_db_session() as session:
-        tutorials = session.query(TutorialDB).all()
-        tutorial_data = [
-            (t.id, t.title, t.source_url, t.source_type, t.meta,
-             t.library_id or DEFAULT_LIBRARY_ID,
-             [(s.id, s.title, s.description, s.visual_reference,
-               s.timestamp_start, s.step_number) for s in t.steps])
-            for t in tutorials
-        ]
+        tutorials = [_tutorial_from_row(t) for t in session.query(TutorialDB).all()]
 
-    chroma = _get_chroma()
-    steps_col = chroma.get_or_create_collection("steps")
-    centroids_col = chroma.get_or_create_collection("tutorial_centroids")
-    text_model = get_text_encoder()
-    clip_model = get_clip_encoder()
-
-    for tid, title, source_url, source_type, meta, library_id, steps in tutorial_data:
-        if not steps:
+    for tutorial in tutorials:
+        if not tutorial.steps:
             continue
-        log.info("Re-indexing %s (%d steps)", title, len(steps))
-        texts = [f"{s[1]}. {s[2]}" for s in steps]
-        text_embs = text_model.encode(texts, convert_to_numpy=True)
+        log.info("Re-indexing %s (%d steps)", tutorial.title, len(tutorial.steps))
+        index_tutorial(tutorial)
 
-        fused = []
-        for step, text_emb in zip(steps, text_embs):
-            img_emb = None
-            vr = step[3]
-            if vr and Path(vr).exists():
-                img_emb = clip_model.encode(Image.open(vr).convert("RGB"), convert_to_numpy=True)
-            fused.append(_fuse_embeddings(text_emb, img_emb).tolist())
-
-        steps_col.upsert(
-            ids=[s[0] for s in steps],
-            embeddings=fused,
-            documents=texts,
-            metadatas=[
-                {"library_id": library_id, "tutorial_id": tid, "step_number": s[5],
-                 "step_id": s[0], "timestamp_start": s[4] or 0,
-                 "visual_reference": s[3] or ""}
-                for s in steps
-            ],
-        )
-
-        import numpy as np
-        centroid = np.mean(fused, axis=0)
-        centroid = centroid / np.linalg.norm(centroid)
-        centroids_col.upsert(
-            ids=[tid],
-            embeddings=[centroid.tolist()],
-            documents=[title or ""],
-            metadatas=[{"library_id": library_id, "tutorial_id": tid}],
-        )
-
-    log.info("Reindex complete — %d tutorials", len(tutorial_data))
+    log.info("Reindex complete — %d tutorials", len(tutorials))
 
 
 @app.get("/admin/consistency")
 def get_vector_consistency() -> dict:
-    """Report SQLite↔Chroma drift: missing vectors, orphaned vectors, stale centroids."""
+    """Report steps without vectors and centroids without step vectors."""
     return check_vector_consistency()
 
 
@@ -853,6 +816,67 @@ def get_query_logs(
         ]
 
 
+def _eval_run_dict(run: EvalRunDB) -> dict:
+    return {
+        "id": run.id,
+        "library_id": run.library_id,
+        "created_at": run.created_at.isoformat(),
+        "finished_at": run.finished_at.isoformat(),
+        "dataset_path": run.dataset_path,
+        "dataset_sha256": run.dataset_sha256,
+        "git_sha": run.git_sha,
+        "config": run.config,
+        "metrics": run.metrics,
+    }
+
+
+@app.get("/eval/runs")
+def list_eval_runs(
+    limit: int = Query(default=50, ge=1, le=200),
+    library_id: str = Query(default=DEFAULT_LIBRARY_ID),
+) -> list:
+    """Saved eval runs, newest first, without their cases."""
+    with get_db_session() as session:
+        runs = (
+            session.query(EvalRunDB)
+            .filter(EvalRunDB.library_id == library_id)
+            .order_by(EvalRunDB.created_at.desc())
+            .limit(limit)
+            .all()
+        )
+        return [_eval_run_dict(run) for run in runs]
+
+
+@app.get("/eval/runs/{run_id}")
+def get_eval_run(run_id: str) -> dict:
+    """One eval run with how every query was scored."""
+    with get_db_session() as session:
+        run = session.get(EvalRunDB, run_id)
+        if not run:
+            raise HTTPException(status_code=404, detail="Eval run not found")
+        cases = (
+            session.query(EvalCaseResultDB)
+            .filter(EvalCaseResultDB.run_id == run_id)
+            .order_by(EvalCaseResultDB.case_id)
+            .all()
+        )
+        return _eval_run_dict(run) | {
+            "cases": [
+                {
+                    "case_id": c.case_id,
+                    "query": c.query,
+                    "coverage": c.coverage,
+                    "verdict": c.verdict,
+                    "first_hit_rank": c.first_hit_rank,
+                    "expected_video_ids": c.expected_video_ids,
+                    "retrieved": c.retrieved,
+                    "error": c.error,
+                }
+                for c in cases
+            ]
+        }
+
+
 @app.get("/admin/stats")
 def get_admin_stats(library_id: str = Query(default=DEFAULT_LIBRARY_ID)) -> dict:
     from datetime import timedelta
@@ -892,7 +916,7 @@ def health():
 
 @app.get("/ready")
 def ready():
-    """Readiness probe: verify the DB is writable and Chroma is reachable.
+    """Readiness probe: verify Postgres (rows and vectors) answers.
 
     Unlike /health, this touches real dependencies, but deliberately avoids
     loading ML models so it stays cheap enough for orchestrator probes.
@@ -901,27 +925,14 @@ def ready():
     checks: dict[str, str] = {}
     ok = True
 
-    # DB path writable and reachable.
+    # Postgres reachable.
     try:
-        db_dir = settings.db_path.parent
-        if not os.access(db_dir, os.W_OK):
-            raise OSError(f"{db_dir} is not writable")
-        if settings.db_path.exists() and not os.access(settings.db_path, os.W_OK):
-            raise OSError(f"{settings.db_path} is not writable")
         with get_db_session() as session:
             session.execute(text("SELECT 1"))
         checks["db"] = "ok"
     except Exception as exc:
         ok = False
         checks["db"] = f"error: {exc}"
-
-    # Chroma reachable (no embedding models loaded).
-    try:
-        chromadb.PersistentClient(path=str(settings.chroma_path)).heartbeat()
-        checks["chroma"] = "ok"
-    except Exception as exc:
-        ok = False
-        checks["chroma"] = f"error: {exc}"
 
     return JSONResponse(
         status_code=200 if ok else 503,
