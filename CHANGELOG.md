@@ -19,7 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   --in-process --no-hyde` embeds each query as is.
 
 - `scripts/compare_eval.py` compares the latest eval run with the committed
-  `scripts/eval_baseline.json` and fails if any question got worse.
+  `scripts/eval_baseline.json` and fails if any question got worse. CI runs it on
+  every pull request.
 
 ### Changed
 

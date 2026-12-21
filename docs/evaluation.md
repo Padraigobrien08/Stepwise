@@ -126,7 +126,8 @@ runs that used different questions, labels, `top_k`, corpus mode or HyDE setting
 where the re-ranker didn't run. Changed thresholds and models are compared, since
 judging those is the point.
 
-To accept a loss, commit a new baseline with the change that caused it.
+CI runs this on every pull request (the "Retrieval eval" job). To accept a loss,
+commit a new baseline with the change that caused it.
 
 ## Before / after (full index)
 
