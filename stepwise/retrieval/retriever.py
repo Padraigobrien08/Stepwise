@@ -25,7 +25,7 @@ FETCH_K = 15        # candidates fetched before cross-encoder re-ranking
 # the unit Chroma reported when these were calibrated; pgvector's <-> is plain L2,
 # so queries square it.
 # Empirical calibration: relevant ~0.84–1.00, borderline ~1.17–1.35, irrelevant ~1.42+.
-MAX_DISTANCE = 1.4
+MAX_DISTANCE = 1.2
 
 # Tutorial pre-filter: only restrict to top tutorials if the best centroid is
 # within this distance. If all tutorials are far, search across all.
