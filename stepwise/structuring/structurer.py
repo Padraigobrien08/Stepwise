@@ -120,7 +120,6 @@ def structure_segment(tutorial_id: str, segment: Segment, step_number_start: int
                 messages=_build_messages(
                     segment, image_index=image_index, total_images=total_images
                 ),
-                betas=["prompt-caching-2024-07-31"],
             )
             break
         except anthropic.RateLimitError:

@@ -53,6 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Step structuring no longer fails on every call. `structure_segment` passed
+  `betas=` to the non-beta `messages.create`, which the SDK rejects with a
+  `TypeError` before sending, so ingestion from every source (YouTube, Drive,
+  Notion, screenshots) failed at the structuring stage. Prompt caching needs
+  no beta flag; `cache_control` on the system prompt is unchanged.
 - Submitting the same YouTube video in a different URL form (`youtu.be/ID` vs
   `youtube.com/watch?v=ID&t=...`) no longer creates a duplicate tutorial.
   `POST /ingest` checked for duplicates under the canonical URL but stored the
