@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   load` fills an empty database from a committed corpus, and `run_eval.py
   --in-process --no-hyde` embeds each query as is.
 
+- `scripts/compare_eval.py` compares the latest eval run with the committed
+  `scripts/eval_baseline.json` and fails if any question got worse.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by

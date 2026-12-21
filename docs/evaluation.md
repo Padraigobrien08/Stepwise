@@ -112,6 +112,22 @@ row with the metrics, the config, the git sha and the queries file's sha256, and
 one `eval_case_results` row per query, keyed by its `id`. Pass `--no-save` to
 skip this. Interactive runs are not saved.
 
+### Checking for regressions
+
+```bash
+python scripts/compare_eval.py                    # latest saved run against the baseline
+python scripts/compare_eval.py --write-baseline   # accept the latest run
+```
+
+`scripts/eval_baseline.json` holds the expected verdict of every question for the
+run above. The comparison fails if any question gets worse, even if others improve,
+because a total can stay level while different questions break. It refuses to compare
+runs that used different questions, labels, `top_k`, corpus mode or HyDE setting, or
+where the re-ranker didn't run. Changed thresholds and models are compared, since
+judging those is the point.
+
+To accept a loss, commit a new baseline with the change that caused it.
+
 ## Before / after (full index)
 
 Committed artifacts:
