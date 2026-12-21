@@ -1,0 +1,57 @@
+name: Eval with HyDE
+
+# The retrieval eval as users get it: Claude writes a hypothetical answer and that is
+# what gets searched for. It costs money and varies between runs, so it only starts by
+# hand (Actions tab > Run workflow) and gates nothing. The free, repeatable check on
+# every pull request is the "Retrieval eval" job in ci.yml. See docs/evaluation.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Eval with HyDE
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: stepwise
+          POSTGRES_PASSWORD: stepwise
+          POSTGRES_DB: stepwise
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stepwise -d stepwise"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://stepwise:stepwise@localhost:5432/stepwise
+      ANTHROPIC_API_KEY: not-a-real-key  # only the eval step gets the real one
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install -c constraints.txt --extra-index-url https://download.pytorch.org/whl/cpu -e .
+
+      - name: Load the corpus
+        run: |
+          alembic upgrade head
+          python scripts/eval_corpus.py load
+
+      - name: Run the eval three times
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.EVAL_ANTHROPIC_API_KEY }}
+        run: for i in 1 2 3; do python scripts/run_eval.py --in-process; done
+
+      - name: Report
+        shell: bash  # sets pipefail, so tee doesn't hide a failure
+        run: python scripts/report_eval.py --last 3 | tee -a "$GITHUB_STEP_SUMMARY"

@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/eval_baseline.json` and fails if any question got worse. CI runs it on
   every pull request.
 
+- `scripts/report_eval.py` summarises repeated eval runs with HyDE, and the
+  manually started "Eval with HyDE" workflow runs three and reports them.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by

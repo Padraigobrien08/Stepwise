@@ -129,6 +129,28 @@ judging those is the point.
 CI runs this on every pull request (the "Retrieval eval" job). To accept a loss,
 commit a new baseline with the change that caused it.
 
+### With HyDE, as users get it
+
+The check above skips HyDE. To measure the real pipeline, start the "Eval with HyDE"
+workflow by hand from the Actions tab. It needs an `EVAL_ANTHROPIC_API_KEY` secret,
+runs the eval three times (168 short Claude calls) and gates nothing, because Claude's
+wording, and so the verdicts, vary between runs. Locally:
+
+```bash
+for i in 1 2 3; do python scripts/run_eval.py --in-process; done
+python scripts/report_eval.py --last 3
+```
+
+First result (2026-12-21, `claude-haiku-4-5`, committed corpus, strict pass):
+
+| | No HyDE | HyDE, three runs |
+| --- | --- | --- |
+| Answerable | 25/36 | 29, 28, 26 |
+| No-answer | 14/20 | 14, 13, 11 |
+
+HyDE found more answers but was worse at staying quiet when there wasn't one. The
+runs differ by up to three questions, so don't read much into a smaller change.
+
 ## Before / after (full index)
 
 Committed artifacts:
