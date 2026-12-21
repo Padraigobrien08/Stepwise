@@ -50,6 +50,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   suffix to the current `claude-haiku-4-5`. `HYDE_MODEL` and `SYNTHESIS_MODEL`
   are unchanged. Set the environment variables to pin the previous IDs.
 
+### Fixed
+
+- Submitting the same YouTube video in a different URL form (`youtu.be/ID` vs
+  `youtube.com/watch?v=ID&t=...`) no longer creates a duplicate tutorial.
+  `POST /ingest` checked for duplicates under the canonical URL but stored the
+  tutorial under the URL as submitted; it now stores the canonical form.
+  Tutorials ingested before this change keep the URL they were stored under.
+
 ## [0.1.0] - 2026-07-07
 
 ### Added
