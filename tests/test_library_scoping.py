@@ -149,7 +149,7 @@ class TestLibraryApi:
         assert f"t-{lib_b}" not in ids
 
     @pytest.mark.parametrize("path, kwargs", [
-        ("/ingest", {"json": {"url": "https://youtu.be/x"}}),
+        ("/ingest", {"json": {"url": "https://youtu.be/dQw4w9WgXcQ"}}),
         ("/ingest/images", {"data": {"title": "t"}, "files": {"files": ("a.png", b"x")}}),
         ("/ingest/notion", {"json": {"page_id": "p", "notion_token": "t"}}),
         ("/ingest/drive", {"json": {"source_url": "d://x", "title": "t", "video_id": "v",

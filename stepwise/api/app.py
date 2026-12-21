@@ -23,6 +23,7 @@ from stepwise.ingestion.tasks import (
     run_notion_ingestion_api,
     run_youtube_ingestion,
 )
+from stepwise.ingestion.youtube import _extract_video_id
 from stepwise.logging_config import setup_logging
 from stepwise.models import (
     EvalCaseResultDB,
@@ -195,6 +196,13 @@ def _require_library(library_id: str) -> None:
 
 @app.post("/ingest", status_code=202)
 def ingest(req: IngestRequest, background_tasks: BackgroundTasks) -> dict:
+    # Same check the ingestion worker runs, so a URL it would reject gets a 422
+    # here instead of a 202 and a job that fails in the background. A string
+    # detail (not a validator's error list) is what the web UI displays.
+    try:
+        _extract_video_id(req.url)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Not a YouTube video URL")
     _require_library(req.library_id)
     canonical = _canonical_url(req.url)
     with get_db_session() as session:
