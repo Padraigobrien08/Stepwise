@@ -91,6 +91,11 @@ python scripts/run_eval.py --in-process --no-hyde
 runs free and repeatable, but it isn't the pipeline users get, so don't compare its
 numbers with runs that use HyDE. The saved config has `hyde_model: null` for these.
 
+After adding questions to `scripts/eval_queries.json`, label them by reading the
+corpus, then run `python scripts/check_eval_labels.py`. It scores each question
+against every Stripe step and lists the labels worth re-reading. A warning is not
+proof: the scorer is the retriever's own re-ranker, and it can be wrong.
+
 Timestamped runs are written to `scripts/eval_results_*.json` (git-ignored
 scratch). The curated, committed benchmarks live in `docs/eval/`.
 
