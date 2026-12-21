@@ -178,7 +178,7 @@ answerable and 5 uncovered, so newer runs can't be compared with this table.
   mode removes them entirely; in production the fix is scoping the index, not
   thresholding.
 - **Corpus quality.** Several `stripe_corpus.json` topics were never ingested
-  (`subscriptions`, `refunds`, `team_management`), and the `account_setup` video
-  (`ArD4oZDtL_0`) teaches evading Stripe's fraud checks, not legitimate setup. It
-  is excluded from the intended and committed corpora, and should be deleted from
-  any index that has it.
+  (`subscriptions`, `refunds`, `team_management`), and one `account_setup`
+  video (`ArD4oZDtL_0`) teaches evading Stripe's fraud checks, not legitimate
+  setup. It is no longer in `stripe_corpus.json` or the eval corpus, and should be
+  deleted from any index that has it.
