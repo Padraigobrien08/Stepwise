@@ -208,6 +208,11 @@ only. Newer runs can't be compared with this table.
 - **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
   webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
   (1.15) drops it before re-ranking: its distance is 1.22 and 1.29 without HyDE.
+  Raising the cutoff is not the fix. 1.3 was the best value on q01–q25 (19 to 22
+  correct, answerable and no-answer together) but made q26–q56 worse (20 to 18,
+  2026-12-21, no HyDE): one more answer, three more uncovered questions given
+  steps. The re-ranker can't undo that. It scores those wrong steps −3.8 to −4.3,
+  above the correct step for q38 at −6.5.
 - **Semantically-adjacent gaps (q17 "add team member").**
   No covering tutorial exists, but retrieval surfaces topically-near steps
   (signing in) that the cross-encoder rates as *positively* relevant (CE +4…+6). No CE floor can reject these without also
