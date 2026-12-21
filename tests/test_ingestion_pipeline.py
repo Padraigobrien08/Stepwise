@@ -1,5 +1,6 @@
 """Integration tests for the unified ingestion pipeline."""
 
+import uuid
 from unittest.mock import MagicMock, patch
 
 from stepwise.ingestion.pipeline import (
@@ -141,6 +142,15 @@ class TestJobTracker:
 
 class TestYouTubeIngestionTask:
     def test_run_youtube_ingestion_delegates_to_pipeline(self):
+        from stepwise.indexing import get_db_session
+        from stepwise.models import JobDB
+
+        # The API creates the job row before dispatching; job events reference it.
+        job_id = f"job-{uuid.uuid4().hex[:8]}"
+        with get_db_session() as session:
+            session.add(JobDB(id=job_id, status="pending"))
+            session.commit()
+
         artifacts = {
             "title": "My Video",
             "video_id": "abc123",
@@ -152,10 +162,10 @@ class TestYouTubeIngestionTask:
             with patch("stepwise.ingestion.tasks.run_ingestion_pipeline") as pipeline:
                 from stepwise.ingestion.tasks import run_youtube_ingestion
 
-                run_youtube_ingestion("job-1", "https://youtube.com/watch?v=abc123", "Override")
+                run_youtube_ingestion(job_id, "https://youtube.com/watch?v=abc123", "Override")
 
         pipeline.assert_called_once()
         kwargs = pipeline.call_args.kwargs
         assert kwargs["title"] == "Override"
-        assert kwargs["job_id"] == "job-1"
+        assert kwargs["job_id"] == job_id
         assert kwargs["meta"]["video_id"] == "abc123"

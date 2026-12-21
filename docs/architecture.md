@@ -9,8 +9,8 @@ tradeoffs each one makes. It complements the pipeline walkthroughs in the
 Stepwise is two services plus an integration:
 
 - **Backend** — a FastAPI app (`stepwise/`) that owns ingestion, indexing, and
-  retrieval. State lives in **ChromaDB** (vectors) and **SQLite/SQLAlchemy**
-  (relational).
+  retrieval. State lives in **Postgres** via SQLAlchemy, with
+  vectors in pgvector columns.
 - **Frontend** — a Next.js dashboard (`web/`) for ingesting sources and querying
   the library.
 - **Zendesk sidebar** — a thin ZAF app (`zendesk-app/`) that calls the backend
@@ -63,19 +63,26 @@ the shortlist keeps the cost bounded.
 **Tradeoff.** Extra model to load and run per query. Worth it for precision on
 the handful of results a user actually sees.
 
-### 4. Split storage: ChromaDB for vectors, SQLite for relations
+### 4. One store: Postgres, with vectors in pgvector columns
 
-**Decision.** Vectors live in ChromaDB; tutorials, steps, jobs, and query logs
-live in SQLite via SQLAlchemy.
+**Decision.** Tutorials, steps, jobs, and query logs live in Postgres via
+SQLAlchemy, with the schema managed by Alembic migrations. Each step's fused
+embedding and each tutorial's centroid are `vector(896)` columns on those rows.
 
-**Why.** Each store does what it is good at — ANN search vs. relational queries,
-joins, and telemetry. SQLite keeps operational overhead near zero for a
-single-node deployment.
+**Why.** This started as SQLite plus ChromaDB. Relational data moved to Postgres
+for concurrent writers, enforced foreign keys, and versioned migrations. Vectors
+followed because two stores meant a step row and its vector were not written in
+one transaction: a failed embed left a tutorial that existed but could never be
+found. Now rows and vectors commit together, a vector can't outlive its row,
+and search filters by library and tutorial in plain SQL.
 
-**Tradeoff.** Two stores to keep consistent, and SQLite is single-writer — fine
-at this scale, a migration target if the workload grows. Multi-tenancy (per-tenant
-namespacing across both stores) is deferred to a later phase — see
-[roadmap.md](roadmap.md).
+**Tradeoff.** Search is an exact scan (no HNSW index). At a few hundred steps
+that is fast and, unlike Chroma's approximate index, deterministic. Add an
+index when the corpus is large enough for scan time to show up in query
+latency. pgvector's `<->` is plain L2, and the retrieval thresholds were
+calibrated on squared L2, so queries square the distance before comparing.
+Multi-tenancy beyond the `library_id` column is deferred to a later phase —
+see [roadmap.md](roadmap.md).
 
 ### 5. Per-stage Claude model configuration
 

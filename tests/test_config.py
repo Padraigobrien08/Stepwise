@@ -34,7 +34,7 @@ class TestSettings:
         data = tmp_path / "custom_data"
         monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
         monkeypatch.setenv("DATA_DIR", str(data))
-        monkeypatch.setenv("DB_PATH", str(data / "custom.db"))
+        monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@dbhost:5433/custom")
         monkeypatch.setenv("CHROMA_PATH", str(data / "custom_chroma"))
         monkeypatch.setenv("FRAMES_DIR", str(data / "custom_frames"))
         monkeypatch.setenv("FRAME_INTERVAL_SECONDS", "12")
@@ -43,11 +43,21 @@ class TestSettings:
         s = Settings()
 
         assert s.data_dir == data
-        assert s.db_path == data / "custom.db"
+        assert s.database_url == "postgresql+psycopg://u:p@dbhost:5433/custom"
         assert s.chroma_path == data / "custom_chroma"
         assert s.frames_dir == data / "custom_frames"
         assert s.frame_interval_seconds == 12
         assert s.watcher_poll_enabled is False
+
+    @pytest.mark.parametrize(
+        "given",
+        ["postgres://u:p@h:5432/db", "postgresql://u:p@h:5432/db"],
+    )
+    def test_database_url_uses_psycopg_driver(self, monkeypatch, given):
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+        monkeypatch.setenv("DATABASE_URL", given)
+
+        assert Settings().database_url == "postgresql+psycopg://u:p@h:5432/db"
 
     def test_module_creates_data_directories(self, monkeypatch, tmp_path):
         data = tmp_path / "module_data"

@@ -1,0 +1,2452 @@
+{
+ "tutorials": [
+  {
+   "id": "78ed261e-b379-4563-b6c9-12c80abae6dd",
+   "video_id": "1l4NMj-NTUE",
+   "title": "Stripe Webhooks - The Ultimate Guide",
+   "steps": [
+    {
+     "id": "9bf42b22-493f-4bf5-a163-f4d379d7e6da",
+     "step_number": 1,
+     "title": "Understand the Tutorial Prerequisites",
+     "description": "This tutorial covers building Stripe webhooks using Next.js 14 and TypeScript. You should have a basic understanding of JavaScript or TypeScript, a Stripe account, and a Next.js 14 project initialized with TypeScript before proceeding.",
+     "timestamp_start": 0.08,
+     "timestamp_end": 42.16
+    },
+    {
+     "id": "69dce160-4cf3-4378-a735-d5d1bb4e5a63",
+     "step_number": 2,
+     "title": "Understand What Stripe Webhooks Are",
+     "description": "Stripe webhooks allow you to trigger real-time events from Stripe. When a specified event occurs (e.g., a customer purchases a product or subscription), it fires a custom function you define — such as sending a confirmation email. Review the official docs at docs.stripe.com/webhooks for an overview.",
+     "timestamp_start": 40.239,
+     "timestamp_end": 87.32000000000001
+    },
+    {
+     "id": "6f25b756-aacf-4784-921d-d6b036deb2af",
+     "step_number": 3,
+     "title": "Install the Stripe npm Package",
+     "description": "Open the integrated terminal in VS Code at your project's root directory and run `npm i stripe` to install the Stripe SDK as a dependency.",
+     "timestamp_start": 122.439,
+     "timestamp_end": 170.20000000000002
+    },
+    {
+     "id": "1e24477d-2b21-48b8-bc74-fa3240fe92e1",
+     "step_number": 4,
+     "title": "Create and Configure lib/stripe.ts",
+     "description": "In your project's `lib` folder, create a new file named `stripe.ts`. Add `import Stripe from 'stripe'` at the top, then initialize and export the Stripe client: `export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2023-10-16', typescript: true });`",
+     "timestamp_start": 167.76,
+     "timestamp_end": 217.0
+    },
+    {
+     "id": "7dbb4dc3-c047-451a-8d0f-e2841a6bc107",
+     "step_number": 5,
+     "title": "Retrieve Your Stripe Secret Key",
+     "description": "In the Stripe Dashboard, ensure Test mode is enabled, then navigate to Developers > API Keys. Reveal your Secret key and copy it to your clipboard — keep this key private as it grants full API access.",
+     "timestamp_start": 257.16,
+     "timestamp_end": 296.88
+    },
+    {
+     "id": "45cea16c-eaad-44a9-b194-c20a2a112587",
+     "step_number": 6,
+     "title": "Store the Stripe Secret Key in Your .env File",
+     "description": "Paste the copied Stripe secret key into your project's `.env` file as `STRIPE_SECRET_KEY=sk_test_...`. This value is referenced in `lib/stripe.ts` via `process.env.STRIPE_SECRET_KEY`.",
+     "timestamp_start": 257.16,
+     "timestamp_end": 296.88
+    },
+    {
+     "id": "91d25db0-da69-44d9-a2c3-db4ba00abb3f",
+     "step_number": 7,
+     "title": "Create the Webhook Route File",
+     "description": "Inside your project's `app/api` folder, create a new folder called `webhook`, then create a file named `route.ts` inside it. This is where all Stripe webhook handler logic will be written.",
+     "timestamp_start": 215.12,
+     "timestamp_end": 259.519
+    },
+    {
+     "id": "6abdabd8-8e0a-4828-afb0-ddca3e2779d5",
+     "step_number": 8,
+     "title": "Add Required Imports to route.ts",
+     "description": "At the top of `app/api/webhook/route.ts`, add the following imports: `import Stripe from 'stripe'`, `import { stripe } from '@/lib/stripe'`, `import { headers } from 'next/headers'`, and `import { NextResponse } from 'next/server'`.",
+     "timestamp_start": 452.52,
+     "timestamp_end": 506.28000000000003
+    },
+    {
+     "id": "380bb17f-c2d1-4552-aff3-2b946a7b18f3",
+     "step_number": 9,
+     "title": "Define the POST Handler and Extract Request Data",
+     "description": "Export an async POST function: `export async function POST(req: Request) {}`. Inside, add `const body = await req.text();` to capture the raw request body, and `const signature = headers().get('Stripe-Signature') as string;` to extract the Stripe signature header.",
+     "timestamp_start": 452.52,
+     "timestamp_end": 506.28000000000003
+    },
+    {
+     "id": "b1420768-4a2d-4749-8843-a4c0bec1f2ec",
+     "step_number": 10,
+     "title": "Construct and Verify the Stripe Event",
+     "description": "Declare `let event: Stripe.Event;` before a try/catch block. Inside the `try`, assign `event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!);`. In the `catch`, return `new NextResponse('Invalid signature', { status: 400 })` to reject unverified requests.",
+     "timestamp_start": 452.52,
+     "timestamp_end": 506.28000000000003
+    },
+    {
+     "id": "1018f6fd-ce70-46e0-b088-131cc50f3169",
+     "step_number": 11,
+     "title": "Obtain Your Webhook Signing Secret from Stripe",
+     "description": "In the Stripe Dashboard (Test mode), go to Developers > Webhooks and click 'Add a local listener'. Copy the webhook signing secret (beginning with `whsec_`) displayed on that page.",
+     "timestamp_start": 504.039,
+     "timestamp_end": 547.64
+    },
+    {
+     "id": "2d834e08-dbfa-4df6-9f3f-cf457a3ffa4f",
+     "step_number": 12,
+     "title": "Store the Webhook Secret in Your .env File",
+     "description": "Paste the copied webhook signing secret into your `.env` file as `STRIPE_WEBHOOK_SECRET=whsec_...`. Verify the variable name exactly matches `process.env.STRIPE_WEBHOOK_SECRET` in your route handler to avoid mismatches.",
+     "timestamp_start": 544.64,
+     "timestamp_end": 597.88
+    },
+    {
+     "id": "414602ab-151b-4d82-bb9a-39eed64e8c8a",
+     "step_number": 13,
+     "title": "Download and Install the Stripe CLI",
+     "description": "From the Stripe Dashboard's local listener setup page (Step 1), download the Stripe CLI for your operating system. On Windows, download the ZIP from the Stripe CLI GitHub releases page, extract it, and open a command prompt in the extracted folder.",
+     "timestamp_start": 596.32,
+     "timestamp_end": 653.76
+    },
+    {
+     "id": "4aec6606-571d-4eaa-9902-5cbcaf48e627",
+     "step_number": 14,
+     "title": "Log In to the Stripe CLI",
+     "description": "In your terminal, run `stripe login`. The CLI will display a pairing code and open a browser link — confirm the pairing code matches and click 'Allow Access' to authenticate the CLI with your Stripe account.",
+     "timestamp_start": 700.959,
+     "timestamp_end": 750.7199999999999
+    },
+    {
+     "id": "7cadd6a9-c29a-467a-a372-7f1fc116bd50",
+     "step_number": 15,
+     "title": "Forward Stripe Events to Your Local Webhook",
+     "description": "Copy the `stripe listen --forward-to` command from Step 2 of the Stripe local listener setup page. Update the URL to your local webhook path (e.g., `stripe listen --forward-to localhost:3000/api/webhook`) and run it. The CLI will begin forwarding events to your local server.",
+     "timestamp_start": 748.639,
+     "timestamp_end": 790.04
+    },
+    {
+     "id": "bb659521-58ae-49e0-b5ae-ee819c6d39fc",
+     "step_number": 16,
+     "title": "Create a Stripe Checkout Session with Metadata",
+     "description": "In `app/api/stripe/route.ts`, create a checkout session using `stripe.checkout.sessions.create({...})` with parameters including `success_url`, `cancel_url`, `payment_method_types: ['card']`, `mode: 'subscription'`, `customer_email`, and `line_items` with your `STRIPE_PRICE_ID`. Critically, include a `metadata: { userId: session.id }` object so the user can be identified inside the webhook handler.",
+     "timestamp_start": 831.839,
+     "timestamp_end": 874.92
+    },
+    {
+     "id": "ce7257c4-9a5d-4a80-80cb-67e8fa05cac5",
+     "step_number": 17,
+     "title": "Extract the Checkout Session from the Event",
+     "description": "After the try/catch block in `route.ts`, declare `const session = event.data.object as Stripe.Checkout.Session;`. This gives you typed access to the checkout session data from the incoming webhook payload.",
+     "timestamp_start": 596.32,
+     "timestamp_end": 653.76
+    },
+    {
+     "id": "f09bb8d9-f741-466b-be9b-70194fe4d738",
+     "step_number": 18,
+     "title": "Handle the checkout.session.completed Event",
+     "description": "Add a conditional block: `if (event.type === 'checkout.session.completed') { ... }`. Inside, retrieve the subscription with `const subscription = await stripe.subscriptions.retrieve(session.subscription as string);` to access full subscription details tied to the completed checkout.",
+     "timestamp_start": 916.279,
+     "timestamp_end": 958.04
+    },
+    {
+     "id": "e8b35e55-d0b6-4402-b8b5-b1262a9bdf77",
+     "step_number": 19,
+     "title": "Return a 200 OK Response",
+     "description": "At the end of the POST function, add `return new NextResponse('ok', { status: 200 });`. This acknowledges receipt of the webhook event to Stripe — without it, Stripe will treat the delivery as failed and retry.",
+     "timestamp_start": 1114.24,
+     "timestamp_end": 1160.679
+    },
+    {
+     "id": "1e6723e9-a2d4-44f6-a753-fff1e8a9cca6",
+     "step_number": 20,
+     "title": "Start the Development Server",
+     "description": "In the VS Code integrated terminal, run `npm run dev` to start your local Next.js development server. Ensure the Stripe CLI listener is also running in a separate terminal window before testing.",
+     "timestamp_start": 1114.24,
+     "timestamp_end": 1160.679
+    },
+    {
+     "id": "6c3d589c-9743-4f09-919a-2fcdbb4318a2",
+     "step_number": 21,
+     "title": "Trigger a Test Checkout in the Browser",
+     "description": "Navigate to `localhost:3000`, sign in, and click the 'Upgrade' button to open the Stripe-hosted test checkout page. Enter the test card number `4242 4242 4242 4242` with any future expiry and ZIP, then click 'Subscribe' to complete the test payment.",
+     "timestamp_start": 1158.44,
+     "timestamp_end": 1205.4399999999998
+    },
+    {
+     "id": "04db21ff-d87e-48b4-bb03-48fdbdfb031a",
+     "step_number": 22,
+     "title": "Verify Webhook Events Fire Successfully",
+     "description": "Watch the Stripe CLI terminal — you should see events such as `invoice.paid` and `checkout.session.completed` appear, each returning a `[200] POST` response to `http://localhost:3000/api/webhook`. Also check the Stripe Dashboard webhook logs to confirm 200 responses.",
+     "timestamp_start": 1242.32,
+     "timestamp_end": 1289.799
+    },
+    {
+     "id": "724fdb92-679f-446a-8759-eb5d091b8364",
+     "step_number": 23,
+     "title": "Inspect Console Logs in the Terminal",
+     "description": "Scroll through the VS Code terminal output to find your console log statements. Confirm the 'payment was successful for user' message appears, and review the full session, subscription, and event objects to identify available data fields — especially the `metadata` field.",
+     "timestamp_start": 1287.799,
+     "timestamp_end": 1344.159
+    },
+    {
+     "id": "aa944754-1127-41f9-ba43-33574314ae93",
+     "step_number": 24,
+     "title": "Verify Metadata is Passed and Received Correctly",
+     "description": "If the `metadata` field in the terminal output shows an empty object `{}`, ensure your Stripe checkout session creation code explicitly includes `metadata: { userId: session.id }`. Re-trigger the checkout flow and confirm the metadata now contains the expected key-value pairs.",
+     "timestamp_start": 1448.32,
+     "timestamp_end": 1486.7199999999998
+    },
+    {
+     "id": "ac77a737-f5ca-42bc-a040-7a8145130e3a",
+     "step_number": 25,
+     "title": "Use Subscription and Metadata to Update Your Database",
+     "description": "Inside the `checkout.session.completed` handler, use the retrieved subscription ID and `session.metadata.userId` to run your database queries — for example, marking the user as subscribed or triggering a confirmation email. Remove any temporary `console.log` statements once the logic is finalized.",
+     "timestamp_start": 1483.679,
+     "timestamp_end": 1532.7990000000002
+    },
+    {
+     "id": "ba0bdfe0-56e7-48f5-ab34-410881edc0a2",
+     "step_number": 26,
+     "title": "Add a Production Webhook Endpoint in Stripe",
+     "description": "In the Stripe Dashboard, go to Developers > Webhooks and click 'Add endpoint' (not a local listener). Enter your production HTTPS URL (e.g., `https://yourdomain.com/api/webhook`), confirm 'Events on your account' is selected, and verify the API version matches your code.",
+     "timestamp_start": 1529.919,
+     "timestamp_end": 1577.6
+    },
+    {
+     "id": "7b1cde6c-f887-4e4b-9052-fd3b5855e4f4",
+     "step_number": 27,
+     "title": "Select Events to Listen For",
+     "description": "Click '+ Select events' and choose all events your application needs to handle (e.g., `checkout.session.completed`). If an event is not explicitly selected here, Stripe will not send it to your endpoint.",
+     "timestamp_start": 1575.76,
+     "timestamp_end": 1623.96
+    },
+    {
+     "id": "82559241-9e5a-468c-ab60-aabe2751fb14",
+     "step_number": 28,
+     "title": "Save the Endpoint and Update Your Production Webhook Secret",
+     "description": "Click 'Add endpoint' to save. Stripe will generate a new production webhook signing secret — copy it and update your production environment variable (`STRIPE_WEBHOOK_SECRET`) to use this new value instead of the local test secret.",
+     "timestamp_start": 1622.08,
+     "timestamp_end": 1674.799
+    },
+    {
+     "id": "7b112147-8548-426d-9890-751943bc1b17",
+     "step_number": 29,
+     "title": "Review Subscription Details and Metadata in Stripe Dashboard",
+     "description": "In the Stripe Dashboard, navigate to Subscriptions and open a customer's subscription record to review details such as status, current period, billing method, and metadata fields (e.g., userId, email). Use the Actions dropdown to manage the subscription (update, pause, or cancel) as needed.",
+     "timestamp_start": 1722.96,
+     "timestamp_end": 1745.6399999999999
+    }
+   ]
+  },
+  {
+   "id": "06ce5278-ccd6-42b1-a6bf-013be9e4222c",
+   "video_id": "3v0ADH-xnrE",
+   "title": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+   "steps": [
+    {
+     "id": "35f6cc14-af15-4949-9e57-8528482604e5",
+     "step_number": 1,
+     "title": "Go to Stripe and Sign In or Sign Up",
+     "description": "Open your web browser and navigate to stripe.com. Click 'Sign in' in the top-right corner and enter your credentials, or click 'Sign up' to create a new account and follow the on-screen instructions.",
+     "timestamp_start": 0.16,
+     "timestamp_end": 33.6
+    },
+    {
+     "id": "43aec786-1c30-4035-be37-fdc2569cec35",
+     "step_number": 2,
+     "title": "Verify Your Identity",
+     "description": "If prompted, enter your email address and the SMS verification code sent to your registered phone number to authenticate. Click 'Resend code' if you did not receive it.",
+     "timestamp_start": 0.16,
+     "timestamp_end": 33.6
+    },
+    {
+     "id": "02e40ca2-f9e6-4cf6-9a80-486fc32cda8c",
+     "step_number": 3,
+     "title": "Navigate to the Product Catalog",
+     "description": "From the Stripe dashboard, navigate to the Product catalog section using the left-hand sidebar under the Products section.",
+     "timestamp_start": 31.0,
+     "timestamp_end": 64.479
+    },
+    {
+     "id": "b7b7c7a7-0448-4cee-87dc-bef2fb0a7b6b",
+     "step_number": 4,
+     "title": "Open and Edit a Product",
+     "description": "Click on an existing product to open its detail panel. Review and update the product Name, Description, and Tax Code fields as needed — these details are visible to customers at checkout.",
+     "timestamp_start": 31.0,
+     "timestamp_end": 64.479
+    },
+    {
+     "id": "a6fff3aa-a2e7-4e36-862c-95217485429b",
+     "step_number": 5,
+     "title": "Review and Update Pricing Settings",
+     "description": "Scroll to the Pricing section and confirm the existing price (e.g., $69.00 USD, One-off). Click '+ Add another price' to add additional pricing tiers if needed.",
+     "timestamp_start": 31.0,
+     "timestamp_end": 64.479
+    },
+    {
+     "id": "2294b0cf-33be-4302-bebc-36893092edc9",
+     "step_number": 6,
+     "title": "Open the Settings Menu",
+     "description": "Click the cog/gear icon in the top-right area of the Stripe dashboard to open the Settings menu, then click 'Business' under the Business Settings section.",
+     "timestamp_start": 61.519,
+     "timestamp_end": 98.24
+    },
+    {
+     "id": "d3d2cee7-1600-4d5f-8f36-3affa1915f7e",
+     "step_number": 7,
+     "title": "Navigate to External Payout Accounts and Scheduling",
+     "description": "Inside the Business settings page, click the 'External payout accounts and scheduling' tab in the horizontal navigation bar to access payout configuration options.",
+     "timestamp_start": 61.519,
+     "timestamp_end": 98.24
+    },
+    {
+     "id": "49c5f218-aeac-4e09-a6b8-161bd8648bc5",
+     "step_number": 8,
+     "title": "Review Bank Accounts",
+     "description": "In the Bank accounts section at the top of the page, verify whether a bank account is linked. If none has been added, click '+ Add bank account' to link one.",
+     "timestamp_start": 129.44,
+     "timestamp_end": 161.35999999999999
+    },
+    {
+     "id": "d710369a-066a-4f55-b3df-3ba535596e38",
+     "step_number": 9,
+     "title": "Configure Your Payout Schedule",
+     "description": "In the Payout schedule section, select 'Automatic every' and choose your preferred frequency (e.g., weekly) and day of the week (Monday–Friday). Alternatively, select 'Manual' if your business requires flexible, payroll-aligned payouts — note that manual mode disables visibility into which transactions are bundled per payout.",
+     "timestamp_start": 96.759,
+     "timestamp_end": 132.12
+    },
+    {
+     "id": "ed7e1d69-b95e-4ff4-b998-e83895c3373d",
+     "step_number": 10,
+     "title": "Save and Confirm Payout Schedule Changes",
+     "description": "Click 'Save' to apply your payout schedule. If switching to manual payouts, enter your account password in the 'Enable manual API payouts' confirmation dialog and click 'Turn off automatic payouts' to finalize the change.",
+     "timestamp_start": 159.84,
+     "timestamp_end": 183.04
+    }
+   ]
+  },
+  {
+   "id": "f38e3f2e-3eeb-467d-a4d1-134c88a606a9",
+   "video_id": "4eN9by7m2eA",
+   "title": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+   "steps": [
+    {
+     "id": "b5a8538b-610d-4977-a13d-df06e9df6f11",
+     "step_number": 1,
+     "title": "Visit the Stripe Website and Understand the Platform",
+     "description": "Open your web browser and go to stripe.com. Stripe is a financial infrastructure platform that allows businesses to accept payments, send payouts, and automate financial processes, trusted by major companies like Amazon, Shopify, and Google.",
+     "timestamp_start": 0.08,
+     "timestamp_end": 57.519999999999996
+    },
+    {
+     "id": "587067f3-0847-47cb-8955-4f44b20c05ba",
+     "step_number": 2,
+     "title": "Review Stripe's Pricing Plans",
+     "description": "Stripe's Standard plan charges 2.9% + 30¢ per successful card charge with no setup or monthly fees. If your business has large payment volumes, explore the Custom plan by clicking 'Contact sales' for volume discounts and IC+ pricing.",
+     "timestamp_start": 53.8,
+     "timestamp_end": 106.36
+    },
+    {
+     "id": "76f98264-4af6-4a69-b477-0f86862c794e",
+     "step_number": 3,
+     "title": "Create and Log In to Your Stripe Account",
+     "description": "Click 'Sign in' in the top-right corner of the homepage, then click 'Create account' on the login page. Fill in your email, full name, country, and a secure password, then complete identity verification. Once registered, log in with your credentials.",
+     "timestamp_start": 103.799,
+     "timestamp_end": 153.239
+    },
+    {
+     "id": "5c8a5c16-1de2-4094-9f63-deaca9008194",
+     "step_number": 4,
+     "title": "Explore the Stripe Dashboard",
+     "description": "After logging in, familiarize yourself with the dashboard. Use the 'Test mode' toggle in the top navigation to explore features safely. The left sidebar provides access to Home, Payments, Balance, Customers, Billing, and more.",
+     "timestamp_start": 150.16,
+     "timestamp_end": 200.68
+    },
+    {
+     "id": "e4f6645f-21f7-4312-ad59-b8c7b7397563",
+     "step_number": 5,
+     "title": "Navigate to the Product Catalogue",
+     "description": "In the left sidebar, click 'More' to expand additional options, then select 'Product catalogue' under 'Manage your products'. This is where you create and manage product listings in Stripe.",
+     "timestamp_start": 198.28,
+     "timestamp_end": 246.159
+    },
+    {
+     "id": "a4a40855-7f34-4d90-8659-8c094bc688c8",
+     "step_number": 6,
+     "title": "Create a New Product",
+     "description": "Click 'Add product', then fill in the product Name (e.g., 'Scalp Scrubber') and an optional Description. Optionally upload a JPEG or PNG product image under 2MB to display at checkout.",
+     "timestamp_start": 243.2,
+     "timestamp_end": 294.32
+    },
+    {
+     "id": "c8d9eb8a-0458-4259-9a18-4ca513f93ee4",
+     "step_number": 7,
+     "title": "Configure Product Pricing",
+     "description": "Select 'One-off' or 'Recurring' as the payment type, then enter your product price (e.g., $40.00 USD). Click 'More pricing options' to choose a pricing model: Flat rate, Package pricing, or Customer chooses price. Click 'Next', then 'Add product' to save.",
+     "timestamp_start": 335.36,
+     "timestamp_end": 383.44
+    },
+    {
+     "id": "c1de9991-b3e4-472c-93ed-dfe7c4a1b683",
+     "step_number": 8,
+     "title": "Create a Payment Link",
+     "description": "In the left sidebar, click 'More' then 'Payment links', and click 'New'. Select 'Products or subscriptions' as the link type, then search for and select your existing product (e.g., Scalp Scrubber at $40.00).",
+     "timestamp_start": 380.599,
+     "timestamp_end": 428.08
+    },
+    {
+     "id": "addcee80-70e4-4845-b789-975c01f21e59",
+     "step_number": 9,
+     "title": "Configure Payment Link Product Options",
+     "description": "Set the default quantity to 1 and optionally check 'Let customers adjust quantity', setting a min/max range (e.g., 0–10). Check the preview panel on the right to verify the product name, price, and quantity selector appear correctly.",
+     "timestamp_start": 424.879,
+     "timestamp_end": 473.67999999999995
+    },
+    {
+     "id": "68f83d59-d034-47f7-90f4-cedf6c2378f3",
+     "step_number": 10,
+     "title": "Configure Shipping, Phone, and Advanced Options",
+     "description": "Enable 'Collect customers' addresses' and select billing and shipping address collection, then choose your shipping destination countries (e.g., Canada and United States). Check 'Require customers to provide a phone number', and expand Advanced options to enable promotion codes and save payment details for future use.",
+     "timestamp_start": 424.879,
+     "timestamp_end": 473.67999999999995
+    },
+    {
+     "id": "3c0613ed-68b5-4adc-8487-1fb82815acc9",
+     "step_number": 11,
+     "title": "Set the Call-to-Action Button and After-Payment Confirmation",
+     "description": "Choose your payment button label (e.g., 'Pay', 'Book', or 'Donate'). Then click the 'After payment' tab, select 'Show confirmation page', and optionally check 'Replace default with custom message' to enter a personalized thank-you message for customers.",
+     "timestamp_start": 471.759,
+     "timestamp_end": 525.24
+    },
+    {
+     "id": "74fe3ca6-567a-4686-a793-ee9aec44cad2",
+     "step_number": 12,
+     "title": "Generate, Copy, and Share the Payment Link",
+     "description": "Click 'Create link' in the top-right corner to generate your payment link. Copy the URL to share with customers via email or social media, generate a QR code, or copy the embeddable 'Buy Button' HTML code to place directly on your website.",
+     "timestamp_start": 570.44,
+     "timestamp_end": 625.279
+    },
+    {
+     "id": "3a4fe2e7-6b9a-46a7-8d90-677424c48bc9",
+     "step_number": 13,
+     "title": "Add the Payment Link to Your Website",
+     "description": "In your website builder (e.g., Shopify or Sense), navigate to your 'Buy Now' button, open its settings, and paste the copied Stripe payment link URL as the button's hyperlink. Save your changes and preview the live site to confirm the button opens the Stripe checkout page.",
+     "timestamp_start": 669.8,
+     "timestamp_end": 716.16
+    },
+    {
+     "id": "fb9a50d2-44d6-4826-83ff-6ff912736b9f",
+     "step_number": 14,
+     "title": "Manage Customers, Payments, and Balances",
+     "description": "Use the left sidebar to access Customers (view purchase history, add customers manually), Payments (review transactions and disputes), and Balances (monitor payouts and funds on hold). You can filter customers by email, card, or date.",
+     "timestamp_start": 754.36,
+     "timestamp_end": 805.76
+    },
+    {
+     "id": "28df68ce-11fa-45a2-b459-3394f6055a65",
+     "step_number": 15,
+     "title": "Explore Billing, Invoicing, and Terminal",
+     "description": "Navigate to 'Billing' for recurring and one-time payment setups and to send invoices. For in-person payments, click 'More' and select 'Terminal readers' to set up a point-of-sale system — hardware must be purchased separately and registered to a physical location.",
+     "timestamp_start": 754.36,
+     "timestamp_end": 805.76
+    },
+    {
+     "id": "00e82b10-e5ac-470d-8794-dbbd4af860c0",
+     "step_number": 16,
+     "title": "Access Reports, Tax, Radar, and Other Tools",
+     "description": "From the 'More' panel, access Reports for financial analytics, Sigma for advanced SQL-based reporting, Tax for automated VAT/sales tax calculations, and Radar for fraud detection and risk management. Additional tools include Revenue recognition, Data management, and Climate.",
+     "timestamp_start": 852.16,
+     "timestamp_end": 906.1990000000001
+    },
+    {
+     "id": "8b2f3048-cef4-47ad-9f4b-55ad598150f3",
+     "step_number": 17,
+     "title": "Explore the Stripe App Marketplace",
+     "description": "Click 'More' and navigate to the Stripe App Marketplace to browse and install third-party integrations. Categories include Data and Analytics, Tax, Marketing and Sales (e.g., Mailchimp, Archer), and Accounting. If an app is missing, submit a request or build your own.",
+     "timestamp_start": 993.839,
+     "timestamp_end": 1046.2800000000002
+    },
+    {
+     "id": "57c10b41-d659-4bb9-818c-0dad1565af3d",
+     "step_number": 18,
+     "title": "Configure Account Settings and Security",
+     "description": "Click 'Settings' in the top-right corner to access Business settings (compliance, public info, payouts, legal entity) and Product settings (Billing, Radar, Payments, Terminal). Under your Profile, enable two-step authentication to secure your account and protect your financial data.",
+     "timestamp_start": 903.16,
+     "timestamp_end": 951.399
+    },
+    {
+     "id": "493f65b1-f897-418e-966d-bedb552aec12",
+     "step_number": 19,
+     "title": "Activate Your Stripe Account for Live Payments",
+     "description": "Click 'Continue activating' on the dashboard to begin the verification flow. Select your business location and type, complete all verification sub-steps (Business type, Personal details, Business details, Fulfillment details, Public details), and add your bank account to enable live payouts.",
+     "timestamp_start": 1134.76,
+     "timestamp_end": 1186.08
+    },
+    {
+     "id": "ceda0013-40c5-4748-a375-e277bce17208",
+     "step_number": 20,
+     "title": "Verify Full Account Activation",
+     "description": "After completing all verification steps and bank setup, confirm that your Stripe account is fully activated and no longer in test mode. Your account is now ready to accept live payments from customers.",
+     "timestamp_start": 1134.76,
+     "timestamp_end": 1186.08
+    }
+   ]
+  },
+  {
+   "id": "aa6234fa-f709-4040-a0ba-6eb827725841",
+   "video_id": "GUgxx6fMiR8",
+   "title": "How to Build an App With Claude Code - Full Tutorial for Beginners",
+   "steps": [
+    {
+     "id": "8f1a33a5-5abc-4685-a0a1-6401333472d2",
+     "step_number": 1,
+     "title": "Understand the Tutorial Goal & Prerequisites",
+     "description": "This tutorial covers building and deploying a full web application using Claude Code, from start to finish. You will need a Claude premium subscription before proceeding, as Claude Code requires a paid plan.",
+     "timestamp_start": 0.0,
+     "timestamp_end": 38.72
+    },
+    {
+     "id": "8ac4e094-482a-456d-9899-4bd6bc76fbb3",
+     "step_number": 2,
+     "title": "Install Claude Code via Terminal",
+     "description": "Open your terminal and run `curl -fsSL https://claude.ai/install.sh | bash` to install Claude Code. Once installation completes, type `claude` in the terminal and authenticate with your Anthropic account credentials.",
+     "timestamp_start": 36.52,
+     "timestamp_end": 74.11999999999999
+    },
+    {
+     "id": "1b68d661-cf7d-4798-b6fb-bc09ce409917",
+     "step_number": 3,
+     "title": "Download and Install Cursor IDE",
+     "description": "Go to cursor.com and download the Cursor code editor for your operating system (Mac, Windows, or Linux). Install it — Cursor is a VS Code fork with built-in AI features and will serve as your primary IDE for this project.",
+     "timestamp_start": 106.16,
+     "timestamp_end": 135.51999999999998
+    },
+    {
+     "id": "0d035121-ef30-414c-a626-73cddf7cad4f",
+     "step_number": 4,
+     "title": "Create and Open a New Project Folder in Cursor",
+     "description": "Launch Cursor, go to File > Open Folder, and create a new folder (e.g., 'my-site') on your Desktop or a memorable location. Click Create, then Open to load it as your workspace in Cursor.",
+     "timestamp_start": 164.84,
+     "timestamp_end": 185.88000000000002
+    },
+    {
+     "id": "036990f4-75c2-4fab-947e-6be27e341cd5",
+     "step_number": 5,
+     "title": "Install the Claude Code and Hostinger Extensions",
+     "description": "Open the Extensions panel in Cursor (Shift+Cmd+X), search for 'Claude Code' and install it, then search for 'Hostinger' and install the Hostinger Connector extension. These two extensions are required for building and deploying your app.",
+     "timestamp_start": 235.72,
+     "timestamp_end": 270.47999999999996
+    },
+    {
+     "id": "31997169-bdd3-48f1-97dc-52e699b8b565",
+     "step_number": 6,
+     "title": "Open a Claude Code Session in Cursor",
+     "description": "Click the Claude Code icon in the Cursor toolbar to open the Claude Code panel, then click '+ New session' to start a session. Arrange your layout so the file explorer is on the left and Claude Code is on the right.",
+     "timestamp_start": 300.32,
+     "timestamp_end": 331.64000000000004
+    },
+    {
+     "id": "35509a0f-cd97-4418-b196-6985bf9d0d8e",
+     "step_number": 7,
+     "title": "Configure Claude Code Mode and Model",
+     "description": "Click the 'Edit automatically' button in the Claude Code prompt bar and select 'Edit automatically' mode with a medium effort level. Optionally open the settings panel to switch your model — Sonnet is recommended for everyday use, Opus 4.7 for complex work.",
+     "timestamp_start": 359.56,
+     "timestamp_end": 389.0
+    },
+    {
+     "id": "004406d1-9e80-4f58-b6ba-2fd88c8d674c",
+     "step_number": 8,
+     "title": "Plan Your Website with Claude Before Writing Code",
+     "description": "Before generating any code, prompt Claude with something like: 'Help me come up with a plan. Ask me some questions. Let's go through this before we start generating code.' Provide your initial project description and answer Claude's follow-up questions to clarify your vision.",
+     "timestamp_start": 443.84,
+     "timestamp_end": 477.72
+    },
+    {
+     "id": "f294b077-63f5-4c15-83d2-dce0dd34c045",
+     "step_number": 9,
+     "title": "Request a Markdown Spec File from Claude",
+     "description": "Instruct Claude to compile all gathered requirements into a SPEC.md file before any code is written. You can also tell Claude to research your public profiles (e.g., LinkedIn, GitHub) automatically to fill in content details.",
+     "timestamp_start": 476.36,
+     "timestamp_end": 512.5989999999999
+    },
+    {
+     "id": "8f11d644-6af9-4599-96cb-92d01eeab88a",
+     "step_number": 10,
+     "title": "Answer Claude's Design Questions and Submit",
+     "description": "Claude will prompt you with design questions covering primary goal, site structure, aesthetic, and tech stack. Select your preferred options — 'Next.js + Tailwind (Recommended)' is the best choice for most portfolio or landing page projects — then click 'Submit answers'.",
+     "timestamp_start": 570.08,
+     "timestamp_end": 607.24
+    },
+    {
+     "id": "058f774c-43a4-4f71-abef-af5b9fc9ff71",
+     "step_number": 11,
+     "title": "Review the Generated SPEC.md File",
+     "description": "Once Claude finishes, confirm that SPEC.md appears in the file explorer panel. Open and scroll through the file to verify all sections, structure, design system, and content details match your expectations before proceeding to build.",
+     "timestamp_start": 689.0,
+     "timestamp_end": 712.52
+    },
+    {
+     "id": "eb21ade5-85d9-4752-953a-c9ce8b7d0b7b",
+     "step_number": 12,
+     "title": "Prompt Claude to Build the MVP Website",
+     "description": "In the Claude Code chat input, type: 'okay, this spec looks great. I want you to build out the full website right now. Keep it MVP. Don't make it too complicated, and then run the site so I can view it on my computer.' Submit the prompt and approve any bash commands Claude requests permission to run.",
+     "timestamp_start": 740.6,
+     "timestamp_end": 773.08
+    },
+    {
+     "id": "f529d913-0a98-4e44-af2c-2fc8bdc818b6",
+     "step_number": 13,
+     "title": "Preview the Locally Running Site",
+     "description": "Wait approximately 5–6 minutes for Claude to scaffold and build the site. Once it reports the app is running, click the localhost URL (e.g., localhost:3001) in the output to preview your site in the browser.",
+     "timestamp_start": 771.4,
+     "timestamp_end": 801.64
+    },
+    {
+     "id": "32518c1c-6bfa-40c9-b1a0-7a2752c6540a",
+     "step_number": 14,
+     "title": "Iterate and Refine the Site with Claude",
+     "description": "Review all generated sections and verify content accuracy. Issue follow-up prompts to Claude to fix, refine, or expand any sections that need improvement before moving on to deployment.",
+     "timestamp_start": 820.88,
+     "timestamp_end": 861.16
+    },
+    {
+     "id": "a771f763-9d4f-4d6f-a4b9-c1e8999f2893",
+     "step_number": 15,
+     "title": "Initialize a Git Repository with Claude",
+     "description": "Prompt Claude: 'Create a Git repo and save all of the work as a commit, and continue creating new commits after every change going forward.' Claude will run `git init`, create a .gitignore, and make the initial commit automatically.",
+     "timestamp_start": 890.32,
+     "timestamp_end": 914.7199999999999
+    },
+    {
+     "id": "5d5b1d97-9d84-42c9-8d28-066496aaeec1",
+     "step_number": 16,
+     "title": "Sign Up and Purchase a Hostinger Hosting Plan",
+     "description": "Go to hostinger.com/web-apps-hosting, click 'View Plans', and select a plan (the Business plan at ~$4/month is recommended). Choose a duration of 12+ months to apply the coupon code 'techwithtim' for an additional 10% discount.",
+     "timestamp_start": 974.28,
+     "timestamp_end": 1006.52
+    },
+    {
+     "id": "b409e2dd-c16c-45ee-af6e-e6da3baf7d49",
+     "step_number": 17,
+     "title": "Register a Domain on Hostinger",
+     "description": "In the 'Secure your domain' section during checkout, search for your desired domain name and confirm it is available (it should show as free for the first year with your plan). Select it, fill in your registration details, and click Continue to complete your purchase.",
+     "timestamp_start": 1004.88,
+     "timestamp_end": 1030.4799999999998
+    },
+    {
+     "id": "7ae748e7-2a58-4b69-bc24-7469f892ce4c",
+     "step_number": 18,
+     "title": "Compress Your Project and Upload to Hostinger",
+     "description": "Compress your project folder into a ZIP file (right-click > Compress on Mac, or use 7-Zip on Windows). On the Hostinger file upload page, drag and drop the ZIP file into the upload area, then click Continue.",
+     "timestamp_start": 1056.76,
+     "timestamp_end": 1090.52
+    },
+    {
+     "id": "84495405-44cd-45e0-a6b1-2003cb747c33",
+     "step_number": 19,
+     "title": "Review Build Settings and Deploy",
+     "description": "On the 'Review build settings' screen, confirm the Framework preset is 'Next.js' and the Node version is correct (22.x). Click the 'Deploy' button and monitor the progress bar and build logs until deployment reaches 100%.",
+     "timestamp_start": 1088.6,
+     "timestamp_end": 1122.2
+    },
+    {
+     "id": "85d265e0-330f-498f-a94e-983d1834d43a",
+     "step_number": 20,
+     "title": "Verify the Live Site and Explore hPanel",
+     "description": "Once deployment completes, navigate to your custom domain in the browser to confirm the site is live. Close the onboarding overlay to return to the hPanel dashboard, where you can manage deployments, domains, databases, and email.",
+     "timestamp_start": 1119.84,
+     "timestamp_end": 1153.1589999999999
+    },
+    {
+     "id": "ab4fc154-2f7c-42dc-bc4f-b9160e77c26f",
+     "step_number": 21,
+     "title": "Generate a Hostinger API Token",
+     "description": "In the Hostinger hPanel, navigate to the API section in the left sidebar and click 'Generate token'. Set the expiry to 'Never expires', name it 'ClaudeCode', then click Generate and immediately copy the token. Keep this token private.",
+     "timestamp_start": 1181.919,
+     "timestamp_end": 1217.8
+    },
+    {
+     "id": "e230f803-3ed9-4d40-a426-bb15229eb1dd",
+     "step_number": 22,
+     "title": "Connect the Hostinger Extension to Your Account in Cursor",
+     "description": "In Cursor, open the extensions/connectors panel via the toolbar dropdown, locate the Hostinger extension, paste your API token into the 'API TOKEN' field, and click 'Connect'. Verify the connection status updates to active.",
+     "timestamp_start": 1216.24,
+     "timestamp_end": 1248.8799999999999
+    },
+    {
+     "id": "768c05fc-f348-4658-9391-46d98b213295",
+     "step_number": 23,
+     "title": "Add Hostinger MCP Configuration to Claude Code",
+     "description": "Go to the Hostinger hPanel API page, select 'Claude Code' as your IDE, and copy the provided JSON configuration. Paste it into Claude Code and prompt it to add the configuration, replacing the placeholder with your API token. Restart Claude Code to apply the settings.",
+     "timestamp_start": 1319.76,
+     "timestamp_end": 1354.04
+    },
+    {
+     "id": "ea16c96d-2f87-4538-a30e-4255ea1d9723",
+     "step_number": 24,
+     "title": "Deploy and Manage Your Site via Claude Code",
+     "description": "In a new Claude Code session, type '/mcp' to verify the Hostinger MCP server is connected, then send natural language deployment commands such as 'Deploy my project now.' Confirm the redeployment succeeded by visiting your live domain and verifying the changes are reflected.",
+     "timestamp_start": 1374.4,
+     "timestamp_end": 1411.44
+    }
+   ]
+  },
+  {
+   "id": "f5aeee28-a040-449b-898c-20ffd1f97a03",
+   "video_id": "J62rD-pvzck",
+   "title": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+   "steps": [
+    {
+     "id": "d4236c42-93cf-403d-b3d1-23153eec577d",
+     "step_number": 1,
+     "title": "Sign In or Create a Stripe Account",
+     "description": "Open your web browser and go to stripe.com. If you already have an account, click 'Sign in' in the top-right corner and enter your credentials. If you're new to Stripe, click 'Sign up' and follow the on-screen instructions to create your account.",
+     "timestamp_start": 0.52,
+     "timestamp_end": 33.92
+    },
+    {
+     "id": "e6a6d38e-2e7e-4aeb-8ce8-656212684d10",
+     "step_number": 2,
+     "title": "Understand Stripe Payment Method Options",
+     "description": "Once logged in, familiarize yourself with Stripe's payment management options. Stripe supports online payments via the Payments product and in-person payments via the Terminal product. Note that if your account is in Test mode, you must complete your business profile before accepting real payments.",
+     "timestamp_start": 0.52,
+     "timestamp_end": 33.92
+    },
+    {
+     "id": "4bd82acd-bff3-412c-a9fe-0297086471e5",
+     "step_number": 3,
+     "title": "Navigate to the Product Catalog and Edit a Product",
+     "description": "In the left-hand sidebar, click 'Product catalog' under the Products section. Click on the product you wish to edit to open the 'Update a product' panel on the right side. Review and update fields such as Name, Description, Image, and Pricing, then save your changes to avoid losing progress.",
+     "timestamp_start": 32.04,
+     "timestamp_end": 69.52
+    },
+    {
+     "id": "db1c1226-9bd1-4261-9872-e63edc8b4e30",
+     "step_number": 4,
+     "title": "Access Payment Settings",
+     "description": "Click the gear/cog icon in the upper-right corner of the Stripe dashboard to open Settings. Navigate to Settings > Payments, then click the 'Payment methods' tab to view and manage all available payment methods.",
+     "timestamp_start": 32.04,
+     "timestamp_end": 69.52
+    },
+    {
+     "id": "eab56ebe-8035-4b75-b6f7-a1af787cd5ec",
+     "step_number": 5,
+     "title": "Review Available Payment Methods",
+     "description": "On the Payment Methods page, review the available options organized by category: Cards (Visa, Mastercard, Amex, etc.), Wallets (Apple Pay, Google Pay, Alipay, Amazon Pay, Cash App Pay, Link, WeChat Pay), and regional methods like Cartes Bancaires. Active methods are labeled accordingly, while others show a 'Turn on' button.",
+     "timestamp_start": 68.2,
+     "timestamp_end": 102.28
+    },
+    {
+     "id": "35bea229-a3ee-4172-a10a-43cefa29f7e5",
+     "step_number": 6,
+     "title": "Enable or Disable a Payment Method",
+     "description": "To activate a payment method, click the 'Turn on' button next to it (e.g., Alipay, Google Pay, Amazon Pay). To disable an active method, expand its detail panel and click 'Turn off'. Use caution when disabling Cards, as this will prevent all credit and debit card payments at checkout.",
+     "timestamp_start": 68.2,
+     "timestamp_end": 102.28
+    },
+    {
+     "id": "6a8954f6-c3e5-45fa-bb08-0a7bf0f6b38c",
+     "step_number": 7,
+     "title": "Complete Your Business Profile to Enable Live Payments",
+     "description": "If your account is in Test mode, click the 'Complete profile' button in the orange Test mode banner at the top of the dashboard. Completing your business profile is required before you can accept real payments or apply payment method changes to live transactions.",
+     "timestamp_start": 133.36,
+     "timestamp_end": 167.28
+    },
+    {
+     "id": "471c4c3f-c47c-401f-81e2-cb6f761fc07c",
+     "step_number": 8,
+     "title": "Add and Link Your Bank Account",
+     "description": "In the Stripe 'Activate Payments' setup flow, go to Step 2: 'Add your bank.' Search for your bank from the list of popular options (e.g., Chase, Bank of America) or click 'Enter bank details manually' to type in your Routing Number, Account Number, and confirm the Account Number. Click 'Submit' to authorize Stripe and complete the linking process.",
+     "timestamp_start": 165.08,
+     "timestamp_end": 201.08
+    },
+    {
+     "id": "ae6d3600-6a20-4ad1-a3d2-a069df4938b0",
+     "step_number": 9,
+     "title": "Access Stripe Help and Support Resources",
+     "description": "If you encounter any issues, click the Help (?) icon in the top navigation bar and select 'View support articles' to browse the Stripe Support Center at support.stripe.com. You can search for your specific issue using the search bar or browse popular topics.",
+     "timestamp_start": 199.04,
+     "timestamp_end": 236.12
+    },
+    {
+     "id": "0f272264-eeb3-45fb-8c24-b980e769b55c",
+     "step_number": 10,
+     "title": "Contact Stripe Support Directly",
+     "description": "For personalized assistance, use the chat widget in the bottom-right corner of the support page to ask a question and receive AI-suggested articles. If those don't resolve your issue, click 'Contact support' on the right sidebar to reach Stripe's 24/7 live support team via email or chat.",
+     "timestamp_start": 233.12,
+     "timestamp_end": 262.919
+    }
+   ]
+  },
+  {
+   "id": "bd7fc7fa-d4c3-4e64-ab52-e0eca00e56c1",
+   "video_id": "Q6-jmzYF55A",
+   "title": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+   "steps": [
+    {
+     "id": "537e08d8-ece2-48f5-b1f1-9cf248b2db40",
+     "step_number": 1,
+     "title": "Open Stripe Dashboard and Navigate to Payment Links",
+     "description": "Go to stripe.com and log in to land on the Stripe Dashboard. From the top navigation bar, click 'More', then select 'Payment Links' from the dropdown. Click the 'New' button to begin creating a new payment link.",
+     "timestamp_start": 0.0,
+     "timestamp_end": 26.519000000000002
+    },
+    {
+     "id": "93809a72-3641-4ae9-90df-d55d66e189cf",
+     "step_number": 2,
+     "title": "Select a Payment Link Type",
+     "description": "On the 'Create a payment link' page, click the 'Select type' dropdown to choose between 'Products or subscriptions' (best for ecommerce or SaaS) and 'Customers choose what to pay' (best for donations or pay-what-you-want). Select the option that fits your use case.",
+     "timestamp_start": 24.3,
+     "timestamp_end": 50.219
+    },
+    {
+     "id": "10acb89b-52cc-40e3-8cee-b21d6a156dce",
+     "step_number": 3,
+     "title": "Configure Basic Payment Page Details",
+     "description": "Enter a title in the 'Title' field, optionally add a description to give customers more context, and upload an optional image that will appear on the payment page. Then use the 'Currency' dropdown to select your desired currency (e.g., USD).",
+     "timestamp_start": 24.3,
+     "timestamp_end": 50.219
+    },
+    {
+     "id": "3d2bf506-cc1f-409e-baad-8fdb9b9e6e34",
+     "step_number": 4,
+     "title": "Expand and Configure Advanced Options",
+     "description": "Click 'Advanced options' to reveal additional settings such as a custom payment button label, allowing promotion codes, permitting tax IDs for business customers, and saving payment details for future use. Enable or disable these as needed.",
+     "timestamp_start": 48.3,
+     "timestamp_end": 72.36
+    },
+    {
+     "id": "51c3a827-3186-42a3-89b8-03a70e3e99ba",
+     "step_number": 5,
+     "title": "Configure Optional Data Collection Fields",
+     "description": "In the Options section, check any relevant boxes to collect additional information from customers, including custom fields, billing or shipping addresses, and phone numbers.",
+     "timestamp_start": 70.799,
+     "timestamp_end": 95.93900000000001
+    },
+    {
+     "id": "b679f378-96fc-48b2-a8e1-591c81fa56f8",
+     "step_number": 6,
+     "title": "Add a Product or Subscription (Products or Subscriptions type only)",
+     "description": "If you selected 'Products or subscriptions', click the product search field and type to find an existing product or click '+ Add new product' to create one. Once selected, set the desired quantity — the preview panel will automatically update to reflect the total.",
+     "timestamp_start": 93.659,
+     "timestamp_end": 117.72
+    },
+    {
+     "id": "ac95ccd7-a421-47de-ac57-5f5c8d121393",
+     "step_number": 7,
+     "title": "Preview the Payment Page",
+     "description": "Review the live preview panel on the right side of the screen to verify how the payment page will appear to customers, including the title, product details, pricing, and payment fields.",
+     "timestamp_start": 70.799,
+     "timestamp_end": 95.93900000000001
+    },
+    {
+     "id": "25e4d9c7-b3f4-412c-a46d-21c4dad33783",
+     "step_number": 8,
+     "title": "Create the Payment Link",
+     "description": "Once all settings are configured, click the 'Create link' button to generate your Stripe payment link. Stripe will produce a unique shareable URL for your payment page.",
+     "timestamp_start": 116.46,
+     "timestamp_end": 143.58
+    },
+    {
+     "id": "f2706e72-911b-491b-910d-92351fb705dc",
+     "step_number": 9,
+     "title": "Copy and Share the Payment Link",
+     "description": "Click the 'Copy' button next to the generated payment link URL to save it to your clipboard. You can also click 'QR code' to generate a scannable QR code or 'Buy button' to get an embeddable button for your website.",
+     "timestamp_start": 141.48,
+     "timestamp_end": 162.66
+    },
+    {
+     "id": "d33461e1-d42d-44ea-924a-a6d5805ebd8c",
+     "step_number": 10,
+     "title": "Manage the Payment Link",
+     "description": "On the Payment Links detail page, click the three-dot menu (⋯) next to the link URL to access management options including Change name, Edit, Add note, and Deactivate. Select the appropriate option based on your needs.",
+     "timestamp_start": 141.48,
+     "timestamp_end": 162.66
+    }
+   ]
+  },
+  {
+   "id": "7d60728c-22a3-45c4-bcbe-57f3f66cc305",
+   "video_id": "lqRxtGOUQ2o",
+   "title": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+   "steps": [
+    {
+     "id": "b00fc1b9-ca17-485e-b600-aff1c741946f",
+     "step_number": 1,
+     "title": "Create a Stripe Account and Access the Dashboard",
+     "description": "Visit stripe.com and sign up for a free account. After registering and logging in, click the 'Dashboard' button to navigate to your Stripe Dashboard at dashboard.stripe.com/test/dashboard.",
+     "timestamp_start": 4.92,
+     "timestamp_end": 52.84
+    },
+    {
+     "id": "1564e4de-c9e1-4f71-b5f0-04fa8a6102cb",
+     "step_number": 2,
+     "title": "Enable Test Mode and Retrieve API Keys",
+     "description": "Verify that the 'Test mode' toggle is enabled in the top navigation bar. Then navigate to Developers → API Keys, copy your Publishable Key, and reveal and copy your Secret Key.",
+     "timestamp_start": 50.239,
+     "timestamp_end": 98.28
+    },
+    {
+     "id": "08d391d3-2fda-41d3-9cd6-8922d7d1ca1c",
+     "step_number": 3,
+     "title": "Install Stripe and Configure Your Flask App",
+     "description": "In the VS Code terminal, run 'pip install stripe' to install the Stripe Python package. Then open server.py, add 'import stripe' at the top, set 'stripe.api_key = \"your_stripe_secret_key\"', and define 'LOCAL_DOMAIN = \"http://localhost:4242\"'.",
+     "timestamp_start": 96.2,
+     "timestamp_end": 152.92000000000002
+    },
+    {
+     "id": "2c164fb2-56eb-4a75-8233-f50af3fc0cc4",
+     "step_number": 4,
+     "title": "Define the Checkout Session Route",
+     "description": "In server.py, create a Flask route '/create_checkout-session' with the GET method and define a checkout_session() function beneath it. This is the API endpoint the frontend will call to initiate a Stripe checkout.",
+     "timestamp_start": 362.44,
+     "timestamp_end": 423.36
+    },
+    {
+     "id": "a9928b09-b22b-4f31-8103-427fbe1a8cff",
+     "step_number": 5,
+     "title": "Configure Line Items and Product Data",
+     "description": "Inside checkout_session(), call stripe.checkout.Session.create() and pass a 'line_items' array containing a 'price_data' object with currency set to 'usd', a 'product_data' name of 'Test product', a 'unit_amount' of 120 (representing $1.20), and a 'quantity' of 1.",
+     "timestamp_start": 362.44,
+     "timestamp_end": 423.36
+    },
+    {
+     "id": "76e4b6a6-40f4-4292-ae68-0b8ca99f3711",
+     "step_number": 6,
+     "title": "Set Mode, Success URL, and Cancel URL",
+     "description": "Within the stripe.checkout.Session.create() call, set mode='payment', success_url to your local success route (e.g., 'http://localhost:4242/payment/success?session_id={CHECKOUT_SESSION_ID}'), and cancel_url to your local failure route (e.g., 'http://localhost:4242/payment/failure').",
+     "timestamp_start": 299.88,
+     "timestamp_end": 366.16
+    },
+    {
+     "id": "144f1f20-e8bb-4e46-b5c0-e297731082a6",
+     "step_number": 7,
+     "title": "Prefill Customer Email and Redirect to Stripe",
+     "description": "Add the 'customer_email' parameter to stripe.checkout.Session.create() and set it to the logged-in user's email (e.g., 'test@gmail.com'). Store the result in a checkout_session variable and redirect the user to checkout_session.url with HTTP status 303.",
+     "timestamp_start": 482.4,
+     "timestamp_end": 541.56
+    },
+    {
+     "id": "271088a9-5492-4ac5-8018-2f70e1691d53",
+     "step_number": 8,
+     "title": "Implement the Payment Success and Failure Routes",
+     "description": "In server.py, define two Flask GET routes: '/payment/success' and '/payment/failure'. The success route should extract the session_id query parameter, retrieve the Stripe session, and return a JSON success response. The failure route should return a JSON failure response.",
+     "timestamp_start": 638.92,
+     "timestamp_end": 697.6389999999999
+    },
+    {
+     "id": "5972782e-bf45-4258-9523-24a37ead69e7",
+     "step_number": 9,
+     "title": "Retrieve and Extract Stripe Session Data",
+     "description": "Inside the payment_success() handler, call stripe.checkout.Session.retrieve(session_id) and store the result. Then extract the customer email via check_session.customer_details.email and the payment status via check_session.payment_status for logging and database storage.",
+     "timestamp_start": 698.72,
+     "timestamp_end": 785.519
+    },
+    {
+     "id": "845dd576-f2ab-4667-8300-d5b9fe9ca3b9",
+     "step_number": 10,
+     "title": "Run the Flask Server",
+     "description": "In the VS Code terminal, run 'python -m flask run --port=4242' to start the Flask development server. Wait for the 'Running on http://127.0.0.1:4242' confirmation message before testing.",
+     "timestamp_start": 420.639,
+     "timestamp_end": 484.039
+    },
+    {
+     "id": "2a1c62c4-ee72-4847-9abe-455d6de12bcf",
+     "step_number": 11,
+     "title": "Test the Checkout Flow and Verify Stripe Redirect",
+     "description": "Navigate to 'http://127.0.0.1:4242/create_checkout-session' in your browser to trigger session creation. Confirm that you are redirected to the Stripe-hosted payment page showing the product name, price, and pre-filled email.",
+     "timestamp_start": 420.639,
+     "timestamp_end": 484.039
+    },
+    {
+     "id": "db035dca-15a4-46c9-8c03-815a0b1fdf1d",
+     "step_number": 12,
+     "title": "Complete a Test Payment",
+     "description": "On the Stripe Checkout page in test mode, enter test card details (e.g., card number 4242 4242 4242 4242, any future expiry, and any CVC), then click the 'Pay' button. Verify that Stripe redirects you to the success URL with a session_id query parameter.",
+     "timestamp_start": 538.839,
+     "timestamp_end": 590.12
+    },
+    {
+     "id": "0679f5f2-8ac9-44e4-ba27-adbc33706fff",
+     "step_number": 13,
+     "title": "Verify Session Data in the Terminal",
+     "description": "Check the VS Code terminal output to confirm that the session ID, customer email (e.g., test@gmail.com), and payment status (e.g., 'paid') are all printed correctly, and that the server returns a 201 status on the success route.",
+     "timestamp_start": 828.399,
+     "timestamp_end": 840.759
+    },
+    {
+     "id": "c826b494-2928-45a3-8c03-9f09187887a2",
+     "step_number": 14,
+     "title": "Confirm Payment in the Stripe Dashboard",
+     "description": "In the Stripe Dashboard (dashboard.stripe.com/test/payments), navigate to the Payments section in the left sidebar. Locate the most recent payment, click it, and confirm the status shows 'Succeeded' with the correct amount.",
+     "timestamp_start": 782.6,
+     "timestamp_end": 831.5600000000001
+    }
+   ]
+  },
+  {
+   "id": "e561116f-cb56-483b-b63e-62ea6ea8308b",
+   "video_id": "qYqIhX9hTQk",
+   "title": "FULL Claude Code Tutorial for Beginners in 2026! (Step-By-Step)",
+   "steps": [
+    {
+     "id": "d09ae846-abe0-42ca-8297-676e6bc4322c",
+     "step_number": 1,
+     "title": "Understand the Goal: 10x Better Claude Code",
+     "description": "This tutorial covers simple changes to make your Claude Code experience significantly more effective. The improvements can be applied in just a few minutes.",
+     "timestamp_start": 0.0,
+     "timestamp_end": 24.68
+    },
+    {
+     "id": "65e90e6b-f95e-4c63-9b75-e359f0961fea",
+     "step_number": 2,
+     "title": "Use Claude Code via Terminal or Editor Extension",
+     "description": "Always run Claude Code from a terminal or through an extension inside a popular code editor such as Cursor, VS Code, or Windsurf. Avoid using it in isolation, as integration with your editor makes the workflow significantly easier.",
+     "timestamp_start": 0.0,
+     "timestamp_end": 24.68
+    },
+    {
+     "id": "7d7cc690-0e0c-4f1b-ac2b-518d46662c52",
+     "step_number": 3,
+     "title": "Install Claude Code Extension in Cursor/VS Code",
+     "description": "Install the Claude Code extension inside Cursor (a fork of VS Code). Navigate to the Extensions panel in the sidebar and search for the Claude Code extension to install it.",
+     "timestamp_start": 22.88,
+     "timestamp_end": 37.8
+    },
+    {
+     "id": "27ab95f2-0c38-45ca-8f80-f6380715b3fc",
+     "step_number": 4,
+     "title": "Open Claude Code from the Activity Bar",
+     "description": "Click on the Claude Code icon in the left sidebar activity bar to open the Claude Code panel. You should see it listed among other extensions like Acorn, Figma, and Containers.",
+     "timestamp_start": 22.88,
+     "timestamp_end": 37.8
+    },
+    {
+     "id": "25dbf59b-a173-440f-8fdd-9874bae29891",
+     "step_number": 5,
+     "title": "Use Claude Code via the GUI Panel",
+     "description": "With the Claude Code extension open, you can interact with it directly inside the editor. Note the on-screen tip: MCP servers configured via the terminal will also work in this GUI panel.",
+     "timestamp_start": 22.88,
+     "timestamp_end": 37.8
+    },
+    {
+     "id": "7a870b4d-786a-4f2e-8665-b8d1c8c81fe3",
+     "step_number": 6,
+     "title": "Monitor Generated Files via Explorer",
+     "description": "Use the Explorer panel (Cmd+Shift+E) to observe the files and directory structure that Claude Code generates in real time. Understanding this structure will help you have a better experience using the tool.",
+     "timestamp_start": 22.88,
+     "timestamp_end": 37.8
+    },
+    {
+     "id": "21d5e81f-15d4-49cb-a1d9-a2f2be478c9c",
+     "step_number": 7,
+     "title": "Open the Extensions Pane in VS Code",
+     "description": "Click on the Extensions icon in the left sidebar of VS Code. It looks like puzzle pieces or stacked blocks.",
+     "timestamp_start": 36.64,
+     "timestamp_end": 57.32
+    },
+    {
+     "id": "0e48ab6c-3440-434b-90b8-e039afdd3e03",
+     "step_number": 8,
+     "title": "Search for the Claude Code Extension",
+     "description": "In the Extensions search bar, type 'Claude'. You should see 'Claude Code for VS Code' by Anthropic appear in the results.",
+     "timestamp_start": 36.64,
+     "timestamp_end": 57.32
+    },
+    {
+     "id": "ec08399c-c4a6-4988-813d-2e1abdd27f60",
+     "step_number": 9,
+     "title": "Install the Claude Code Extension",
+     "description": "Click the Install button next to the 'Claude Code for VS Code' extension by Anthropic to install it into your editor.",
+     "timestamp_start": 36.64,
+     "timestamp_end": 57.32
+    },
+    {
+     "id": "8e5a3fd5-efad-4943-81ae-4b74a678e03e",
+     "step_number": 10,
+     "title": "Open Claude Code and Start a New Session",
+     "description": "After installation, click the Claude Code button that appears in VS Code. Then select 'New Session' to open a new Claude Code window/panel.",
+     "timestamp_start": 36.64,
+     "timestamp_end": 57.32
+    },
+    {
+     "id": "d1b19d7e-fef1-4c2e-8c78-dc18dd3c3b8d",
+     "step_number": 11,
+     "title": "Verify Claude Code Panel Opens",
+     "description": "Confirm that a new Claude Code window or panel opens within VS Code. This gives you access to Claude Code directly inside your IDE without leaving the editor.",
+     "timestamp_start": 36.64,
+     "timestamp_end": 57.32
+    },
+    {
+     "id": "ae3cc15b-43cc-4bfe-bfaa-2f8c650f7e73",
+     "step_number": 12,
+     "title": "Open Claude Code Inside VS Code",
+     "description": "Launch Claude Code from within your code editor (VS Code) instead of the terminal. This gives you the same functionality but with direct access to your project files and the ability to see everything Claude Code is doing.",
+     "timestamp_start": 55.8,
+     "timestamp_end": 77.08
+    },
+    {
+     "id": "9d92c89c-2883-46f0-b673-b07c49c21090",
+     "step_number": 13,
+     "title": "View Project Files in the Editor",
+     "description": "With Claude Code open inside VS Code, use the file explorer panel on the left to view all files in your current project. This lets you monitor all changes and actions Claude Code performs in real time.",
+     "timestamp_start": 55.8,
+     "timestamp_end": 77.08
+    },
+    {
+     "id": "7c4b2906-6a03-4065-8647-91753dd97c40",
+     "step_number": 14,
+     "title": "Create a CLAUDE.md File in Your Project",
+     "description": "At the start of any new project, create a file named 'CLAUDE.md' in the root of your project directory. This file is used to give Claude Code persistent context and instructions about your project.",
+     "timestamp_start": 55.8,
+     "timestamp_end": 77.08
+    },
+    {
+     "id": "1525db18-118e-4669-ab61-d9a25a842be2",
+     "step_number": 15,
+     "title": "Create CLAUDE.md in project root directory",
+     "description": "In the root level of your project folder, create a new file named exactly 'CLAUDE.md' (all caps). Make sure the filename is spelled correctly and placed at the top-level directory, not inside any subdirectory.",
+     "timestamp_start": 75.2,
+     "timestamp_end": 94.36
+    },
+    {
+     "id": "adc79676-a2f3-4eab-a4ef-e5b32da40524",
+     "step_number": 16,
+     "title": "Understand CLAUDE.md's purpose for Claude Code",
+     "description": "CLAUDE.md is a special file that Claude Code automatically reads at the start of every new session. It allows you to define long-term, project-specific rules and context so Claude consistently understands your project's conventions and requirements.",
+     "timestamp_start": 75.2,
+     "timestamp_end": 94.36
+    },
+    {
+     "id": "6962d971-0954-4781-9f85-17a3035c2062",
+     "step_number": 17,
+     "title": "Add project guidance sections to CLAUDE.md",
+     "description": "Populate CLAUDE.md with key sections such as Project Overview, Tech Stack, Development Commands, and Code Conventions. Use Markdown headings (##) and comments to guide Claude on how your project is structured and how it should behave.",
+     "timestamp_start": 75.2,
+     "timestamp_end": 94.36
+    },
+    {
+     "id": "bd32cf74-2a11-4469-a7c1-3369373f6836",
+     "step_number": 18,
+     "title": "Understand Claude Code's Default Memory Limitation",
+     "description": "Be aware that Claude Code has no persistent memory by default. Each new session starts fresh without any knowledge of previous sessions, rules you've set, or things you've asked it to remember.",
+     "timestamp_start": 92.88,
+     "timestamp_end": 109.64
+    },
+    {
+     "id": "0ba44c73-7df5-46cc-9c92-ee89963a4a40",
+     "step_number": 19,
+     "title": "Recognize What Claude Code Can and Cannot Access",
+     "description": "Claude Code can reference the project files it is currently inside of, but it cannot recall custom rules, preferences, or instructions from prior sessions. This distinction is important for setting up your workflow correctly.",
+     "timestamp_start": 92.88,
+     "timestamp_end": 109.64
+    },
+    {
+     "id": "856d9bdf-7fda-446f-ac39-cae3862ca0d2",
+     "step_number": 20,
+     "title": "Create a CLAUDE.md file in your project",
+     "description": "In your project's root directory, create a file named CLAUDE.md. This file serves as long-term memory for Claude Code, benefiting both you and your teammates when working with it.",
+     "timestamp_start": 107.56,
+     "timestamp_end": 128.24
+    },
+    {
+     "id": "b53199bf-2234-4bd0-845c-2846710083e8",
+     "step_number": 21,
+     "title": "Define your project's tech stack",
+     "description": "Inside CLAUDE.md, add a '## Tech Stack' section and list the primary technologies used (e.g., Framework: Next.js, Language: TypeScript, Styling: Tailwind CSS, Package Manager: npm). This prevents Claude Code from defaulting to unintended languages or frameworks.",
+     "timestamp_start": 107.56,
+     "timestamp_end": 128.24
+    },
+    {
+     "id": "f9707770-d0e1-4f3f-adde-620af3973099",
+     "step_number": 22,
+     "title": "Add development commands to CLAUDE.md",
+     "description": "Create a '## Development Commands' section with a bash code block listing key commands such as 'npm install', 'npm run dev', 'npm run build', and 'npm run lint', each annotated with a comment describing its purpose.",
+     "timestamp_start": 107.56,
+     "timestamp_end": 128.24
+    },
+    {
+     "id": "5a918f85-f354-4071-922e-a9791022678a",
+     "step_number": 23,
+     "title": "Document the project structure",
+     "description": "Optionally add a '## Project Structure' section to CLAUDE.md to outline folder and file organization. While Claude Code can read the structure itself, documenting it here provides faster, explicit context.",
+     "timestamp_start": 107.56,
+     "timestamp_end": 128.24
+    },
+    {
+     "id": "ff5d90b8-4de6-450a-a536-f9a62e2532cf",
+     "step_number": 24,
+     "title": "Explain the purpose of CLAUDE.md as shared memory",
+     "description": "Understand that CLAUDE.md acts as persistent, shared context for the entire team — any guidance written here is automatically picked up by Claude Code every session, ensuring consistent behavior across collaborators.",
+     "timestamp_start": 107.56,
+     "timestamp_end": 128.24
+    },
+    {
+     "id": "ac62f95a-f71e-4326-8f4e-73b3aa12e830",
+     "step_number": 25,
+     "title": "Add project-specific context to CLAUDE.md",
+     "description": "Populate your CLAUDE.md file with important project information such as code conventions, API references, project structure, and rules you want Claude to always be aware of. This file serves as persistent context across all sessions.",
+     "timestamp_start": 126.84,
+     "timestamp_end": 150.07999999999998
+    },
+    {
+     "id": "7b1325b7-f49d-434d-b0eb-14534a4088f6",
+     "step_number": 26,
+     "title": "Share CLAUDE.md with your team",
+     "description": "Commit and share the CLAUDE.md file with other collaborators on your project. This ensures everyone working on the project benefits from the same shared context when using Claude.",
+     "timestamp_start": 126.84,
+     "timestamp_end": 150.07999999999998
+    },
+    {
+     "id": "739bea2b-f277-462c-bd57-6ab95fc39665",
+     "step_number": 27,
+     "title": "Instruct Claude to update CLAUDE.md continuously",
+     "description": "During your Claude sessions, tell Claude to update the CLAUDE.md file whenever important new information, decisions, or project details emerge. For example, prompt Claude with: 'Update CLAUDE.md with any important information from this session.'",
+     "timestamp_start": 126.84,
+     "timestamp_end": 150.07999999999998
+    },
+    {
+     "id": "e6d78e0a-ada5-46f6-8dcb-41ef9e475736",
+     "step_number": 28,
+     "title": "Verify CLAUDE.md grows richer over time",
+     "description": "Over multiple sessions, confirm that CLAUDE.md is accumulating more project rules, state details, and context. A larger, more detailed CLAUDE.md means Claude will have better and more accurate context every time a new session is started.",
+     "timestamp_start": 126.84,
+     "timestamp_end": 150.07999999999998
+    },
+    {
+     "id": "2ce477e0-25fa-47c4-aefc-a1288de2a5f1",
+     "step_number": 29,
+     "title": "Understand the Value of Claude.md",
+     "description": "Recognize that having a Claude.md file already improves your results. However, the real power comes when you combine it with plugins and connectors.",
+     "timestamp_start": 149.0,
+     "timestamp_end": 169.92000000000002
+    },
+    {
+     "id": "6d379d9a-48b4-4e2a-9021-0a07148fc0ba",
+     "step_number": 30,
+     "title": "Install Default Plugins and Connectors",
+     "description": "Add the default recommended plugins and connectors that should always be installed. These provide a strong baseline and are a good starting point before customizing further.",
+     "timestamp_start": 149.0,
+     "timestamp_end": 169.92000000000002
+    },
+    {
+     "id": "23c305af-0e14-49d3-8727-61e202f1f11b",
+     "step_number": 31,
+     "title": "Add Custom Plugins as Needed",
+     "description": "Browse and install any additional plugins or connectors beyond the defaults that you think would be useful for your specific workflow or use case.",
+     "timestamp_start": 149.0,
+     "timestamp_end": 169.92000000000002
+    },
+    {
+     "id": "65424c7a-d648-4143-9a79-2594519fa22d",
+     "step_number": 32,
+     "title": "Add Connectors at the Project Level",
+     "description": "Keep in mind that plugins and connectors can be added at a project level, allowing you to scope them to specific projects as needed.",
+     "timestamp_start": 149.0,
+     "timestamp_end": 169.92000000000002
+    },
+    {
+     "id": "88a5a907-85e7-419b-bdc3-c24d92f8a136",
+     "step_number": 33,
+     "title": "Understand Tool Scope: Project vs. Global Level",
+     "description": "Be aware that tools in Claude can be installed either at the global level (available everywhere) or at the project level (available only for a specific project). Avoid bloating Claude with too many tools by scoping them appropriately.",
+     "timestamp_start": 167.6,
+     "timestamp_end": 187.0
+    },
+    {
+     "id": "6dd0482b-e36b-42f6-8121-38660af572fa",
+     "step_number": 34,
+     "title": "Download the Claude Desktop App",
+     "description": "Download and install the Claude desktop app on your computer. The instructor recommends this approach because it makes adding tools significantly easier compared to other methods.",
+     "timestamp_start": 167.6,
+     "timestamp_end": 187.0
+    },
+    {
+     "id": "9baf793f-a87b-4b37-a5dc-948b4d81b175",
+     "step_number": 35,
+     "title": "Note Alternative Installation Methods",
+     "description": "Be aware that tools can also be added via the command line or terminal, but these methods are considered less convenient. The desktop app is the recommended approach for most users.",
+     "timestamp_start": 167.6,
+     "timestamp_end": 187.0
+    },
+    {
+     "id": "2aedc34e-666c-4089-a0ea-97e034ca0413",
+     "step_number": 36,
+     "title": "Open the Customize section in Claude",
+     "description": "In the Claude desktop application, navigate to the 'Customize' option in the left sidebar. This is where you can manage skills, connectors, and plugins for Claude.",
+     "timestamp_start": 185.8,
+     "timestamp_end": 211.52
+    },
+    {
+     "id": "00febc2f-f973-4d36-917c-d3ca46c27707",
+     "step_number": 37,
+     "title": "Click 'Browse Plugins'",
+     "description": "Inside the Customize panel, locate and click the 'Browse plugins' button. This opens a dialog showing all available pre-built plugins you can add to Claude.",
+     "timestamp_start": 185.8,
+     "timestamp_end": 211.52
+    },
+    {
+     "id": "5942edad-52da-4711-885a-9e5301733794",
+     "step_number": 38,
+     "title": "Search for and install the Playwright plugin",
+     "description": "In the Browse Plugins dialog, use the search bar to find the 'Playwright' plugin. This plugin enables browser automation, allowing Claude to automatically perform tasks like signing into websites you are developing.",
+     "timestamp_start": 185.8,
+     "timestamp_end": 211.52
+    },
+    {
+     "id": "92cd46ad-5b07-4aab-93e0-969f389e2859",
+     "step_number": 39,
+     "title": "Navigate to the Customize Section",
+     "description": "In the Claude sidebar, click on 'Customize' to open the customization panel where integrations and MCP connectors can be managed.",
+     "timestamp_start": 209.72,
+     "timestamp_end": 230.04
+    },
+    {
+     "id": "59aeeacc-e835-4542-aff8-1c47ff97c100",
+     "step_number": 40,
+     "title": "Open the Playwright Integration Page",
+     "description": "Within the Customize panel, locate and select the Playwright integration (by Microsoft) to view its details, connectors, and management options.",
+     "timestamp_start": 209.72,
+     "timestamp_end": 230.04
+    },
+    {
+     "id": "37944730-9582-4f72-aff9-de008e718827",
+     "step_number": 41,
+     "title": "Review Playwright's Browser Automation Capabilities",
+     "description": "Read the integration description to understand that Playwright is a browser automation and end-to-end testing MCP server. It enables Claude to interact with web pages, take screenshots, fill forms, click elements, and perform automated browser testing workflows.",
+     "timestamp_start": 209.72,
+     "timestamp_end": 230.04
+    },
+    {
+     "id": "f1529561-b79c-4f8f-bbc4-19de1d5cfd4b",
+     "step_number": 42,
+     "title": "Verify the Playwright MCP Connector Is Active",
+     "description": "Check the 'Connectors' section on the Playwright page to confirm the 'playwright' connector is listed and connected via the Model Context Protocol (MCP). A count of '1' should appear next to the Connectors heading.",
+     "timestamp_start": 209.72,
+     "timestamp_end": 230.04
+    },
+    {
+     "id": "050008f4-8e08-44a5-b15e-068d3902406f",
+     "step_number": 43,
+     "title": "Manage or Configure the Playwright Integration",
+     "description": "Click the 'Manage' button in the top-right of the Playwright page to configure settings, enable reusable workflows, and set up automated testing scripts for web applications.",
+     "timestamp_start": 209.72,
+     "timestamp_end": 230.04
+    },
+    {
+     "id": "59f236a3-91f5-44c6-a7e5-37e97f3bfe90",
+     "step_number": 44,
+     "title": "Navigate to the Customize Section",
+     "description": "In the left sidebar of the Claude desktop app, click on 'Customize' to open the customization panel where plugins and skills can be managed.",
+     "timestamp_start": 228.64,
+     "timestamp_end": 249.76000000000002
+    },
+    {
+     "id": "349621df-f52f-43ac-a91e-d17e01a01f9f",
+     "step_number": 45,
+     "title": "Search for the Superpowers Plugin",
+     "description": "Within the Customize panel, browse or search for the plugin named 'Superpowers' by Anthropic. It should appear prominently as a widely-downloaded plugin.",
+     "timestamp_start": 228.64,
+     "timestamp_end": 249.76000000000002
+    },
+    {
+     "id": "f5bcbe46-bbaf-4107-807d-45ce00cfb4d0",
+     "step_number": 46,
+     "title": "Open the Superpowers Plugin Detail Page",
+     "description": "Click on the 'Superpowers' plugin to open its detail page. Review its description — it teaches Claude brainstorming, sub-agent driven development, code review, systematic debugging, red/green TDD, and how to author and test new skills.",
+     "timestamp_start": 228.64,
+     "timestamp_end": 249.76000000000002
+    },
+    {
+     "id": "f616ce23-71d9-43bc-8309-3dfd6bf5aae7",
+     "step_number": 47,
+     "title": "Install the Superpowers Plugin",
+     "description": "Click the 'Install' button in the top-right corner of the Superpowers detail page to add it to your Claude environment. This will enable Claude to use the plugin's built-in skills during your sessions.",
+     "timestamp_start": 228.64,
+     "timestamp_end": 249.76000000000002
+    },
+    {
+     "id": "a1b4ecf8-178e-43cf-8021-cde6c70be6f6",
+     "step_number": 48,
+     "title": "Verify Superpowers Plugin is Active",
+     "description": "After installation, confirm the plugin is active and available. You can verify by starting a new session and checking that Claude can reference Superpowers skills such as brainstorming — noted by instructions like 'You must use this before any creative work.'",
+     "timestamp_start": 228.64,
+     "timestamp_end": 249.76000000000002
+    },
+    {
+     "id": "3075e959-b7e8-4de9-9ef3-45812ede4507",
+     "step_number": 49,
+     "title": "Navigate to the Superpowers Plugin Page",
+     "description": "Open the Superpowers plugin page (by Anthropic) in your Claude client. You can view it on claude.com. This plugin teaches Claude brainstorming, subagent-driven development, and more.",
+     "timestamp_start": 247.8,
+     "timestamp_end": 272.6
+    },
+    {
+     "id": "cdfb1538-ddcb-4b81-b1d2-ba4d09ca38d7",
+     "step_number": 50,
+     "title": "Review Available Skills in Superpowers",
+     "description": "Browse the 17 skills included with the Superpowers plugin, such as /brainstorming, /dispatching-parallel-agents, /executing-plans, /systematic-debugging, /subagent-driven-development, and others. These are automatically added to your Claude environment upon installation.",
+     "timestamp_start": 247.8,
+     "timestamp_end": 272.6
+    },
+    {
+     "id": "6c0ca9b9-e10e-41a3-99b8-4f4fdd0b394b",
+     "step_number": 51,
+     "title": "Understand the Dispatching Parallel Agents Skill",
+     "description": "Hover over or select the /dispatching-parallel-agents skill to read its tooltip. Use this skill when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies.",
+     "timestamp_start": 247.8,
+     "timestamp_end": 272.6
+    },
+    {
+     "id": "27fe9fea-7305-4c7b-8164-1d552f1fcd4d",
+     "step_number": 52,
+     "title": "Navigate to Customize > Superpowers > Skills",
+     "description": "In the left sidebar, click on 'Customize', then select 'Superpowers' under Personal Plugins, and click on 'Skills' to view all the skill files (e.g., brainstorming, executing-plans, finishing-a-development-branch, etc.).",
+     "timestamp_start": 247.8,
+     "timestamp_end": 272.6
+    },
+    {
+     "id": "21d19c53-755b-423a-8f42-5021c6ef534d",
+     "step_number": 53,
+     "title": "Review the Brainstorming Skill Details",
+     "description": "Click on the 'brainstorming' skill to view its description. Note that it must be used before any creative work — creating features, building components, or adding functionality — and explores user intent and requirements before implementation.",
+     "timestamp_start": 247.8,
+     "timestamp_end": 272.6
+    },
+    {
+     "id": "d2486c26-48a2-4620-9bc6-7707a1be0923",
+     "step_number": 54,
+     "title": "Verify the Code Reviewer Agent and Hooks",
+     "description": "Navigate to the 'Agents' and 'Hooks' sections under Superpowers to confirm that a code-reviewer agent and session-start hooks are included. The hooks ensure Claude reads the plugin context at the start of each session.",
+     "timestamp_start": 247.8,
+     "timestamp_end": 272.6
+    },
+    {
+     "id": "6b4b9ab7-2998-4884-9f32-57cf4e6dcdfc",
+     "step_number": 55,
+     "title": "Find and Install the Context7 Plugin",
+     "description": "After setting up Superpowers, search for and install another recommended plugin called 'Context7'. Navigate to the plugins/marketplace section of your Claude client to locate it.",
+     "timestamp_start": 247.8,
+     "timestamp_end": 272.6
+    },
+    {
+     "id": "b7118712-d97c-4ba3-a3b0-b3647c0668d9",
+     "step_number": 56,
+     "title": "Navigate to the Customize Section",
+     "description": "In the Claude interface, click on 'Customize' in the left sidebar to access the customization and plugin management area.",
+     "timestamp_start": 270.68,
+     "timestamp_end": 295.79999999999995
+    },
+    {
+     "id": "77567f05-3ba3-4ff5-988e-e88476f40290",
+     "step_number": 57,
+     "title": "Open the Context7 Plugin Page",
+     "description": "Within the Customize panel, locate and open the Context7 plugin by Upstash. You can view its details and manage it from this page.",
+     "timestamp_start": 270.68,
+     "timestamp_end": 295.79999999999995
+    },
+    {
+     "id": "52015f05-086d-431e-86f5-b26618b04777",
+     "step_number": 58,
+     "title": "Understand What Context7 Does",
+     "description": "Context7 is an Upstash MCP server that fetches up-to-date, version-specific documentation and code examples directly from source repositories into your LLM context. This prevents Claude from generating deprecated or outdated code.",
+     "timestamp_start": 270.68,
+     "timestamp_end": 295.79999999999995
+    },
+    {
+     "id": "9d9842df-b925-46c8-b8d6-f6d08c7ee193",
+     "step_number": 59,
+     "title": "Install or Manage Context7",
+     "description": "If Context7 is not yet installed, click the 'Manage' button (or install it) on the Context7 plugin page. Once installed, it will appear as an active connector labeled 'context7' under the Connectors section.",
+     "timestamp_start": 270.68,
+     "timestamp_end": 295.79999999999995
+    },
+    {
+     "id": "e9d5bed9-da3a-496a-9f7c-2f7cc5fa3276",
+     "step_number": 60,
+     "title": "Verify the context7 Connector is Active",
+     "description": "Confirm that the 'context7' connector badge appears under the Connectors section of the plugin page, indicating it is successfully connected via the Model Context Protocol (MCP).",
+     "timestamp_start": 270.68,
+     "timestamp_end": 295.79999999999995
+    },
+    {
+     "id": "32cf6538-38f7-415f-b85b-484c2949123a",
+     "step_number": 61,
+     "title": "Open Claude Code in the Editor",
+     "description": "Launch the Claude Code panel inside your editor (e.g., Cursor). You should see the Claude Code icon in the top toolbar. Click it to open the Claude Code tab.",
+     "timestamp_start": 294.08,
+     "timestamp_end": 314.47999999999996
+    },
+    {
+     "id": "7d8cd562-0150-4237-8cc3-fecd9078fffc",
+     "step_number": 62,
+     "title": "Create a New Claude Session",
+     "description": "In the Claude Code sidebar, click the '+ New Session' button at the top left. This starts a fresh conversation session with Claude.",
+     "timestamp_start": 294.08,
+     "timestamp_end": 314.47999999999996
+    },
+    {
+     "id": "d4ae59a2-e333-4f4d-8d09-c55f98803edc",
+     "step_number": 63,
+     "title": "Type a Brainstorming Prompt to Claude",
+     "description": "Click into the Claude chat input box at the bottom of the panel. Type a prompt such as: 'Hey Claude, can you do some brainstorming for a new project I'm working on? I want to build a landing page for an AI agent building company where I go in, audit the operations of a business, show them how they could save [...]'. Press Enter or click the send button to submit.",
+     "timestamp_start": 294.08,
+     "timestamp_end": 314.47999999999996
+    },
+    {
+     "id": "90b62a25-e9c0-4141-8fe8-753e29caf83d",
+     "step_number": 64,
+     "title": "Verify Claude Uses the Correct Skill",
+     "description": "Observe Claude's response to confirm it correctly picks up and applies the expected skill (e.g., a brainstorming skill you previously configured). This validates that your skill setup is working as intended.",
+     "timestamp_start": 294.08,
+     "timestamp_end": 314.47999999999996
+    },
+    {
+     "id": "4ca3dab8-02b4-423a-b25b-b8da6c14ee9a",
+     "step_number": 65,
+     "title": "Type your prompt in the message input",
+     "description": "In the chat input field at the bottom, type your brainstorming request. In this example, the user asks Claude to brainstorm a landing page for an AI agent building company, describing the business model and goals.",
+     "timestamp_start": 312.64,
+     "timestamp_end": 333.08
+    },
+    {
+     "id": "058061ef-3d85-417b-9c3f-c37d174487fa",
+     "step_number": 66,
+     "title": "Submit the prompt by pressing Enter",
+     "description": "Press the Enter key to send your message to Claude. This triggers Claude to begin processing and deliberating on your request.",
+     "timestamp_start": 312.64,
+     "timestamp_end": 333.08
+    },
+    {
+     "id": "7193258d-43fa-4b79-aeae-f64085211b86",
+     "step_number": 67,
+     "title": "Observe Claude invoking the Superpowers brainstorming skill",
+     "description": "Watch the response panel for Claude's chain-of-thought steps. You should see it display 'Thought for 3s' entries followed by the 'superpowers:brainstorming skill' being called, confirming the tool is being utilized.",
+     "timestamp_start": 312.64,
+     "timestamp_end": 333.08
+    },
+    {
+     "id": "6d2cd971-1911-4056-bfd5-a9c56c9c805e",
+     "step_number": 68,
+     "title": "Understand additional tools are invoked as needed",
+     "description": "Note that beyond the brainstorming skill, other tools (such as browser automation) would also be triggered automatically by Claude when the task requires them, such as when actually automating web interactions.",
+     "timestamp_start": 312.64,
+     "timestamp_end": 333.08
+    },
+    {
+     "id": "b3740e74-526e-47d5-91ea-f4d558750173",
+     "step_number": 69,
+     "title": "Review AI-generated task breakdown list",
+     "description": "Observe the list generated by the AI tool that outlines the steps or tasks it needs to complete based on the skill specification provided. This gives you visibility into the AI's planned actions.",
+     "timestamp_start": 331.68,
+     "timestamp_end": 354.96000000000004
+    },
+    {
+     "id": "37413d4e-74f9-4da5-a251-6692de03b21d",
+     "step_number": 70,
+     "title": "Understand AI's role in skill-based tasks",
+     "description": "Recognize that the AI is operating based on a defined skill specification and producing a structured plan. Understanding this helps you interpret and guide the AI's output effectively.",
+     "timestamp_start": 331.68,
+     "timestamp_end": 354.96000000000004
+    },
+    {
+     "id": "122abbd4-0b9d-435d-95dc-2905b787b01f",
+     "step_number": 71,
+     "title": "Consider context: AI use vs. job recruitment",
+     "description": "Be aware that while AI tools are powerful for real-world software development, the recruitment and hiring process at many companies has not yet caught up with current AI-assisted workflows. Adjust your learning strategy accordingly depending on your goal — personal projects vs. landing a job.",
+     "timestamp_start": 331.68,
+     "timestamp_end": 354.96000000000004
+    },
+    {
+     "id": "6f950c25-8b54-4576-a4bb-e38e8dc4cbf2",
+     "step_number": 72,
+     "title": "Understand the Role of AI in Modern Coding",
+     "description": "Recognize that tools like Claude Code and other AI code generators are widely used in active development today. While AI can generate code for you, it does not replace the need for foundational programming knowledge.",
+     "timestamp_start": 352.96,
+     "timestamp_end": 375.52000000000004
+    },
+    {
+     "id": "30c2b976-b05d-43c4-af27-ae603cb90073",
+     "step_number": 73,
+     "title": "Prepare for DSA Coding Interview Rounds",
+     "description": "Understand that landing a software engineering job — especially at a big tech company — still requires passing a Data Structures & Algorithms (DSA) coding round. These rounds test your ability to write code independently, without AI assistance.",
+     "timestamp_start": 352.96,
+     "timestamp_end": 375.52000000000004
+    },
+    {
+     "id": "1c9e9c55-a449-4936-8de7-bffdfa9e83b2",
+     "step_number": 74,
+     "title": "Practice Writing Code Without AI Assistance",
+     "description": "Deliberately practice solving coding problems by hand — either on a whiteboard or in an online coding environment — simulating real interview conditions. This builds the manual coding fluency required to succeed in technical interviews.",
+     "timestamp_start": 352.96,
+     "timestamp_end": 375.52000000000004
+    },
+    {
+     "id": "e101a943-4cf5-4dd5-acff-ecdf8c1b38eb",
+     "step_number": 75,
+     "title": "Understand the DSA Interview Skill Requirement",
+     "description": "Recognize that coding interviews require solving Data Structures and Algorithms (DSA) problems, which is a distinct skill separate from general software development experience. Even experienced developers may struggle without proper preparation.",
+     "timestamp_start": 373.44,
+     "timestamp_end": 397.35999999999996
+    },
+    {
+     "id": "f50cc93b-ca4c-4a11-a4b3-0577ddbca673",
+     "step_number": 76,
+     "title": "Navigate to AlgoExpert Platform",
+     "description": "Go to AlgoExpert, a dedicated platform for practicing DSA-style coding interview problems. This is the tool recommended for structured interview preparation.",
+     "timestamp_start": 373.44,
+     "timestamp_end": 397.35999999999996
+    },
+    {
+     "id": "ec7d19ef-dfd1-4557-85c8-bdbdee9afa6b",
+     "step_number": 77,
+     "title": "Use AlgoExpert to Practice DSA Problems",
+     "description": "Use AlgoExpert to systematically study and practice Data Structures and Algorithms problems. The platform covers topics including Linked Lists, Trees, Graphs, Sorting, Searching, Dynamic Programming, and more, as shown in the DSA mind map.",
+     "timestamp_start": 373.44,
+     "timestamp_end": 397.35999999999996
+    },
+    {
+     "id": "dbdaa99d-4879-4d42-b157-93b0ba5621d4",
+     "step_number": 78,
+     "title": "Verify Readiness with Real Interview Simulations",
+     "description": "Verify your preparation by simulating real coding interview conditions on the platform. The presenter used this method to successfully pass coding interviews at major companies like Microsoft and Shopify.",
+     "timestamp_start": 373.44,
+     "timestamp_end": 397.35999999999996
+    },
+    {
+     "id": "bd3ea8b0-7ab0-44c8-835c-da9cbce55538",
+     "step_number": 79,
+     "title": "Review the AlgoExpert Flash Sale Offer",
+     "description": "Take note of the current flash sale, which bundles all 7 AlgoExpert products (AlgoExpert, SystemsExpert, FrontendExpert, MLExpert, InfraExpert, iOSExpert, BlockchainExpert) for $119 — over 80% off the regular $693 price. This deal includes 1 year of access.",
+     "timestamp_start": 395.92,
+     "timestamp_end": 420.6
+    },
+    {
+     "id": "4fae380f-38c9-4d63-a499-783d261f52bf",
+     "step_number": 80,
+     "title": "Select the 'All Access' Plan",
+     "description": "On the pricing page, click the 'All Access' button or the 'Select' button at the bottom of the plan card to proceed with purchasing the bundled deal for $119.",
+     "timestamp_start": 395.92,
+     "timestamp_end": 420.6
+    },
+    {
+     "id": "5d347ea6-fb4c-454c-8358-c40693a472a6",
+     "step_number": 81,
+     "title": "Choose Your Focus Area on MLExpert",
+     "description": "Once you have access, navigate to MLExpert if you are preparing for machine learning interviews. The platform offers sections including ML Content Index, ML Crash Course, ML Coding Questions, Large-Scale ML, ML Design Questions, ML Quiz, and ML Interview Tips — start with 'ML Content Index' as indicated by the 'START HERE' label.",
+     "timestamp_start": 395.92,
+     "timestamp_end": 420.6
+    },
+    {
+     "id": "f5e8bb66-a386-48c5-8544-1cb8c76eb658",
+     "step_number": 82,
+     "title": "Start with the ML Content Index",
+     "description": "Click on 'ML Content Index' (marked 'START HERE') to get an overview of all available machine learning interview prep material and plan your study path accordingly.",
+     "timestamp_start": 395.92,
+     "timestamp_end": 420.6
+    },
+    {
+     "id": "a43ce1a8-0bf7-439c-a583-f6bb0ed82aed",
+     "step_number": 83,
+     "title": "Understand the Value of AlgoExpert's Approach",
+     "description": "Recognize that AlgoExpert differentiates itself by explaining not just the solution, but the thought process behind it. This is key for building intuition rather than relying on memorization.",
+     "timestamp_start": 418.92,
+     "timestamp_end": 441.40000000000003
+    },
+    {
+     "id": "153ea3d6-49db-4b9b-af78-f6159931ceea",
+     "step_number": 84,
+     "title": "Compare AlgoExpert to Other Prep Resources",
+     "description": "Review the comparison chart showing AlgoExpert vs. LeetCode vs. Cracking the Coding Interview. Note that AlgoExpert uniquely offers Guided Format, Video Explanations, Mock Interviews, and an All-In-One Platform.",
+     "timestamp_start": 418.92,
+     "timestamp_end": 441.40000000000003
+    },
+    {
+     "id": "6c840f1c-0a1d-42f9-b5a4-4d8e355ac4cb",
+     "step_number": 85,
+     "title": "Access AlgoExpert via Description Link",
+     "description": "Click the link provided in the video description to navigate to AlgoExpert's platform and begin your coding interview preparation.",
+     "timestamp_start": 418.92,
+     "timestamp_end": 441.40000000000003
+    },
+    {
+     "id": "04e467ca-4235-4446-967f-19cba93176dc",
+     "step_number": 86,
+     "title": "Understand Why GitHub MCP Server Is Needed",
+     "description": "The GitHub MCP server is added to Claude Code to make it significantly more useful. Note that Claude's built-in GitHub MCP plugin may not work reliably, so the manual setup method is recommended instead.",
+     "timestamp_start": 439.32,
+     "timestamp_end": 458.48
+    },
+    {
+     "id": "8b26f6c6-5dcc-4da6-af21-2d23de9e6f29",
+     "step_number": 87,
+     "title": "Choose Your GitHub MCP Setup Method",
+     "description": "Review the three available setup options shown on screen: (1) Remote HTTP server setup, (2) Local server setup using Docker, or (3) Local setup using a binary without Docker. Choose the method that best fits your environment.",
+     "timestamp_start": 439.32,
+     "timestamp_end": 458.48
+    },
+    {
+     "id": "941a45ea-d704-40ca-ab5f-f141f26fcb5f",
+     "step_number": 88,
+     "title": "Run the MCP Add Command in Terminal",
+     "description": "Open your system terminal (not the Claude Code CLI) and run the appropriate `claude mcp add-json github` or `claude mcp add github` command for your chosen method. Replace YOUR_GITHUB_PAT with your actual GitHub Personal Access Token.",
+     "timestamp_start": 439.32,
+     "timestamp_end": 458.48
+    },
+    {
+     "id": "6f99d45f-3b62-4e99-8a53-00fa3f277470",
+     "step_number": 89,
+     "title": "Restart Claude Code",
+     "description": "After running the setup command, restart Claude Code to apply the new MCP server configuration.",
+     "timestamp_start": 439.32,
+     "timestamp_end": 458.48
+    },
+    {
+     "id": "6ec181e0-34fe-4e3e-ab98-496af18809f2",
+     "step_number": 90,
+     "title": "Verify GitHub MCP Server Is Configured",
+     "description": "Run `claude mcp list` in the terminal to confirm that the GitHub MCP server has been successfully registered and is visible in the list.",
+     "timestamp_start": 439.32,
+     "timestamp_end": 458.48
+    },
+    {
+     "id": "1ead6bf1-fc52-45b7-abd6-ba42c983a162",
+     "step_number": 91,
+     "title": "Understand Git as a Version Control Tool",
+     "description": "Git is a version control software used to save and track changes to your code. It acts as a safety net, allowing you to recover previous versions if something goes wrong.",
+     "timestamp_start": 457.04,
+     "timestamp_end": 477.12
+    },
+    {
+     "id": "7fd67635-caea-40dd-9080-95156a93c765",
+     "step_number": 92,
+     "title": "Configure Claude Code to Use Git Automatically",
+     "description": "Tell Claude Code to automatically use Git for your project. This enables Claude Code to checkpoint your code at key moments, protecting you from accidental loss or mistakes.",
+     "timestamp_start": 457.04,
+     "timestamp_end": 477.12
+    },
+    {
+     "id": "d3a8d778-7989-440d-9a58-df696bf6978b",
+     "step_number": 93,
+     "title": "Understand GitHub for Cloud Code Hosting",
+     "description": "GitHub is a platform where you can host your Git repositories in the cloud. It allows you to share your code with others and access it from anywhere.",
+     "timestamp_start": 457.04,
+     "timestamp_end": 477.12
+    },
+    {
+     "id": "ad64e6cf-1f0b-4c02-bd91-9f2adc49f63d",
+     "step_number": 94,
+     "title": "Understand the purpose of GitHub MCP integration",
+     "description": "Learn why connecting a GitHub MCP server to Claude is useful. Instead of manually creating a GitHub repo and pushing code yourself, Claude can handle the entire process automatically — including creating the repo, committing, and pushing code.",
+     "timestamp_start": 475.52,
+     "timestamp_end": 496.64000000000004
+    },
+    {
+     "id": "76b7bc93-b94b-4db3-ac3e-483e5e9fe27a",
+     "step_number": 95,
+     "title": "Find the MCP server setup link",
+     "description": "Locate the link to the GitHub MCP server setup provided in the video description. The presenter directs viewers to check the description for the exact resource needed to get started.",
+     "timestamp_start": 475.52,
+     "timestamp_end": 496.64000000000004
+    },
+    {
+     "id": "58e0eeb7-8296-4e1b-9201-7295e491c8a9",
+     "step_number": 96,
+     "title": "Run the MCP connection command",
+     "description": "Execute the provided setup command in your terminal to connect the GitHub MCP server to Claude. The exact command is shared via the link in the video description — copy and run it as shown.",
+     "timestamp_start": 475.52,
+     "timestamp_end": 496.64000000000004
+    },
+    {
+     "id": "aca36f1a-99f0-4c2b-bdfa-a8ca4a97d235",
+     "step_number": 97,
+     "title": "Navigate to the GitHub MCP install-claude.md Guide",
+     "description": "Open your browser and go to the GitHub MCP server installation guide at github.com/github/github-mcp-server/blob/main/docs/installation-guides/install-claude.md. This page contains the remote server setup commands you will need.",
+     "timestamp_start": 495.04,
+     "timestamp_end": 510.44
+    },
+    {
+     "id": "742437a1-bce7-4694-8c9e-6d0219e26b6f",
+     "step_number": 98,
+     "title": "Locate the Remote Server Setup Command",
+     "description": "Scroll to the 'Remote Server Setup (Streamable HTTP)' section of the page. Find the terminal command that includes the JSON configuration with the URL 'https://api.githubcopilot.com/mcp' and the placeholder 'YOUR_GITHUB_PAT'.",
+     "timestamp_start": 495.04,
+     "timestamp_end": 510.44
+    },
+    {
+     "id": "d4212660-1390-48d7-8043-9a23f29f3feb",
+     "step_number": 99,
+     "title": "Copy the Terminal Command",
+     "description": "Click the copy icon next to the command block to copy the full 'claude mcp add-json github' command to your clipboard. You will use this command in your terminal after obtaining your GitHub Personal Access Token (PAT).",
+     "timestamp_start": 495.04,
+     "timestamp_end": 510.44
+    },
+    {
+     "id": "ab65be3b-39d3-4b0a-ac42-f854440cb276",
+     "step_number": 100,
+     "title": "Obtain Your GitHub Personal Access Token (PAT)",
+     "description": "Go to your GitHub account settings and generate a Personal Access Token (PAT). This token will be used to replace the 'YOUR_GITHUB_PAT' placeholder in the copied command.",
+     "timestamp_start": 495.04,
+     "timestamp_end": 510.44
+    },
+    {
+     "id": "589ae077-3b1b-45aa-ba95-7addd6fa3386",
+     "step_number": 101,
+     "title": "Replace YOUR_GITHUB_PAT in the Command",
+     "description": "In the copied terminal command, replace the string 'YOUR_GITHUB_PAT' with your actual GitHub Personal Access Token before running it in the terminal.",
+     "timestamp_start": 495.04,
+     "timestamp_end": 510.44
+    },
+    {
+     "id": "747f7d68-8a8e-4583-a006-3ad58cddb48c",
+     "step_number": 102,
+     "title": "Run the Command in Your Terminal",
+     "description": "Open your system terminal (not the Claude Code CLI) and paste and run the modified command. This registers the GitHub MCP server with your Claude Code installation.",
+     "timestamp_start": 495.04,
+     "timestamp_end": 510.44
+    },
+    {
+     "id": "194964e1-8133-4f2c-bf8d-5ccf431b9f05",
+     "step_number": 103,
+     "title": "Paste the MCP command into a notepad file",
+     "description": "Copy the claude mcp add-json command shown on the GitHub installation guide page and paste it into a temporary notepad or text file for editing before running it.",
+     "timestamp_start": 508.36,
+     "timestamp_end": 529.5200000000001
+    },
+    {
+     "id": "f545f2ad-a4f4-44cd-bd8f-66b87c2bd771",
+     "step_number": 104,
+     "title": "Replace YOUR_GITHUB_PAT with your actual token",
+     "description": "In the pasted command, locate the placeholder YOUR_GITHUB_PAT and replace it with your real GitHub Personal Access Token. Make sure to preserve the space before and after the token as shown in the command.",
+     "timestamp_start": 508.36,
+     "timestamp_end": 529.5200000000001
+    },
+    {
+     "id": "c1b99881-9b22-49d5-9afd-2ae14fc0c9a2",
+     "step_number": 105,
+     "title": "Navigate to GitHub to retrieve your Personal Access Token",
+     "description": "Open GitHub in your browser. Make sure you are logged into your GitHub account before proceeding.",
+     "timestamp_start": 508.36,
+     "timestamp_end": 529.5200000000001
+    },
+    {
+     "id": "f0dfdc4d-b31c-4bd0-af6e-0e2a030e1606",
+     "step_number": 106,
+     "title": "Click your GitHub profile icon",
+     "description": "In the top-right corner of GitHub, click on your profile/avatar icon to open the user dropdown menu.",
+     "timestamp_start": 508.36,
+     "timestamp_end": 529.5200000000001
+    },
+    {
+     "id": "282ec90c-ecd2-4d08-b51d-85f1c22f05a5",
+     "step_number": 107,
+     "title": "Open GitHub Settings",
+     "description": "From the dropdown menu that appears after clicking your profile icon, click on 'Settings' to navigate to your account settings page where you can manage Personal Access Tokens.",
+     "timestamp_start": 508.36,
+     "timestamp_end": 529.5200000000001
+    },
+    {
+     "id": "c7653989-debd-4827-b957-b1d5d763ea0d",
+     "step_number": 108,
+     "title": "Navigate to GitHub Developer Settings",
+     "description": "Scroll all the way down in your GitHub Settings sidebar and click on 'Developer Settings' to open the developer options panel.",
+     "timestamp_start": 527.4,
+     "timestamp_end": 551.9200000000001
+    },
+    {
+     "id": "c4f8b7d7-4b24-4cd7-95ab-45870af64322",
+     "step_number": 109,
+     "title": "Open Personal Access Tokens section",
+     "description": "In the Developer Settings sidebar, click on 'Personal access tokens' to expand the submenu, then select 'Tokens (classic)' from the options.",
+     "timestamp_start": 527.4,
+     "timestamp_end": 551.9200000000001
+    },
+    {
+     "id": "2afb37ce-dd81-409f-8471-03d6d173dbbb",
+     "step_number": 110,
+     "title": "Generate a new classic token",
+     "description": "Click the 'Generate new token' dropdown button in the top right, then select 'Generate new token (classic)' from the dropdown menu for general use.",
+     "timestamp_start": 527.4,
+     "timestamp_end": 551.9200000000001
+    },
+    {
+     "id": "06ab5ef2-b977-40c8-8c27-6f39ffa4e512",
+     "step_number": 111,
+     "title": "Add a note/name for the token",
+     "description": "In the 'Note' field on the token creation page, enter a descriptive name for your token, such as 'Claude code', so you can identify it later.",
+     "timestamp_start": 527.4,
+     "timestamp_end": 551.9200000000001
+    },
+    {
+     "id": "c0657466-0252-4ec2-a9b0-d39f1117815a",
+     "step_number": 112,
+     "title": "Select 'repo' scope permission",
+     "description": "Under the 'Select scopes' section, check the 'repo' checkbox. This grants full repository access, which is the minimum permission required. You may select additional scopes if needed for other features.",
+     "timestamp_start": 527.4,
+     "timestamp_end": 551.9200000000001
+    },
+    {
+     "id": "da2e93f3-d403-40e9-a8b3-09768f7419d8",
+     "step_number": 113,
+     "title": "Generate and save the token",
+     "description": "Scroll to the bottom of the page and click 'Generate token' to create the token. Make sure to copy and save the token immediately, as it will only be shown once.",
+     "timestamp_start": 527.4,
+     "timestamp_end": 551.9200000000001
+    },
+    {
+     "id": "e012f9e1-8ffd-474e-9920-5e4c5dcb6122",
+     "step_number": 114,
+     "title": "Generate and Copy the GitHub Token",
+     "description": "On the GitHub token creation page (github.com/settings/tokens/new), finish configuring your token scopes and click the green 'Generate token' button. Once generated, copy the token to your clipboard.",
+     "timestamp_start": 549.96,
+     "timestamp_end": 572.68
+    },
+    {
+     "id": "efdfbc2c-385e-4251-93f4-38eebed05675",
+     "step_number": 115,
+     "title": "Replace Token in the MCP Command",
+     "description": "Take the copied GitHub token and paste it into the `claude mcp add-json` command, replacing the placeholder authorization value (e.g., replacing 'Bea...' with your actual token).",
+     "timestamp_start": 549.96,
+     "timestamp_end": 572.68
+    },
+    {
+     "id": "5ae88225-132f-4db0-b20f-b26666df571a",
+     "step_number": 116,
+     "title": "Open a System Terminal",
+     "description": "Open a regular system terminal application (not the Claude Code CLI). This is important — the command must be run in a standalone terminal, not inside Claude Code.",
+     "timestamp_start": 549.96,
+     "timestamp_end": 572.68
+    },
+    {
+     "id": "01f89919-c501-4e5d-9800-305ac5f702dc",
+     "step_number": 117,
+     "title": "Paste and Run the MCP Command",
+     "description": "Paste the finalized `claude mcp add-json github '{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp\",\"headers\":{\"Authorization\":\"Bearer YOUR_TOKEN\"}}'` command into the terminal and press Enter to run it.",
+     "timestamp_start": 549.96,
+     "timestamp_end": 572.68
+    },
+    {
+     "id": "a94e656a-a2aa-4293-bfcc-481f9cbd935b",
+     "step_number": 118,
+     "title": "Understand the --scope Flag Options",
+     "description": "Be aware of the optional `--scope` flag, which controls where the MCP server configuration is stored: `local` (default, current project only), `project` (shared via .mcp.json), or `user` (available across all projects). Append `--scope user` to the command if you want global availability.",
+     "timestamp_start": 549.96,
+     "timestamp_end": 572.68
+    },
+    {
+     "id": "730b68b3-8205-48e5-9210-ca41164764fd",
+     "step_number": 119,
+     "title": "Understand the --scope flag options",
+     "description": "The `--scope` flag controls where the MCP server configuration is stored. There are three options: `local` (default, current project only), `project` (shared with everyone via .mcp.json), and `user` (available across all projects globally).",
+     "timestamp_start": 569.44,
+     "timestamp_end": 593.5999999999999
+    },
+    {
+     "id": "218befcb-1fe4-416b-8572-aed76c121ec0",
+     "step_number": 120,
+     "title": "Choose the correct scope for GitHub MCP",
+     "description": "For a server like GitHub that you want available in all Claude Code sessions, you should use the `--scope user` flag. Append `--scope user` to the end of your `claude mcp add-json` command to make it globally available.",
+     "timestamp_start": 569.44,
+     "timestamp_end": 593.5999999999999
+    },
+    {
+     "id": "2ac1ec6f-9a11-4a32-816e-706787c48274",
+     "step_number": 121,
+     "title": "Run the claude mcp add-json command in terminal",
+     "description": "Open your terminal (not the Claude Code CLI) and run: `claude mcp add-json github '{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp\",\"headers\":{\"Authorization\":\"Bea...\"}}' --scope user`. Note: on Windows/CLI, if you get an 'Invalid input' error, use the legacy `claude mcp add --transport http ...` format instead.",
+     "timestamp_start": 569.44,
+     "timestamp_end": 593.5999999999999
+    },
+    {
+     "id": "f15f0604-f2f6-4dd9-acbf-cb8988739952",
+     "step_number": 125,
+     "title": "Choose the `user` scope for global availability",
+     "description": "Select the `user` scope so the GitHub MCP server is available to you across all projects, not just the current one. Avoid `local` (too restrictive) and `project` (shared with the whole team) unless those fit your use case.",
+     "timestamp_start": 591.2,
+     "timestamp_end": 613.4399999999999
+    },
+    {
+     "id": "a3fcef4c-1d54-4c4d-b325-cfea33c2b6c0",
+     "step_number": 126,
+     "title": "Copy the MCP add command with `--scope user`",
+     "description": "Copy the `claude mcp add` command shown in the tutorial and append `--scope user` to the end of it, so the configuration is saved globally to your user account. For example: `claude mcp add github -e GITHUB_PERSONAL_ACCESS_TOKEN=YOUR_GITHUB_PAT -- docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN --scope user`.",
+     "timestamp_start": 591.2,
+     "timestamp_end": 613.4399999999999
+    },
+    {
+     "id": "54ec51e0-08f0-486b-8292-28be83bfb264",
+     "step_number": 127,
+     "title": "Restart Claude Code",
+     "description": "After running the command, restart Claude Code so it picks up the newly registered GitHub MCP server.",
+     "timestamp_start": 591.2,
+     "timestamp_end": 613.4399999999999
+    },
+    {
+     "id": "0b14533c-0d5e-4767-a087-de1b98c4431f",
+     "step_number": 129,
+     "title": "Add --scope user flag to the command",
+     "description": "Append `--scope user` to the end of the `claude mcp add-json` command. This ensures the MCP server is added to your user-level configuration rather than a project-level one.",
+     "timestamp_start": 612.12,
+     "timestamp_end": 633.04
+    },
+    {
+     "id": "7896f4ee-422e-4a1c-83e4-925618071534",
+     "step_number": 130,
+     "title": "Paste and run the full command in terminal",
+     "description": "Paste the full command into your terminal — including your GitHub Personal Access Token and the `--scope user` flag at the end — then press Enter to execute it.",
+     "timestamp_start": 612.12,
+     "timestamp_end": 633.04
+    },
+    {
+     "id": "390f8002-9976-4443-aa55-5dbecb49e920",
+     "step_number": 131,
+     "title": "Verify the server was added to user config",
+     "description": "After running the command, confirm the output says the GitHub MCP server has been added to your user config. This confirms the `--scope user` flag worked correctly.",
+     "timestamp_start": 612.12,
+     "timestamp_end": 633.04
+    },
+    {
+     "id": "c9a3eed6-4ce6-4726-828b-eb8edf5ab68a",
+     "step_number": 132,
+     "title": "Open Claude Code CLI",
+     "description": "Type `claude` in the terminal and press Enter to launch the Claude Code CLI, where you can verify the GitHub MCP server is now available.",
+     "timestamp_start": 612.12,
+     "timestamp_end": 633.04
+    },
+    {
+     "id": "38c5db79-1d33-405d-995f-b08906fc85af",
+     "step_number": 133,
+     "title": "Type /mcp to view MCP server status",
+     "description": "In the Claude Code CLI, type `/mcp` and press Enter. This opens the MCP server management dialog, which lists all configured MCP servers and their connection statuses (e.g., connected or disabled).",
+     "timestamp_start": 630.72,
+     "timestamp_end": 652.72
+    },
+    {
+     "id": "0cfa060c-b280-476d-b3ab-c42b3e983511",
+     "step_number": 134,
+     "title": "Verify GitHub MCP server is connected",
+     "description": "In the MCP dialog, look under 'Local MCPs' for the 'github' entry. Confirm it shows a green checkmark and the status 'connected', indicating the GitHub MCP server is properly configured and running.",
+     "timestamp_start": 630.72,
+     "timestamp_end": 652.72
+    },
+    {
+     "id": "1e1c2ed2-0a98-4a84-a99a-55b94598d013",
+     "step_number": 135,
+     "title": "Dismiss the MCP dialog with Escape",
+     "description": "Press the Escape key to close the MCP server list dialog and return to the Claude Code CLI prompt.",
+     "timestamp_start": 630.72,
+     "timestamp_end": 652.72
+    },
+    {
+     "id": "4d35c25b-e2ad-4e63-bc2f-5fab500019c2",
+     "step_number": 136,
+     "title": "Exit Claude Code CLI using /exit",
+     "description": "Type `/exit` in the Claude Code CLI and press Enter to exit the REPL session. An autocomplete suggestion for `/exit` will appear; select it or continue typing to confirm.",
+     "timestamp_start": 630.72,
+     "timestamp_end": 652.72
+    },
+    {
+     "id": "00ebf48f-a7bf-4b1d-919d-536374057f19",
+     "step_number": 137,
+     "title": "Type /MCP to check connected servers",
+     "description": "In the Claude Code input box, type '/MCP' and wait a moment for it to load. This will display any connected MCP servers, such as the GitHub MCP server.",
+     "timestamp_start": 650.64,
+     "timestamp_end": 671.9200000000001
+    },
+    {
+     "id": "5f68a20c-0eec-4301-955a-254e164406ea",
+     "step_number": 138,
+     "title": "Verify GitHub MCP server is connected",
+     "description": "After typing /MCP, confirm that the GitHub MCP server appears and shows as connected. This confirms the integration is active and ready to use.",
+     "timestamp_start": 650.64,
+     "timestamp_end": 671.9200000000001
+    },
+    {
+     "id": "fd6af5c0-be53-476b-a555-3c7311a03c85",
+     "step_number": 139,
+     "title": "Prompt Claude to create a remote GitHub repo",
+     "description": "In the Claude Code input box, type a prompt such as: 'Make a new remote GitHub repository and push the current code that I have to it. Just call it demo project.' This instructs Claude to use the GitHub MCP server to create and push the repo.",
+     "timestamp_start": 650.64,
+     "timestamp_end": 671.9200000000001
+    },
+    {
+     "id": "ac445594-897d-4af0-8571-0b2436880bc1",
+     "step_number": 140,
+     "title": "Press Enter to execute the request",
+     "description": "Press Enter to submit the prompt. Claude will access the GitHub MCP server, create a new repository named 'demo project', and push your current local code to it.",
+     "timestamp_start": 650.64,
+     "timestamp_end": 671.9200000000001
+    },
+    {
+     "id": "c4f6aad8-ec79-4edc-89fc-31eafe6159d4",
+     "step_number": 141,
+     "title": "Review Claude's GitHub MCP Tool Request",
+     "description": "When Claude attempts to use the GitHub MCP server (e.g., calling 'mcp__github__get_me'), a permission dialog will appear asking if you want to proceed. Review the options: 'Yes', 'Yes, allow for this project (just you)', or 'No'.",
+     "timestamp_start": 670.36,
+     "timestamp_end": 686.8
+    },
+    {
+     "id": "c1d50fb5-ef36-496e-8e69-b546fa73640d",
+     "step_number": 142,
+     "title": "Decline the GitHub MCP Tool Call",
+     "description": "Click or select option '3 — No' to reject the tool call and stop Claude from proceeding with the GitHub MCP server action. The tool will be interrupted and marked as rejected.",
+     "timestamp_start": 670.36,
+     "timestamp_end": 686.8
+    },
+    {
+     "id": "62fcee0b-866f-41cd-a956-386979155fef",
+     "step_number": 143,
+     "title": "Verify Tool Was Interrupted",
+     "description": "Confirm that the interface now shows 'Tool interrupted' and the GitHub [get_me] output reads 'The user doesn't want to proceed with this tool use.' This confirms the rejection was registered correctly.",
+     "timestamp_start": 670.36,
+     "timestamp_end": 686.8
+    },
+    {
+     "id": "c1fe13c5-c3b2-4247-94a7-8a1687204f1e",
+     "step_number": 144,
+     "title": "Confirm GitHub MCP Server Is Ready to Use",
+     "description": "Although this particular tool call was cancelled, the GitHub MCP server is now fully set up and configured. You can continue using it in future prompts whenever you are ready to proceed with GitHub operations.",
+     "timestamp_start": 670.36,
+     "timestamp_end": 686.8
+    },
+    {
+     "id": "62f81c96-00b2-45c7-b61e-1c5a6e7e268e",
+     "step_number": 145,
+     "title": "Explore Available MCP Servers and Connectors",
+     "description": "Spend a few minutes researching the various MCP servers and connectors that are available. Identify which ones are most relevant and useful for your specific workflow and use case.",
+     "timestamp_start": 684.96,
+     "timestamp_end": 707.28
+    },
+    {
+     "id": "a2263518-7e63-4d83-8858-5f700954c944",
+     "step_number": 146,
+     "title": "Find and Access the DBHub MCP Server",
+     "description": "Look up DBHub using the link provided in the video description. DBHub is an MCP server that enables executable Postgres functionality, giving AI assistants like Claude direct access to a Postgres database.",
+     "timestamp_start": 684.96,
+     "timestamp_end": 707.28
+    },
+    {
+     "id": "0d90c30b-5024-4ad8-8582-53e36fcc9116",
+     "step_number": 147,
+     "title": "Understand DBHub's Postgres Integration",
+     "description": "DBHub allows Claude to have direct, executable access to your Postgres database. This is particularly useful when you are actively working with a Postgres database and want Claude to query or interact with it in real time.",
+     "timestamp_start": 684.96,
+     "timestamp_end": 707.28
+    },
+    {
+     "id": "737b35d6-a8ad-4987-9614-09ce7e49863c",
+     "step_number": 148,
+     "title": "Configure DBHub MCP Server for Your Database",
+     "description": "Set up and connect DBHub as an MCP server so that Claude can interface directly with your Postgres database. Follow the DBHub documentation to point it at your specific database instance.",
+     "timestamp_start": 684.96,
+     "timestamp_end": 707.28
+    },
+    {
+     "id": "f8c9e709-bf00-4331-9261-fac14f10653d",
+     "step_number": 149,
+     "title": "Understand DBHub's Core Capabilities",
+     "description": "DBHub is a zero-dependency MCP server that acts as a gateway between MCP-compatible clients (like Claude Desktop, Cursor, VS Code) and databases (PostgreSQL, MySQL, MariaDB, SQL Server, SQLite). It allows AI clients to execute queries, examine tables, and generate better code based on database structure.",
+     "timestamp_start": 706.098,
+     "timestamp_end": 729.8
+    },
+    {
+     "id": "9720e09c-24a5-4785-b05f-5fed99f17843",
+     "step_number": 150,
+     "title": "Navigate to the DBHub GitHub README",
+     "description": "Open your browser and go to github.com/bytebase/dbhub to view the full README, which includes architecture diagrams, supported databases, MCP tools, and integration instructions.",
+     "timestamp_start": 706.098,
+     "timestamp_end": 729.8
+    },
+    {
+     "id": "725a1a60-2683-4824-b96c-2910899e61e1",
+     "step_number": 151,
+     "title": "Review Supported Databases and MCP Tools",
+     "description": "On the README page, scroll down to the 'Supported Databases' and 'MCP Tools' sections. Note that DBHub supports PostgreSQL, MySQL, SQL Server, MariaDB, and SQLite, and exposes tools like execute_sql and search_objects for AI-driven database operations.",
+     "timestamp_start": 706.098,
+     "timestamp_end": 729.8
+    },
+    {
+     "id": "d879f3da-ecd4-4d6c-a142-f918df49f5e2",
+     "step_number": 152,
+     "title": "Explore Claude's Built-In Integrations",
+     "description": "Navigate to Claude's integrations or plugins section to browse all available built-in integrations. Look for specialized ones such as the front-end design integration, which improves output quality for front-end development tasks.",
+     "timestamp_start": 706.098,
+     "timestamp_end": 729.8
+    },
+    {
+     "id": "f62a4ac4-898f-40bd-84e4-c6b921b7d871",
+     "step_number": 153,
+     "title": "Browse Related Plugins on Claude Website",
+     "description": "On the claude.com plugins page, scroll down to the 'Related plugins' section to explore additional plugins such as Code Review, Superpowers, Context7, and GitHub.",
+     "timestamp_start": 728.08,
+     "timestamp_end": 748.16
+    },
+    {
+     "id": "b70450bc-241f-496a-bb42-94052819a5c9",
+     "step_number": 154,
+     "title": "Open Claude Code Terminal",
+     "description": "Switch from the browser to your Claude Code terminal/command-line interface where you can run slash commands.",
+     "timestamp_start": 728.08,
+     "timestamp_end": 748.16
+    },
+    {
+     "id": "d39083f9-3056-416e-a417-785eca7edaab",
+     "step_number": 155,
+     "title": "Run /model Command in Claude Code",
+     "description": "Inside Claude Code, type '/model' and press Enter. This command allows you to switch the AI model that Claude Code is currently using.",
+     "timestamp_start": 728.08,
+     "timestamp_end": 748.16
+    },
+    {
+     "id": "1c4b148b-2056-4bd2-bde6-99c3482f0897",
+     "step_number": 156,
+     "title": "Open the Model Selection Menu",
+     "description": "Access the model selector in the Claude interface. In the UI, this appears as a dropdown panel labeled 'Select a model'. If using the terminal, look for a flag or command option to specify the model.",
+     "timestamp_start": 746.72,
+     "timestamp_end": 768.4799999999999
+    },
+    {
+     "id": "bd4508b6-f7c9-46b8-9d2c-2a34d2d07481",
+     "step_number": 157,
+     "title": "Review Available Model Options",
+     "description": "Examine the list of available models: Default (Sonnet 4.6, recommended for everyday tasks), Sonnet with 1M context (billed as extra usage at $3/$15 per Mtok), Opus (most capable for complex work), Opus with 1M context ($5/$25 per Mtok), and Haiku (fastest for quick answers).",
+     "timestamp_start": 746.72,
+     "timestamp_end": 768.4799999999999
+    },
+    {
+     "id": "fe8e64d5-dabc-4534-a9b0-d3ffaa51b5c4",
+     "step_number": 158,
+     "title": "Select Sonnet for Standard Tasks",
+     "description": "Choose the Default (Sonnet 4.6) option for most everyday tasks. This is the recommended model and is best suited for general use within standard usage thresholds.",
+     "timestamp_start": 746.72,
+     "timestamp_end": 768.4799999999999
+    },
+    {
+     "id": "ba881978-9309-485d-b0b0-8751211c3a95",
+     "step_number": 159,
+     "title": "Select Opus for Complex Tasks",
+     "description": "If your task is highly complex or requires advanced reasoning, choose the Opus (4.6) model instead. This is the most capable option but may count more against your usage plan.",
+     "timestamp_start": 746.72,
+     "timestamp_end": 768.4799999999999
+    },
+    {
+     "id": "07d889ac-a8da-4742-ba68-ae7c45868e91",
+     "step_number": 160,
+     "title": "Select 1M Context Model if Needed",
+     "description": "If your task requires processing a very large amount of information (e.g., large codebases or long documents), select either 'Sonnet (1M context)' or 'Opus (1M context)'. Note these are billed as extra usage.",
+     "timestamp_start": 746.72,
+     "timestamp_end": 768.4799999999999
+    },
+    {
+     "id": "7c52bcde-6440-4e31-913a-15c1b45f070e",
+     "step_number": 161,
+     "title": "Verify Model Selection",
+     "description": "Confirm your chosen model is highlighted/selected in the dropdown. If working in the terminal, verify the correct model flag or argument has been passed to the Claude command before proceeding.",
+     "timestamp_start": 746.72,
+     "timestamp_end": 768.4799999999999
+    },
+    {
+     "id": "a30fac78-7223-43b9-ab95-f4965a8cb80a",
+     "step_number": 162,
+     "title": "Open the Model Selection Menu",
+     "description": "In the Claude chat interface, open the model selector dropdown. You will see a list of available models including Default (Sonnet 4.6), Sonnet 1M, Opus, Opus 1M, and Haiku.",
+     "timestamp_start": 766.48,
+     "timestamp_end": 790.8
+    },
+    {
+     "id": "1d424f8d-46ad-4243-a8cc-130750c064ed",
+     "step_number": 163,
+     "title": "Select Haiku for Fast, Lightweight Tasks",
+     "description": "Click on 'Haiku' (Haiku 4.5) from the model list if you need fast and simple answers without requiring a frontier-level model. Haiku is described as 'Fastest for quick answers.'",
+     "timestamp_start": 766.48,
+     "timestamp_end": 790.8
+    },
+    {
+     "id": "6e0417b1-127f-4e15-a6b1-23d0a4fd95a5",
+     "step_number": 164,
+     "title": "Run the /compact Command",
+     "description": "In the chat input box, type '/compact' and send it. This command summarizes and compresses the current conversation context into a smaller block, freeing up context space so you can continue chatting in the same session without starting a new one.",
+     "timestamp_start": 766.48,
+     "timestamp_end": 790.8
+    },
+    {
+     "id": "6ecfd0b3-18ca-4cf6-85cb-cfe9c5051225",
+     "step_number": 165,
+     "title": "Verify Context Compaction is Complete",
+     "description": "Wait for the 'Compacting...' indicator to finish. Once done, the conversation history will have been summarized, and you can continue queuing new messages in the same session with a reduced context size.",
+     "timestamp_start": 766.48,
+     "timestamp_end": 790.8
+    },
+    {
+     "id": "b4c5f3e2-8d8c-437c-89c8-91cdb6dddcca",
+     "step_number": 166,
+     "title": "Understand automatic context compaction",
+     "description": "Be aware that Claude will automatically run context compaction when the context window starts filling up near its limit. This happens without any manual intervention needed.",
+     "timestamp_start": 789.52,
+     "timestamp_end": 810.68
+    },
+    {
+     "id": "f1a49aba-cc91-4516-96a2-91fc7bbfa3c1",
+     "step_number": 167,
+     "title": "Manually run the /compact command",
+     "description": "Type /compact in the Claude chat input and press Enter to manually trigger context compaction. This frees up token space in the conversation history — in this example, 26k tokens were freed.",
+     "timestamp_start": 789.52,
+     "timestamp_end": 810.68
+    },
+    {
+     "id": "1152b1ad-419e-42b0-8830-cf31ffe98153",
+     "step_number": 168,
+     "title": "Review the compaction summary",
+     "description": "After /compact runs, Claude generates and displays a summary of the compacted conversation. Review this summary to confirm the key context has been preserved.",
+     "timestamp_start": 789.52,
+     "timestamp_end": 810.68
+    },
+    {
+     "id": "916bebe7-077c-4eaa-834a-e9664fef2f38",
+     "step_number": 169,
+     "title": "Run the /insights command",
+     "description": "Type /insights in the Claude chat input and press Enter to run the insights command, which provides additional useful information about your session or project.",
+     "timestamp_start": 789.52,
+     "timestamp_end": 810.68
+    },
+    {
+     "id": "af55aa09-9173-4c3b-b8db-413d94fd8167",
+     "step_number": 170,
+     "title": "Run the Claude Code Usage Report Command",
+     "description": "Execute the Claude Code command that generates a usage report web page. This command analyzes your Claude Code sessions and compiles detailed statistics about your usage.",
+     "timestamp_start": 808.52,
+     "timestamp_end": 831.12
+    },
+    {
+     "id": "83c54c36-b0fb-42b1-9f05-faca860a413f",
+     "step_number": 171,
+     "title": "Wait for the Command to Finish",
+     "description": "Allow the command to fully complete its execution before proceeding. Once it finishes, a web page will be automatically generated with your usage data.",
+     "timestamp_start": 808.52,
+     "timestamp_end": 831.12
+    },
+    {
+     "id": "9543cd91-0fa0-447e-9915-ddca276e6216",
+     "step_number": 172,
+     "title": "Review Your Claude Code Usage Web Page",
+     "description": "Open and examine the generated web page to see a full breakdown of your Claude Code usage. This includes number of uses, sessions, parallel sessions, performance highlights, and suggestions for improvement.",
+     "timestamp_start": 808.52,
+     "timestamp_end": 831.12
+    },
+    {
+     "id": "53165885-9f9b-46d5-b65a-090ff8ec9d0e",
+     "step_number": 173,
+     "title": "Locate the Generated Report File",
+     "description": "After Claude Code generates the shareable insight report, it is saved as a local HTML file on your machine. Note the file path where it has been saved (e.g., /Users/username/.claude/usage-data/report.html).",
+     "timestamp_start": 829.08,
+     "timestamp_end": 849.96
+    },
+    {
+     "id": "0f978b77-3290-4c72-a267-dcbfca092438",
+     "step_number": 174,
+     "title": "Open the Report in Chrome",
+     "description": "Copy the full file path of the generated report and paste it directly into your Chrome browser's address bar. Press Enter to load the file.",
+     "timestamp_start": 829.08,
+     "timestamp_end": 849.96
+    },
+    {
+     "id": "91847419-538f-495b-9029-d70b96a05d8c",
+     "step_number": 175,
+     "title": "Review Your Claude Code Usage Report",
+     "description": "Once the report loads in Chrome, review the full detailed breakdown. This includes metrics such as message counts, languages used, session types, task categories, and a personalized summary of how you use Claude Code.",
+     "timestamp_start": 829.08,
+     "timestamp_end": 849.96
+    },
+    {
+     "id": "b256a084-3430-4625-af52-87b6be771d22",
+     "step_number": 176,
+     "title": "Generate Your Claude Usage Report",
+     "description": "Run the Claude usage data report tool on your own account to produce a personalized HTML report. The report surfaces key metrics like total messages, lines of code added/removed, files changed, active days, and messages per day.",
+     "timestamp_start": 847.44,
+     "timestamp_end": 867.8
+    },
+    {
+     "id": "5e2f63bf-cf86-4d89-9b3d-b34c822c0320",
+     "step_number": 177,
+     "title": "Review High-Level Usage Statistics",
+     "description": "Open the generated report and examine the summary statistics at a glance — including total messages, lines of code (added/removed), files touched, number of active days, and average messages per day. These give a quick quantitative snapshot of your Claude activity.",
+     "timestamp_start": 847.44,
+     "timestamp_end": 867.8
+    },
+    {
+     "id": "da5f3d2b-cb80-47fa-bfff-f2cb06f453a1",
+     "step_number": 178,
+     "title": "Read Through the 'What You Work On' Section",
+     "description": "Scroll through the 'What You Work On' section of the report, which breaks down your sessions by project category (e.g., AWS Infrastructure, Accounting App, Landing Page Development). Each entry shows approximate session counts and a written summary of what Claude helped you accomplish.",
+     "timestamp_start": 847.44,
+     "timestamp_end": 867.8
+    },
+    {
+     "id": "ccf85640-abfd-4faf-b811-b1bd841e897c",
+     "step_number": 179,
+     "title": "Use the Report as a Meta-Analysis of Your AI Usage",
+     "description": "Treat the full report as a meta-analysis of how you personally use Claude — identifying patterns, strengths, and friction areas across all your sessions. Use these insights to adjust how you prompt and delegate tasks to Claude more effectively going forward.",
+     "timestamp_start": 847.44,
+     "timestamp_end": 867.8
+    },
+    {
+     "id": "9480f208-f39d-4541-bd83-91c8aab790c1",
+     "step_number": 180,
+     "title": "Understand Claude Code Enhancement Options",
+     "description": "Recognize that there are many ways to enhance and improve your Claude Code workflow beyond what was shown in the tutorial. The methods highlighted are chosen specifically for being low effort and beginner-friendly.",
+     "timestamp_start": 866.44,
+     "timestamp_end": 888.12
+    },
+    {
+     "id": "3bb2ac1d-855e-4750-ad55-e7b6cf5d817c",
+     "step_number": 181,
+     "title": "Apply Low-Lift Claude Code Integrations",
+     "description": "Integrate the beginner-friendly Claude Code improvements demonstrated in the video. These require very little setup effort and are accessible even to those new to the tool.",
+     "timestamp_start": 866.44,
+     "timestamp_end": 888.12
+    },
+    {
+     "id": "97c4435b-4198-4dcb-8594-919af2429642",
+     "step_number": 182,
+     "title": "Verify Claude Code Enhancements Are Working",
+     "description": "After adding the integrations, verify that your Claude Code setup is functioning as expected with the new improvements in place.",
+     "timestamp_start": 866.44,
+     "timestamp_end": 888.12
+    },
+    {
+     "id": "caf6a446-a218-4a02-a27b-cf1ba4e56717",
+     "step_number": 183,
+     "title": "Understand the Need for Algorithm Practice",
+     "description": "Recognize that algorithm-style problems are commonly used in technical hiring interviews, even if they don't reflect day-to-day job tasks. Preparing for these is a necessary step in the job application process.",
+     "timestamp_start": 886.04,
+     "timestamp_end": 907.88
+    },
+    {
+     "id": "0545e068-e186-41fe-9e39-74c02ff4968d",
+     "step_number": 184,
+     "title": "Visit AlgoExpert via Description Link",
+     "description": "Navigate to the AlgoExpert platform by clicking the link provided in the video description. This will take you directly to their website to explore their offerings.",
+     "timestamp_start": 886.04,
+     "timestamp_end": 907.88
+    },
+    {
+     "id": "bae5a81e-dc25-4973-847b-6a75bb8f23b6",
+     "step_number": 185,
+     "title": "Check Current Sale and Bundle Options",
+     "description": "On the AlgoExpert website, look for the current promotional offer of over 80% off on their full bundle, which includes all of their available products. Review what is included in the bundle before purchasing.",
+     "timestamp_start": 886.04,
+     "timestamp_end": 907.88
+    },
+    {
+     "id": "fe99cdb2-195c-4258-802d-51a02aefe530",
+     "step_number": 186,
+     "title": "Like and subscribe to the channel",
+     "description": "Like the video and subscribe to the channel to stay updated on future content.",
+     "timestamp_start": 906.16,
+     "timestamp_end": 911.2
+    }
+   ]
+  }
+ ]
+}
