@@ -169,6 +169,7 @@ def _lookup(
     top_k: int,
     history: list[dict],
     allowed_tutorial_ids: list[str] | None = None,
+    use_hyde: bool = True,
 ) -> tuple[list[str], list[dict], list[float], dict]:
     """Return (docs, metas, distances, timing_meta).
 
@@ -179,10 +180,13 @@ def _lookup(
     (clean-corpus mode, used by the eval harness to avoid cross-corpus bleed).
     It bypasses the centroid pre-filter and cannot be combined with a pinned
     ``tutorial_id``.
+
+    ``use_hyde=False`` embeds the query itself, so the lookup makes no Claude call
+    and gives the same result every time (also for the eval harness).
     """
     t0 = time.monotonic()
 
-    hypo = _hypothetical_step(query, history)
+    hypo = _hypothetical_step(query, history) if use_hyde else query
     t_hyde = int((time.monotonic() - t0) * 1000)
 
     t1 = time.monotonic()

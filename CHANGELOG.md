@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file's sha256, plus one row per query; `--no-save` skips it. `GET /eval/runs`
   and `GET /eval/runs/{id}` read them back.
 
+- The retrieval eval can run without Claude or ingestion: `scripts/eval_corpus.py
+  load` fills an empty database from a committed corpus, and `run_eval.py
+  --in-process --no-hyde` embeds each query as is.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by

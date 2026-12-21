@@ -2,7 +2,6 @@
   "description": "25 simulated Stripe support ticket queries for Stepwise retrieval eval. Each query carries ground-truth targets: expected_video_ids (the ingested tutorial(s) whose steps actually answer it, by YouTube video_id) and coverage (full = a tutorial directly covers it, partial = a tutorial touches it, none = no ingested tutorial covers it, so the correct behavior is to return no steps / say so). See docs/evaluation.md.",
   "intended_corpus_video_ids": [
     "4eN9by7m2eA",
-    "ArD4oZDtL_0",
     "Q6-jmzYF55A",
     "1l4NMj-NTUE",
     "3v0ADH-xnrE",

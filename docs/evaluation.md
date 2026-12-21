@@ -14,7 +14,7 @@ query carries ground-truth targets so the eval can score itself:
 | `coverage` | `full` — a tutorial directly covers it · `partial` — a tutorial touches it · `none` — **no** ingested tutorial covers it, so the correct behavior is to return no steps |
 | `expected_topics` | legacy topic hints (kept for reference) |
 
-`intended_corpus_video_ids` lists the 7 Stripe tutorials the eval is designed
+`intended_corpus_video_ids` lists the 6 Stripe tutorials the eval is designed
 around. Ground truth was assigned by reading the actual extracted step titles of
 each ingested tutorial, not by inspecting retrieval output.
 
@@ -40,9 +40,10 @@ from tutorials outside the intended corpus).
 
 ## Clean-corpus vs full-index mode, and why bleed matters
 
-The index holds 11 tutorials but only 7 are the intended Stripe corpus. The rest
-— a 182-step and a 24-step *Claude Code* tutorial, a test-image tutorial, and an
-empty "test" drive tutorial — are **cross-corpus bleed**: unrelated content that
+The index holds 11 tutorials but only 6 are the intended Stripe corpus. The rest
+— a 182-step and a 24-step *Claude Code* tutorial, a test-image tutorial, an
+empty "test" drive tutorial, and the excluded `ArD4oZDtL_0` (see
+[failure modes](#remaining-failure-modes)) — are **cross-corpus bleed**: unrelated content that
 can surface in Stripe answers.
 
 - **Full-index mode** (default) searches everything, so bleed is possible and is
@@ -65,7 +66,7 @@ python scripts/run_eval.py --self-check
 # In-process (no server; loads models, needs ANTHROPIC_API_KEY)
 python scripts/run_eval.py --in-process
 
-# Clean-corpus mode — restrict retrieval to the 7 intended tutorials only
+# Clean-corpus mode — restrict retrieval to the 6 intended tutorials only
 python scripts/run_eval.py --in-process --clean-corpus
 
 # Against a running API
@@ -74,6 +75,21 @@ python scripts/run_eval.py --api http://localhost:8000
 # Legacy manual 1/2/3 scoring
 python scripts/run_eval.py --in-process --interactive
 ```
+
+### Without Claude, on the committed corpus
+
+`scripts/eval_corpus/` holds the step text and screenshot vectors of the 6 Stripe
+tutorials plus the 2 Claude Code ones that act as distractors, so the eval runs
+without ingesting anything. Load it into an empty, migrated database:
+
+```bash
+python scripts/eval_corpus.py load
+python scripts/run_eval.py --in-process --no-hyde
+```
+
+`--no-hyde` embeds the query itself instead of a Claude-written answer. That makes
+runs free and repeatable, but it isn't the pipeline users get, so don't compare its
+numbers with runs that use HyDE. The saved config has `hyde_model: null` for these.
 
 Timestamped runs are written to `scripts/eval_results_*.json` (git-ignored
 scratch). The curated, committed benchmarks live in `docs/eval/`.
@@ -150,5 +166,6 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
   thresholding.
 - **Corpus quality.** Several `stripe_corpus.json` topics were never ingested
   (`subscriptions`, `refunds`, `team_management`), and the `account_setup` video
-  (`ArD4oZDtL_0`) is low quality — its "steps" are about anti-detect browsers and
-  MAC-address spoofing, not legitimate Stripe setup.
+  (`ArD4oZDtL_0`) teaches evading Stripe's fraud checks, not legitimate setup. It
+  is excluded from the intended and committed corpora, and should be deleted from
+  any index that has it.
