@@ -5,18 +5,26 @@ tuning pass.
 
 ## What we measure
 
-`scripts/eval_queries.json` holds 25 simulated Stripe support tickets. Each
+`scripts/eval_queries.json` holds 56 simulated Stripe support tickets. Each
 query carries ground-truth targets so the eval can score itself:
 
 | field | meaning |
 | --- | --- |
 | `expected_video_ids` | ingested tutorial(s) whose steps actually answer the query, by YouTube `video_id` (stable across re-ingests, unlike UUID tutorial IDs) |
 | `coverage` | `full` — a tutorial directly covers it · `partial` — a tutorial touches it · `none` — **no** ingested tutorial covers it, so the correct behavior is to return no steps |
-| `expected_topics` | legacy topic hints (kept for reference) |
+| `expected_topics` | legacy topic hints (q01–q25 only, kept for reference) |
 
-`intended_corpus_video_ids` lists the 7 Stripe tutorials the eval is designed
+`intended_corpus_video_ids` lists the 6 Stripe tutorials the eval is designed
 around. Ground truth was assigned by reading the actual extracted step titles of
 each ingested tutorial, not by inspecting retrieval output.
+
+q26–q56 were added on 2026-12-21 and are synthetic. Claude wrote 64 questions from
+topic names alone, without seeing the tutorials. A separate Claude instance
+labelled them by reading every Stripe step, without seeing search results, and
+quoted the step behind each answer. Repeats and doubtful labels were dropped, 35
+were picked by a rule fixed in advance, and a person reviewed those and dropped 4
+more. The questions were committed before retrieval was run on them, so their
+first score is a held-out one: the thresholds were tuned on q01–q25 only.
 
 ## Three metrics — do not conflate them
 
@@ -30,7 +38,7 @@ harness (`scripts/run_eval.py`) reports three separate metrics:
 2. **No-answer calibration** — over uncovered (`coverage: none`) queries: the
    fraction that correctly return no steps instead of surfacing something
    irrelevant.
-3. **Overall support success** — strict PASS across all 25 (answerable-PASS +
+3. **Overall support success** — strict PASS across all queries (answerable-PASS +
    no-answer-correct). Reported for completeness, but never quoted alone: it
    climbs whenever *either* sub-metric does, so it hides regressions.
 
@@ -40,9 +48,10 @@ from tutorials outside the intended corpus).
 
 ## Clean-corpus vs full-index mode, and why bleed matters
 
-The index holds 11 tutorials but only 7 are the intended Stripe corpus. The rest
-— a 182-step and a 24-step *Claude Code* tutorial, a test-image tutorial, and an
-empty "test" drive tutorial — are **cross-corpus bleed**: unrelated content that
+The index holds 11 tutorials but only 6 are the intended Stripe corpus. The rest
+— a 182-step and a 24-step *Claude Code* tutorial, a test-image tutorial, an
+empty "test" drive tutorial, and the excluded `ArD4oZDtL_0` (see
+[failure modes](#remaining-failure-modes)) — are **cross-corpus bleed**: unrelated content that
 can surface in Stripe answers.
 
 - **Full-index mode** (default) searches everything, so bleed is possible and is
@@ -65,7 +74,7 @@ python scripts/run_eval.py --self-check
 # In-process (no server; loads models, needs ANTHROPIC_API_KEY)
 python scripts/run_eval.py --in-process
 
-# Clean-corpus mode — restrict retrieval to the 7 intended tutorials only
+# Clean-corpus mode — restrict retrieval to the 6 intended tutorials only
 python scripts/run_eval.py --in-process --clean-corpus
 
 # Against a running API
@@ -75,8 +84,50 @@ python scripts/run_eval.py --api http://localhost:8000
 python scripts/run_eval.py --in-process --interactive
 ```
 
+### Without Claude, on the committed corpus
+
+`scripts/eval_corpus/` holds the step text and screenshot vectors of the 6 Stripe
+tutorials plus the 2 Claude Code ones that act as distractors, so the eval runs
+without ingesting anything. Load it into an empty, migrated database:
+
+```bash
+python scripts/eval_corpus.py load
+python scripts/run_eval.py --in-process --no-hyde
+```
+
+`--no-hyde` embeds the query itself instead of a Claude-written answer. That makes
+runs free and repeatable, but it isn't the pipeline users get, so don't compare its
+numbers with runs that use HyDE. The saved config has `hyde_model: null` for these.
+
+After adding questions to `scripts/eval_queries.json`, label them by reading the
+corpus, then run `python scripts/check_eval_labels.py`. It scores each question
+against every Stripe step and lists the labels worth re-reading. A warning is not
+proof: the scorer is the retriever's own re-ranker, and it can be wrong.
+
 Timestamped runs are written to `scripts/eval_results_*.json` (git-ignored
 scratch). The curated, committed benchmarks live in `docs/eval/`.
+
+Auto-scored runs are also saved to Postgres (`DATABASE_URL`): one `eval_runs`
+row with the metrics, the config, the git sha and the queries file's sha256, and
+one `eval_case_results` row per query, keyed by its `id`. Pass `--no-save` to
+skip this. Interactive runs are not saved.
+
+### Checking for regressions
+
+```bash
+python scripts/compare_eval.py                    # latest saved run against the baseline
+python scripts/compare_eval.py --write-baseline   # accept the latest run
+```
+
+`scripts/eval_baseline.json` holds the expected verdict of every question for the
+run above. The comparison fails if any question gets worse, even if others improve,
+because a total can stay level while different questions break. It refuses to compare
+runs that used different questions, labels, `top_k`, corpus mode or HyDE setting, or
+where the re-ranker didn't run. Changed thresholds and models are compared, since
+judging those is the point.
+
+CI runs this on every pull request (the "Retrieval eval" job). To accept a loss,
+commit a new baseline with the change that caused it.
 
 ## Before / after (full index)
 
@@ -105,6 +156,10 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
 > the committed artifacts are a single self-consistent snapshot. The *shape*
 > (answerable flat, no-answer up, bleed down) is stable across draws.
 
+These numbers use the labels from before 2026-12-21, when q07, q08 and q12 moved
+from uncovered to covered and q24 gained a second tutorial, and they cover q01–q25
+only. Newer runs can't be compared with this table.
+
 ### What changed
 
 1. **Cross-encoder relevance gate** (`stepwise/retrieval/retriever.py`). After
@@ -117,7 +172,7 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
    - `CE_DROP_GAP = 7.0` — drop tail steps scoring far below the best kept step.
 2. **Cross-encoder now runs for a single candidate too** (previously skipped when
    only one survived the distance filter), so a lone weak match can be rejected.
-3. **Clean-corpus mode** (`allowed_tutorial_ids` on `_chromadb_lookup`, exposed
+3. **Clean-corpus mode** (`allowed_tutorial_ids` on `_lookup`, exposed
    via `run_eval.py --clean-corpus`).
 4. **`distance` and `ce_score` are now returned per step** by `/query` and
    `/query/sync`.
@@ -128,14 +183,18 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
 
 ## Remaining failure modes
 
-- **Semantically-adjacent gaps (q12 "test card numbers", q17 "add team member").**
+- **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
+  webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
+  (1.4) drops it before re-ranking: its squared distance is 1.45 and 1.50 without
+  HyDE. The query's image half is always zero, so a step with a screenshot sits
+  further away than its text alone would (1.22 and 1.29).
+- **Semantically-adjacent gaps (q17 "add team member").**
   No covering tutorial exists, but retrieval surfaces topically-near steps
-  (secret-key retrieval, account-settings) that the cross-encoder rates as
-  *positively* relevant (CE +4…+6). No CE floor can reject these without also
+  (signing in) that the cross-encoder rates as *positively* relevant (CE +4…+6). No CE floor can reject these without also
   dropping genuinely-covered queries, so no-answer calibration tops out here.
   The unified no-answer synthesis prompt is the second line of defense; the real
   fix is ingesting the missing subscription / refund / team tutorials.
-- **Ranking near-ties on multi-tutorial queries (q21, q24, q25).** The expected
+- **Ranking near-ties on multi-tutorial queries (q21, q25).** The expected
   tutorial is retrieved but not at rank 1 (e.g. q21 "integrate into my website"
   ranks the payment-methods tutorial just above the integration tutorial), so
   they score PARTIAL rather than PASS.
@@ -144,6 +203,7 @@ one that did *not* move, so we are not claiming credit for no-answer wins.
   mode removes them entirely; in production the fix is scoping the index, not
   thresholding.
 - **Corpus quality.** Several `stripe_corpus.json` topics were never ingested
-  (`subscriptions`, `refunds`, `team_management`), and the `account_setup` video
-  (`ArD4oZDtL_0`) is low quality — its "steps" are about anti-detect browsers and
-  MAC-address spoofing, not legitimate Stripe setup.
+  (`subscriptions`, `refunds`, `team_management`), and one `account_setup`
+  video (`ArD4oZDtL_0`) teaches evading Stripe's fraud checks, not legitimate
+  setup. It is no longer in `stripe_corpus.json` or the eval corpus, and should be
+  deleted from any index that has it.

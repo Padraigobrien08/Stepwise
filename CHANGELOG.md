@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Eval runs are saved to Postgres (migration `0003`). `scripts/run_eval.py`
+  stores each auto-scored run with its metrics, config, git sha and the queries
+  file's sha256, plus one row per query; `--no-save` skips it. `GET /eval/runs`
+  and `GET /eval/runs/{id}` read them back.
+
+- The retrieval eval can run without Claude or ingestion: `scripts/eval_corpus.py
+  load` fills an empty database from a committed corpus, and `run_eval.py
+  --in-process --no-hyde` embeds each query as is.
+
+- `scripts/compare_eval.py` compares the latest eval run with the committed
+  `scripts/eval_baseline.json` and fails if any question got worse. CI runs it on
+  every pull request.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by
@@ -18,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/sqlite_to_postgres.py` (see README, "Upgrading from SQLite").
   Postgres enforces foreign keys, so writes naming a `library_id` that has no
   `libraries` row now fail instead of creating orphaned rows.
+
+- Vectors move from ChromaDB into Postgres with pgvector: step embeddings and
+  tutorial centroids are `vector(896)` columns (migration `0002`, which needs a
+  role allowed to `CREATE EXTENSION vector`). A tutorial's rows and vectors are
+  now committed in one transaction, so a failed embed no longer leaves a
+  tutorial that exists but can't be found. `chromadb` is no longer a dependency
+  and `/ready` checks only the database. Existing installs copy their vectors
+  across with `scripts/chroma_to_pgvector.py` (see README, "Upgrading from
+  SQLite"); `stepwise check` and `GET /admin/consistency` report steps without
+  vectors and drop the `vectors_missing_sqlite` bucket.
 
 - Default Claude models updated to current releases. `CONSOLIDATION_MODEL` moves
   from `claude-sonnet-4-6` to `claude-sonnet-5`, which is both newer and cheaper

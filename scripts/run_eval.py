@@ -2,7 +2,7 @@
 """
 Retrieval eval runner for Stepwise.
 
-Scores the 25 simulated Stripe support queries in scripts/eval_queries.json
+Scores the 56 simulated Stripe support queries in scripts/eval_queries.json
 against their ground-truth targets (expected_video_ids + coverage) and prints
 retrieval diagnostics: retrieved tutorial/step IDs, L2 distances, cross-encoder
 scores, whether an expected tutorial appeared in the top-k, and any
@@ -17,9 +17,14 @@ Modes:
   --clean-corpus restrict retrieval to intended_corpus_video_ids (in-process
                  only) so eval runs against only the intended corpus, avoiding
                  cross-corpus bleed
+  --no-hyde      embed the query itself instead of a Claude-written answer
+                 (in-process only): free and repeatable, but not what users get
   --interactive  prompt for a manual 1/2/3 score per query (legacy)
   --self-check   validate the queries file + scoring logic offline (no network,
                  no models) — the smoke path
+
+Auto-scored runs are saved to the eval_runs / eval_case_results tables at
+DATABASE_URL (pass --no-save to skip); interactive runs are not.
 
 Usage:
   python scripts/run_eval.py --in-process
@@ -28,11 +33,14 @@ Usage:
   python scripts/run_eval.py --self-check
 """
 import argparse
+import hashlib
 import json
+import subprocess
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent
@@ -75,6 +83,14 @@ def auto_score(query: dict, got_video_ids: list[str], corpus: set[str]) -> tuple
     }
 
 
+def first_hit_rank(got_video_ids: list[str], expected: set[str]) -> int | None:
+    """1-based rank of the first retrieved step from an expected tutorial."""
+    for rank, vid in enumerate(got_video_ids, 1):
+        if vid in expected:
+            return rank
+    return None
+
+
 # ── Transports ──────────────────────────────────────────────────────────────
 
 def post_json(url: str, payload: dict) -> dict:
@@ -91,13 +107,14 @@ def run_http(api: str, query: str, top_k: int) -> dict:
 class InProcessRunner:
     """Call the retriever directly. Optionally restrict to a clean corpus."""
 
-    def __init__(self, clean_corpus_video_ids: list[str] | None):
+    def __init__(self, clean_corpus_video_ids: list[str] | None, use_hyde: bool = True):
         # Imported lazily so --self-check and --api modes never load ML models.
         from stepwise.indexing import get_db_session
         from stepwise.models import TutorialDB
         from stepwise.retrieval import retriever
 
         self._retriever = retriever
+        self._use_hyde = use_hyde
         self._vid_by_tid = {}
         self._allowed = None
         with get_db_session() as session:
@@ -110,13 +127,14 @@ class InProcessRunner:
             ]
 
     def run(self, query: str, top_k: int) -> dict:
-        docs, metas, distances, timing = self._retriever._chromadb_lookup(
+        docs, metas, distances, timing = self._retriever._lookup(
             query,
             self._retriever.settings.default_library_id,
             None,
             top_k,
             [],
             allowed_tutorial_ids=self._allowed,
+            use_hyde=self._use_hyde,
         )
         ce = timing.get("ce_scores", {})
         steps = [
@@ -231,14 +249,20 @@ def main() -> int:
     parser.add_argument("--clean-corpus", action="store_true",
                         help="Restrict retrieval to intended_corpus_video_ids "
                              "(in-process only)")
+    parser.add_argument("--no-hyde", action="store_true",
+                        help="Embed the query itself; no Claude calls (in-process only)")
     parser.add_argument("--interactive", action="store_true",
                         help="Manually score each query (legacy 1/2/3)")
     parser.add_argument("--self-check", action="store_true",
                         help="Validate the queries file + scoring offline")
     parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--no-save", action="store_true",
+                        help="Don't save the run to the database")
     args = parser.parse_args()
 
-    data = json.loads((BASE_DIR / "eval_queries.json").read_text())
+    queries_path = BASE_DIR / "eval_queries.json"
+    raw = queries_path.read_bytes()
+    data = json.loads(raw)
     queries = data["queries"]
     corpus = set(data.get("intended_corpus_video_ids", []))
 
@@ -247,17 +271,22 @@ def main() -> int:
 
     if args.clean_corpus and not args.in_process:
         parser.error("--clean-corpus requires --in-process")
+    if args.no_hyde and not args.in_process:
+        parser.error("--no-hyde requires --in-process")
 
     runner = None
     if args.in_process:
-        runner = InProcessRunner(sorted(corpus) if args.clean_corpus else None)
+        runner = InProcessRunner(sorted(corpus) if args.clean_corpus else None,
+                                 use_hyde=not args.no_hyde)
 
     print("Stepwise — Retrieval Eval")
     transport = "in-process" + (" (clean corpus)" if args.clean_corpus else "") \
+        + (" (no HyDE)" if args.no_hyde else "") \
         if args.in_process else f"HTTP {args.api}"
     print(f"Transport: {transport}  |  top_k={args.top_k}  |  queries={len(queries)}")
     print("=" * 64)
 
+    started_at = datetime.now(timezone.utc)
     scores = []
     for i, q in enumerate(queries, 1):
         print(f"\n{'─' * 64}")
@@ -301,10 +330,98 @@ def main() -> int:
             "retrieved_video_ids": got,
             "expected_in_top_k": diag["expected_in_top_k"],
             "bleed_video_ids": diag["bleed_video_ids"],
+            "first_hit_rank": first_hit_rank(got, set(q.get("expected_video_ids") or [])),
+            "retrieved": [{k: s.get(k) for k in RETRIEVED_FIELDS}
+                          for s in result.get("steps", [])],
         })
 
-    _summarize(scores, queries, args)
+    metrics = _summarize(scores, queries, args)
+    if args.no_save or args.interactive:
+        return 0
+    run_id = save_run(
+        scores, queries, metrics, run_config(args),
+        dataset_path=str(queries_path.relative_to(BASE_DIR.parent)),
+        dataset_sha256=hashlib.sha256(raw).hexdigest(),
+        started_at=started_at,
+    )
+    print(f"  Run saved → eval_runs {run_id}")
     return 0
+
+
+# Per retrieved step, what a saved case keeps (the step text is left out).
+RETRIEVED_FIELDS = ("step_id", "tutorial_id", "video_id", "step_number", "distance",
+                    "ce_score")
+
+
+def _git(*args: str) -> str | None:
+    try:
+        return subprocess.run(["git", *args], cwd=BASE_DIR, capture_output=True,
+                              text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def run_config(args) -> dict:
+    """What produced this run, so two runs can be told apart."""
+    status = _git("status", "--porcelain")
+    config = {
+        "transport": "in-process" if args.in_process else "http",
+        "top_k": args.top_k,
+        "clean_corpus": args.clean_corpus,
+        "git_dirty": bool(status) if status is not None else None,
+    }
+    if not args.in_process:
+        # Models and thresholds are the server's, which this process can't see.
+        return config | {"api": args.api}
+    from stepwise.config import settings
+    from stepwise.retrieval import retriever as r
+
+    return config | {
+        "embedding_model": settings.embedding_model,
+        "hyde_model": None if args.no_hyde else settings.hyde_model,
+        "retrieval": {"FETCH_K": r.FETCH_K, "MAX_DISTANCE": r.MAX_DISTANCE,
+                      "CENTROID_THRESHOLD": r.CENTROID_THRESHOLD,
+                      "TOP_TUTORIALS": r.TOP_TUTORIALS, "MIN_CE_SCORE": r.MIN_CE_SCORE,
+                      "CE_DROP_GAP": r.CE_DROP_GAP},
+    }
+
+
+def save_run(scores: list[dict], queries: list[dict], metrics: dict, config: dict, *,
+             dataset_path: str, dataset_sha256: str, started_at: datetime) -> str:
+    """Write the run and every case in one transaction; return the run id."""
+    from stepwise.config import settings
+    from stepwise.indexing import get_db_session
+    from stepwise.models import EvalCaseResultDB, EvalRunDB
+
+    by_id = {q["id"]: q for q in queries}
+    run = EvalRunDB(
+        id=str(uuid.uuid4()),
+        library_id=settings.default_library_id,
+        created_at=started_at,
+        finished_at=datetime.now(timezone.utc),
+        dataset_path=dataset_path,
+        dataset_sha256=dataset_sha256,
+        git_sha=_git("rev-parse", "HEAD"),
+        config=config,
+        metrics=metrics,
+        cases=[
+            EvalCaseResultDB(
+                case_id=s["id"],
+                query=by_id[s["id"]]["ticket"],
+                coverage=by_id[s["id"]]["coverage"],
+                verdict=s["score"],
+                first_hit_rank=s.get("first_hit_rank"),
+                expected_video_ids=by_id[s["id"]].get("expected_video_ids") or [],
+                retrieved=s.get("retrieved", []),
+                error=s["note"] if s["score"] == "ERROR" else None,
+            )
+            for s in scores
+        ],
+    )
+    with get_db_session() as session:
+        session.add(run)
+        session.commit()
+        return run.id
 
 
 def _pct(n: int, d: int) -> float:
@@ -353,7 +470,7 @@ def compute_metrics(scores: list[dict]) -> dict:
     }
 
 
-def _summarize(scores: list[dict], queries: list[dict], args) -> None:
+def _summarize(scores: list[dict], queries: list[dict], args) -> dict:
     print(f"\n{'=' * 64}\nRESULTS SUMMARY\n{'=' * 64}")
     m = compute_metrics(scores)
     ar, na, ov = (m["answerable_retrieval"], m["no_answer_calibration"],
@@ -383,6 +500,7 @@ def _summarize(scores: list[dict], queries: list[dict], args) -> None:
     out_path = BASE_DIR / f"eval_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out_path.write_text(json.dumps({"scores": scores, "metrics": m}, indent=2))
     print(f"\n  Results saved → {out_path.name}")
+    return m
 
 
 if __name__ == "__main__":
