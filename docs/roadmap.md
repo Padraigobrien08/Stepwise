@@ -48,7 +48,7 @@ Zendesk. The sidebar integration (`zendesk-app/`) ships in 0.1.0.
 Turn the single-tenant tool into something another team can self-serve. Not
 scoped for the current milestone.
 
-- Auth + multi-tenancy — per-tenant namespacing in ChromaDB and SQLite.
+- Auth + multi-tenancy — per-tenant namespacing in Postgres.
 - Onboarding flow — connect Drive, connect Zendesk, ingest, done.
 - Billing — seat-based or usage-based.
 - Zendesk Marketplace listing.

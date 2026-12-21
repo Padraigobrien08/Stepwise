@@ -7,11 +7,6 @@
       "notes": "Full Stripe tutorial for beginners - dashboard, payments, setup"
     },
     {
-      "url": "https://www.youtube.com/watch?v=ArD4oZDtL_0",
-      "topic": "account_setup",
-      "notes": "Step-by-step Stripe account creation and setup"
-    },
-    {
       "url": "https://www.youtube.com/watch?v=Q6-jmzYF55A",
       "topic": "payment_links",
       "notes": "Setting up Stripe Payment Links"

@@ -28,6 +28,12 @@ export function WorkspaceSelector({ libraryId, onSelect }: Props) {
 
   useEffect(() => { void Promise.resolve().then(() => fetchLibraries()); }, []);
 
+  // A workspace restored from localStorage may no longer exist (e.g. after a
+  // database reset); the API 404s for it, so fall back to the seeded default.
+  useEffect(() => {
+    if (libraries.length && !libraries.some(l => l.id === libraryId)) onSelect("local");
+  }, [libraries, libraryId, onSelect]);
+
   // Close on outside click.
   useEffect(() => {
     function onDocClick(e: MouseEvent) {

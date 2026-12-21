@@ -16,9 +16,11 @@ WORKDIR /app
 COPY pyproject.toml constraints.txt README.md LICENSE ./
 COPY stepwise/ ./stepwise/
 RUN pip install --no-cache-dir -c constraints.txt .
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
 
 # Run as an unprivileged user. Own /app (incl. the data dir) so the app can
-# write the SQLite db, Chroma index, and extracted frames.
+# write extracted frames.
 RUN useradd --create-home --uid 1000 appuser \
     && mkdir -p /app/data \
     && chown -R appuser:appuser /app
@@ -31,4 +33,6 @@ ENV PYTHONUNBUFFERED=1 \
 
 EXPOSE 8000
 
-CMD ["uvicorn", "stepwise.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+# Apply pending migrations, then serve. Fine for a single replica; with several,
+# run `alembic upgrade head` once as a release step instead.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn stepwise.api.app:app --host 0.0.0.0 --port 8000"]

@@ -126,3 +126,29 @@ def test_rejection_detail_is_a_displayable_string(app_client):
     # The web ingest modal shows `data.detail` as the error message.
     resp = app_client.post("/ingest", json={"url": "https://vimeo.com/123456789"})
     assert resp.json() == {"detail": "Not a YouTube video URL"}
+
+
+def test_short_link_then_full_url_is_one_tutorial(app_client):
+    """Round trip: store the tutorial under the URL the ingestion task is given,
+    as the pipeline does, then resubmit the same video in another URL form."""
+    import uuid
+
+    from stepwise.indexing.indexer import get_db_session
+    from stepwise.models import TutorialDB
+
+    video_id = uuid.uuid4().hex[:11]
+    with patch("stepwise.api.app.run_youtube_ingestion") as task:
+        first = app_client.post("/ingest", json={"url": f"https://youtu.be/{video_id}"})
+    assert "job_id" in first.json()
+    job_id, task_url = task.call_args.args[:2]
+
+    with get_db_session() as session:
+        session.add(TutorialDB(id=f"tut-{video_id}", source_url=task_url, title="t"))
+        session.commit()
+
+    with patch("stepwise.api.app.run_youtube_ingestion") as task:
+        second = app_client.post(
+            "/ingest", json={"url": f"https://www.youtube.com/watch?v={video_id}&t=10s"}
+        )
+    assert second.json() == {"tutorial_id": f"tut-{video_id}", "step_count": 0, "existing": True}
+    task.assert_not_called()

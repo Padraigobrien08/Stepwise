@@ -70,12 +70,12 @@ def query(
 
 @app.command()
 def check():
-    """Report SQLite↔Chroma vector drift (missing vectors, orphans, stale centroids)."""
+    """Report steps without vectors and centroids without step vectors."""
     from stepwise.indexing.indexer import check_vector_consistency
 
     report = check_vector_consistency()
     if report["ok"]:
-        console.print("[green]✓[/green] SQLite and Chroma are consistent.")
+        console.print("[green]✓[/green] Every step has a vector.")
         return
 
     console.print("[bold red]Vector inconsistencies found:[/bold red]\n")
@@ -84,8 +84,6 @@ def check():
             f"[yellow]missing vectors[/yellow] tutorial {tut['tutorial_id']} "
             f"— {len(tut['missing_step_ids'])} step(s) not indexed"
         )
-    for sid in report["vectors_missing_sqlite"]:
-        console.print(f"[yellow]orphan vector[/yellow] step {sid} has no SQLite row")
     for cid in report["stale_centroids"]:
         console.print(f"[yellow]stale centroid[/yellow] tutorial {cid}")
 

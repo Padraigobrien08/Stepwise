@@ -1,8 +1,7 @@
 {
-  "description": "25 simulated Stripe support ticket queries for Stepwise retrieval eval. Each query carries ground-truth targets: expected_video_ids (the ingested tutorial(s) whose steps actually answer it, by YouTube video_id) and coverage (full = a tutorial directly covers it, partial = a tutorial touches it, none = no ingested tutorial covers it, so the correct behavior is to return no steps / say so). See docs/evaluation.md.",
+  "description": "56 simulated Stripe support ticket queries for Stepwise retrieval eval. Each query carries ground-truth targets: expected_video_ids (the ingested tutorial(s) whose steps actually answer it, by YouTube video_id) and coverage (full = a tutorial directly covers it, partial = a tutorial touches it, none = no ingested tutorial covers it, so the correct behavior is to return no steps / say so). See docs/evaluation.md.",
   "intended_corpus_video_ids": [
     "4eN9by7m2eA",
-    "ArD4oZDtL_0",
     "Q6-jmzYF55A",
     "1l4NMj-NTUE",
     "3v0ADH-xnrE",
@@ -63,16 +62,16 @@
       "ticket": "How do I cancel a customer's subscription?",
       "topic": "subscriptions",
       "expected_topics": ["subscriptions"],
-      "expected_video_ids": [],
-      "coverage": "none"
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "partial"
     },
     {
       "id": "q08",
       "ticket": "How do I pause a subscription without cancelling it?",
       "topic": "subscriptions",
       "expected_topics": ["subscriptions"],
-      "expected_video_ids": [],
-      "coverage": "none"
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "partial"
     },
     {
       "id": "q09",
@@ -103,8 +102,8 @@
       "ticket": "What test card numbers can I use?",
       "topic": "getting_started",
       "expected_topics": ["getting_started", "integration"],
-      "expected_video_ids": [],
-      "coverage": "none"
+      "expected_video_ids": ["1l4NMj-NTUE", "lqRxtGOUQ2o"],
+      "coverage": "full"
     },
     {
       "id": "q13",
@@ -199,7 +198,7 @@
       "ticket": "How do I switch from test mode to live mode?",
       "topic": "getting_started",
       "expected_topics": ["getting_started", "account_setup"],
-      "expected_video_ids": ["4eN9by7m2eA"],
+      "expected_video_ids": ["4eN9by7m2eA", "J62rD-pvzck"],
       "coverage": "partial"
     },
     {
@@ -207,6 +206,223 @@
       "ticket": "How do I download my Stripe invoice or receipt?",
       "topic": "account_setup",
       "expected_topics": ["account_setup", "getting_started"],
+      "expected_video_ids": ["4eN9by7m2eA"],
+      "coverage": "partial"
+    },
+    {
+      "id": "q26",
+      "ticket": "What documents do I need to verify my identity when signing up?",
+      "topic": "opening_account",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q27",
+      "ticket": "can i use stripe as a sole trader without a registered company",
+      "topic": "opening_account",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q28",
+      "ticket": "I signed up but it says I can't take real payments yet, what's left to do?",
+      "topic": "opening_account",
+      "expected_video_ids": ["4eN9by7m2eA", "J62rD-pvzck"],
+      "coverage": "full"
+    },
+    {
+      "id": "q29",
+      "ticket": "turn off payment link",
+      "topic": "payment_links",
+      "expected_video_ids": ["Q6-jmzYF55A"],
+      "coverage": "full"
+    },
+    {
+      "id": "q30",
+      "ticket": "Can people choose how much they want to pay, like for a donation?",
+      "topic": "payment_links",
+      "expected_video_ids": ["4eN9by7m2eA", "Q6-jmzYF55A"],
+      "coverage": "full"
+    },
+    {
+      "id": "q31",
+      "ticket": "I need to collect a delivery address when someone pays through my link",
+      "topic": "payment_links",
+      "expected_video_ids": ["4eN9by7m2eA", "Q6-jmzYF55A"],
+      "coverage": "full"
+    },
+    {
+      "id": "q32",
+      "ticket": "stripe says the money was sent but its not in my bank",
+      "topic": "payouts",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q33",
+      "ticket": "Can I get paid out once a week instead of every day?",
+      "topic": "payouts",
+      "expected_video_ids": ["3v0ADH-xnrE"],
+      "coverage": "full"
+    },
+    {
+      "id": "q34",
+      "ticket": "Can customers split a purchase into instalments with Klarna or something similar?",
+      "topic": "payment_methods",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q35",
+      "ticket": "Google Pay button isn't showing up for some of my customers",
+      "topic": "payment_methods",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q36",
+      "ticket": "I put my prices up, how do I change the amount on an existing product?",
+      "topic": "products_prices",
+      "expected_video_ids": ["3v0ADH-xnrE", "J62rD-pvzck"],
+      "coverage": "full"
+    },
+    {
+      "id": "q37",
+      "ticket": "create discount code",
+      "topic": "products_prices",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q38",
+      "ticket": "which event should i listen for to know an order has been paid",
+      "topic": "webhooks_setup",
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "full"
+    },
+    {
+      "id": "q39",
+      "ticket": "webhook signing secret location",
+      "topic": "webhooks_setup",
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "full"
+    },
+    {
+      "id": "q40",
+      "ticket": "How can I get Stripe events sent to localhost while I'm developing?",
+      "topic": "webhooks_setup",
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "full"
+    },
+    {
+      "id": "q41",
+      "ticket": "What happens if my server is down when Stripe sends an event, does it try again?",
+      "topic": "webhooks_code",
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "full"
+    },
+    {
+      "id": "q42",
+      "ticket": "How do I create a checkout session in Python and send the customer to it?",
+      "topic": "checkout_code",
+      "expected_video_ids": ["lqRxtGOUQ2o"],
+      "coverage": "full"
+    },
+    {
+      "id": "q43",
+      "ticket": "Keep customers on my own page instead of sending them off to Stripe to pay",
+      "topic": "checkout_code",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q44",
+      "ticket": "how do i get the order details on my thank you page after someone pays",
+      "topic": "checkout_code",
+      "expected_video_ids": ["lqRxtGOUQ2o"],
+      "coverage": "full"
+    },
+    {
+      "id": "q45",
+      "ticket": "attach my own order id to a payment so I can match it up later",
+      "topic": "checkout_code",
+      "expected_video_ids": ["1l4NMj-NTUE"],
+      "coverage": "full"
+    },
+    {
+      "id": "q46",
+      "ticket": "simulate declined card",
+      "topic": "testing",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q47",
+      "ticket": "i accidentaly pushed my secret key to github what do i do",
+      "topic": "api_keys",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q48",
+      "ticket": "How do I give new members a 14 day free trial before charging them?",
+      "topic": "subscriptions",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q49",
+      "ticket": "How do I give a customer back only part of what they paid?",
+      "topic": "refunds_disputes",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q50",
+      "ticket": "How much does Stripe take from each card payment?",
+      "topic": "fees_taxes",
+      "expected_video_ids": ["4eN9by7m2eA"],
+      "coverage": "full"
+    },
+    {
+      "id": "q51",
+      "ticket": "add VAT automatically",
+      "topic": "fees_taxes",
+      "expected_video_ids": ["4eN9by7m2eA"],
+      "coverage": "partial"
+    },
+    {
+      "id": "q52",
+      "ticket": "How do I put my VAT number and company address on the invoices I send out?",
+      "topic": "fees_taxes",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q53",
+      "ticket": "What can my bookkeeper see if I give them view only access?",
+      "topic": "team_security",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q54",
+      "ticket": "Which card reader should I buy for a small shop?",
+      "topic": "in_person",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q55",
+      "ticket": "How do I export all of last year's payments to a spreadsheet?",
+      "topic": "reporting",
+      "expected_video_ids": [],
+      "coverage": "none"
+    },
+    {
+      "id": "q56",
+      "ticket": "connect to quickbooks or xero",
+      "topic": "reporting",
       "expected_video_ids": ["4eN9by7m2eA"],
       "coverage": "partial"
     }
