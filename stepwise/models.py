@@ -2,10 +2,12 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 
+from pgvector.sqlalchemy import Vector
 from pydantic import BaseModel, Field
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     Float,
@@ -15,6 +17,7 @@ from sqlalchemy import (
     Text,
     create_engine,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, relationship
 
 
@@ -55,6 +58,8 @@ class TutorialDB(Base):
     title = Column(String)
     source_type = Column(String, default="youtube")
     meta = Column(JSON, default=dict)
+    # Normalised mean of the step embeddings, for picking tutorials before steps.
+    centroid = Column(Vector(896), nullable=True)
     steps = relationship("StepDB", back_populates="tutorial", cascade="all, delete-orphan")
 
 
@@ -75,6 +80,8 @@ class StepDB(Base):
     timestamp_end = Column(Float)
     transcript_source = Column(Text)
     confidence_score = Column(Float)
+    # Fused text+image embedding; 896 = indexer.FUSED_EMB_DIM (a test checks they match).
+    embedding = Column(Vector(896), nullable=True)
     tutorial = relationship("TutorialDB", back_populates="steps")
 
 
@@ -171,6 +178,52 @@ class QueryLogDB(Base):
     latency_synthesis_ms = Column(Integer, nullable=True)
     total_latency_ms = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+
+class EvalRunDB(Base):
+    """One run of scripts/run_eval.py over a query set, written when it finishes."""
+    __tablename__ = "eval_runs"
+
+    id = Column(String, primary_key=True)
+    library_id = Column(
+        String, ForeignKey("libraries.id"), default=DEFAULT_LIBRARY_ID, index=True
+    )
+    created_at = Column(DateTime, nullable=False, index=True)   # run started
+    finished_at = Column(DateTime, nullable=False)
+    dataset_path = Column(String, nullable=False)
+    # Runs are only comparable case by case if they scored the same query file.
+    dataset_sha256 = Column(String(64), nullable=False)
+    git_sha = Column(String, nullable=True)       # None outside a git checkout
+    config = Column(JSONB, nullable=False)        # transport, top_k, models, thresholds
+    metrics = Column(JSONB, nullable=False)       # run_eval.compute_metrics output
+    cases = relationship(
+        "EvalCaseResultDB", back_populates="run", cascade="all, delete-orphan"
+    )
+
+
+class EvalCaseResultDB(Base):
+    """How one query in a run was scored. case_id is the query's id in the dataset."""
+    __tablename__ = "eval_case_results"
+    __table_args__ = (
+        CheckConstraint(
+            "verdict IN ('PASS', 'PARTIAL', 'MISS', 'ERROR')", name="ck_eval_case_verdict"
+        ),
+    )
+
+    run_id = Column(
+        String, ForeignKey("eval_runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    case_id = Column(String, primary_key=True)
+    query = Column(Text, nullable=False)
+    coverage = Column(String, nullable=False)     # full | partial | none
+    verdict = Column(String, nullable=False)
+    # 1-based rank of the first step from an expected tutorial; None if none in top-k.
+    first_hit_rank = Column(Integer, nullable=True)
+    expected_video_ids = Column(JSONB, nullable=False)
+    retrieved = Column(JSONB, nullable=False)     # [{step_id, video_id, distance, ce_score}]
+    error = Column(Text, nullable=True)
+    run = relationship("EvalRunDB", back_populates="cases")
 
 
 # Pydantic models for API / logic layer

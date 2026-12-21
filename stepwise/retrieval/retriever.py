@@ -7,11 +7,12 @@ from collections.abc import Generator
 
 import anthropic
 import numpy as np
+from sqlalchemy import select
 
 from stepwise.config import settings
-from stepwise.indexing.indexer import _fuse_embeddings, _get_chroma, _get_text_model, get_db_session
+from stepwise.indexing.indexer import _fuse_embeddings, _get_text_model, get_db_session
 from stepwise.ml.registry import get_cross_encoder
-from stepwise.models import QueryLogDB, TutorialDB
+from stepwise.models import QueryLogDB, StepDB, TutorialDB
 
 log = logging.getLogger(__name__)
 
@@ -20,7 +21,9 @@ _client = None
 TOP_K = 5
 FETCH_K = 15        # candidates fetched before cross-encoder re-ranking
 
-# After embedding normalisation, unit-norm vectors give L2 distance in [0, 2].
+# Distances are squared L2 between unit vectors, so 2 - 2·cos, in [0, 4]. That is
+# the unit Chroma reported when these were calibrated; pgvector's <-> is plain L2,
+# so queries square it.
 # Empirical calibration: relevant ~0.84–1.00, borderline ~1.17–1.35, irrelevant ~1.42+.
 MAX_DISTANCE = 1.4
 
@@ -94,28 +97,24 @@ def _relevant_tutorial_ids(
 ) -> list[str] | None:
     """Return tutorial IDs to restrict search to, or None (search all in library).
 
-    Queries the tutorial_centroids collection, scoped to ``library_id``. If no
-    centroid is close enough, returns None so the whole library is searched.
+    Ranks the library's tutorial centroids. If no centroid is close enough,
+    returns None so the whole library is searched.
     """
-    centroids_col = _get_chroma().get_or_create_collection("tutorial_centroids")
-    if centroids_col.count() == 0:
+    dist = TutorialDB.centroid.l2_distance(query_embedding)
+    with get_db_session() as session:
+        rows = session.execute(
+            select(TutorialDB.id, dist)
+            .where(TutorialDB.library_id == library_id, TutorialDB.centroid.isnot(None))
+            .order_by(dist)
+            .limit(TOP_TUTORIALS)
+        ).all()
+    if not rows:
         return None
 
-    n = min(TOP_TUTORIALS, centroids_col.count())
-    results = centroids_col.query(
-        query_embeddings=[query_embedding],
-        n_results=n,
-        where={"library_id": {"$eq": library_id}},
-        include=["metadatas", "distances"],
-    )
-    if not results["ids"][0]:
-        return None
-
-    best_dist = results["distances"][0][0]
-    if best_dist > CENTROID_THRESHOLD:
+    if rows[0][1] ** 2 > CENTROID_THRESHOLD:
         return None  # nothing is close — don't restrict
 
-    return [m["tutorial_id"] for m in results["metadatas"][0]]
+    return [tid for tid, _ in rows]
 
 
 def _make_query_embedding(text_emb: np.ndarray) -> np.ndarray:
@@ -133,13 +132,44 @@ def _make_query_embedding(text_emb: np.ndarray) -> np.ndarray:
 
 # ── Core lookup ───────────────────────────────────────────────────────────────
 
-def _chromadb_lookup(
+def _search_steps(
+    query_embedding: list[float], library_id: str, tutorial_ids: list[str] | None
+) -> tuple[list[str], list[dict], list[float]]:
+    """Nearest FETCH_K steps in the library, optionally limited to some tutorials.
+
+    Returns (docs, metas, distances), nearest first, distances in squared L2.
+    """
+    dist = StepDB.embedding.l2_distance(query_embedding)
+    query = select(StepDB, dist).where(
+        StepDB.library_id == library_id, StepDB.embedding.isnot(None)
+    )
+    if tutorial_ids is not None:
+        query = query.where(StepDB.tutorial_id.in_(tutorial_ids))
+
+    docs, metas, distances = [], [], []
+    with get_db_session() as session:
+        for step, d in session.execute(query.order_by(dist).limit(FETCH_K)):
+            docs.append(f"{step.title}. {step.description}")
+            metas.append({
+                "library_id": step.library_id,
+                "tutorial_id": step.tutorial_id,
+                "step_number": step.step_number,
+                "step_id": step.id,
+                "timestamp_start": step.timestamp_start or 0,
+                "visual_reference": step.visual_reference or "",
+            })
+            distances.append(d ** 2)
+    return docs, metas, distances
+
+
+def _lookup(
     query: str,
     library_id: str,
     tutorial_id: str | None,
     top_k: int,
     history: list[dict],
     allowed_tutorial_ids: list[str] | None = None,
+    use_hyde: bool = True,
 ) -> tuple[list[str], list[dict], list[float], dict]:
     """Return (docs, metas, distances, timing_meta).
 
@@ -150,45 +180,34 @@ def _chromadb_lookup(
     (clean-corpus mode, used by the eval harness to avoid cross-corpus bleed).
     It bypasses the centroid pre-filter and cannot be combined with a pinned
     ``tutorial_id``.
+
+    ``use_hyde=False`` embeds the query itself, so the lookup makes no Claude call
+    and gives the same result every time (also for the eval harness).
     """
     t0 = time.monotonic()
 
-    hypo = _hypothetical_step(query, history)
+    hypo = _hypothetical_step(query, history) if use_hyde else query
     t_hyde = int((time.monotonic() - t0) * 1000)
 
     t1 = time.monotonic()
     text_emb = _get_text_model().encode(hypo, convert_to_numpy=True)
     query_embedding = _make_query_embedding(text_emb).tolist()
 
-    collection = _get_chroma().get_or_create_collection("steps")
-
-    # Determine the where clause — every branch is scoped to the library.
-    lib_clause = {"library_id": {"$eq": library_id}}
+    # Which tutorials to search — every branch is scoped to the library.
     tutorial_ids_searched = None
     if tutorial_id:
-        where = {"$and": [lib_clause, {"tutorial_id": {"$eq": tutorial_id}}]}
+        search_ids = [tutorial_id]
     elif allowed_tutorial_ids is not None:
         # Clean-corpus mode: search only the intended corpus, skip the pre-filter.
         tutorial_ids_searched = list(allowed_tutorial_ids)
-        where = {"$and": [lib_clause, {"tutorial_id": {"$in": allowed_tutorial_ids}}]}
+        search_ids = tutorial_ids_searched
     else:
-        relevant_ids = _relevant_tutorial_ids(
+        tutorial_ids_searched = _relevant_tutorial_ids(
             query_embedding, library_id, exclude_id=tutorial_id
         )
-        tutorial_ids_searched = relevant_ids
-        if relevant_ids and len(relevant_ids) == 1:
-            where = {"$and": [lib_clause, {"tutorial_id": {"$eq": relevant_ids[0]}}]}
-        elif relevant_ids:
-            where = {"$and": [lib_clause, {"tutorial_id": {"$in": relevant_ids}}]}
-        else:
-            where = lib_clause
+        search_ids = tutorial_ids_searched or None
 
-    results = collection.query(
-        query_embeddings=[query_embedding],
-        n_results=min(FETCH_K, collection.count()),
-        where=where,
-        include=["documents", "metadatas", "distances"],
-    )
+    docs, metas, distances = _search_steps(query_embedding, library_id, search_ids)
     t_retrieval = int((time.monotonic() - t1) * 1000)
 
     timing = {
@@ -199,12 +218,8 @@ def _chromadb_lookup(
         "ce_scores": {},  # filled below
     }
 
-    if not results["ids"][0]:
+    if not docs:
         return [], [], [], timing
-
-    docs = results["documents"][0]
-    metas = results["metadatas"][0]
-    distances = results["distances"][0]
 
     triples = [
         (d, m, dist)
@@ -371,7 +386,7 @@ def query_steps_stream(
     history = history or []
     t_start = time.monotonic()
 
-    docs, metas, distances, timing = _chromadb_lookup(
+    docs, metas, distances, timing = _lookup(
         query, library_id, tutorial_id, top_k, history
     )
 
@@ -425,7 +440,7 @@ def query_steps(
     """Synchronous version (used by Zendesk sidebar and tests)."""
     history = history or []
     t_start = time.monotonic()
-    docs, metas, distances, timing = _chromadb_lookup(
+    docs, metas, distances, timing = _lookup(
         query, library_id, tutorial_id, top_k, history
     )
 

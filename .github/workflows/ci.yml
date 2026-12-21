@@ -44,13 +44,71 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install -e ".[dev]"
+        # Same pins as the Docker image, so tests run against what ships.
+        run: pip install -c constraints.txt -e ".[dev]"
 
       - name: Ruff
         run: python3 -m ruff check stepwise tests scripts
 
       - name: Pytest
         run: python3 -m pytest tests/ -q
+
+  # Fails if any question in scripts/eval_queries.json gets a worse result than in
+  # scripts/eval_baseline.json. No Claude calls and pinned dependencies, so only a
+  # change in the repo should move a verdict. See docs/evaluation.md.
+  eval:
+    name: Retrieval eval
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: stepwise
+          POSTGRES_PASSWORD: stepwise
+          POSTGRES_DB: stepwise
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stepwise -d stepwise"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://stepwise:stepwise@localhost:5432/stepwise
+      ANTHROPIC_API_KEY: ci-not-a-real-key
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      # The CPU build of torch: the default one brings GBs of GPU libraries, and
+      # caching those would push the models out of the repo's cache.
+      - name: Install
+        run: pip install -c constraints.txt --extra-index-url https://download.pytorch.org/whl/cpu -e .
+
+      - name: Cache models
+        id: models
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: models-${{ hashFiles('stepwise/ml/registry.py', 'stepwise/config.py') }}
+
+      - name: Load the corpus
+        run: |
+          alembic upgrade head
+          python scripts/eval_corpus.py load
+
+      - name: Run the eval
+        env:
+          HF_HUB_OFFLINE: ${{ steps.models.outputs.cache-hit == 'true' && '1' || '0' }}
+        run: python scripts/run_eval.py --in-process --no-hyde
+
+      - name: Compare with the baseline
+        shell: bash  # sets pipefail, so tee doesn't hide a failure
+        run: python scripts/compare_eval.py | tee -a "$GITHUB_STEP_SUMMARY"
 
   web:
     name: Web
@@ -95,8 +153,8 @@ jobs:
       # Boot the backend against a real Postgres with throwaway env vars. The
       # container runs the migrations on start, so this also checks that they
       # apply cleanly to an empty database. The dummy key is never used — /health
-      # needs nothing, and /ready only queries Postgres and opens a fresh Chroma
-      # path without loading any models. Polling is disabled so no background
+      # needs nothing, and /ready only queries Postgres without loading any
+      # models. Polling is disabled so no background
       # source fetches run during the probe.
       - name: Run Postgres and backend containers
         run: |
@@ -141,7 +199,7 @@ jobs:
           echo "$health" | grep -q '"status":"ok"'
 
           echo "== /ready =="
-          # /ready returns 200 when Postgres and Chroma are reachable, 503 otherwise.
+          # /ready returns 200 when Postgres answers, 503 otherwise.
           code=$(curl -sS -o /tmp/ready.json -w '%{http_code}' http://localhost:8000/ready)
           cat /tmp/ready.json; echo
           if [ "$code" != "200" ]; then

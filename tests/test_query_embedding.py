@@ -1,5 +1,6 @@
 """Tests for text-first query embedding construction."""
 
+import uuid
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -10,7 +11,7 @@ from stepwise.indexing.indexer import (
     TEXT_EMB_DIM,
     _fuse_embeddings,
 )
-from stepwise.retrieval.retriever import _chromadb_lookup, _make_query_embedding
+from stepwise.retrieval.retriever import _lookup, _make_query_embedding
 
 
 class TestMakeQueryEmbedding:
@@ -45,25 +46,17 @@ class TestMakeQueryEmbedding:
         mock_clip.assert_not_called()
 
 
-class TestChromadbLookupNoClip:
+class TestLookupNoClip:
     def test_lookup_does_not_load_clip_model(self):
-        mock_collection = MagicMock()
-        mock_collection.count.return_value = 0
-        mock_collection.query.return_value = {"ids": [[]], "documents": [[]],
-                                               "metadatas": [[]], "distances": [[]]}
-
-        mock_chroma = MagicMock()
-        mock_chroma.get_or_create_collection.return_value = mock_collection
-
         mock_text_model = MagicMock()
         mock_text_model.encode.return_value = np.ones(TEXT_EMB_DIM, dtype=np.float32)
 
         with (
             patch("stepwise.retrieval.retriever._hypothetical_step", return_value="hypo step."),
             patch("stepwise.retrieval.retriever._get_text_model", return_value=mock_text_model),
-            patch("stepwise.retrieval.retriever._get_chroma", return_value=mock_chroma),
             patch("stepwise.indexing.indexer._get_clip_model") as mock_clip,
         ):
-            _chromadb_lookup("how do I refund?", "local", None, 5, [])
+            # A library with no steps: the lookup runs end to end and returns nothing.
+            _lookup("how do I refund?", f"empty-{uuid.uuid4().hex[:8]}", None, 5, [])
 
         mock_clip.assert_not_called()
