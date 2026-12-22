@@ -60,10 +60,22 @@ holds no user text.
 
 ## Reading a trace: the first query is slow
 
-The embedding model and the re-ranker load on first use. On an Apple M4, the
-first traced query took 8.6 s, of which `stepwise.embed` took 5.1 s and
-`stepwise.rerank` 3.3 s. Once both were loaded, queries took 25 to 45 ms. A new
-deployment therefore makes its first user wait several seconds.
+The embedding model and the re-ranker used to load on first use. On an Apple
+M4, the first traced query took 8.6 s, of which `stepwise.embed` took 5.1 s and
+`stepwise.rerank` 3.3 s. Once both were loaded, queries took 25 to 45 ms, so
+every new deployment made its first user wait several seconds.
+
+The API now loads both models in a background thread when it starts
+(`warm_query_models` in `stepwise/ml/registry.py`). Measured the same way, the
+app started in 0.08 s, `/health` answered in 2 ms while the models loaded, the
+warm-up took 8.3 s, and the first query took 128 ms. A query that arrives
+during the warm-up waits for it rather than loading a second copy.
+
+Most of those 8.3 s are not loading from disk. With the models already cached,
+the Hugging Face library still makes about 60 requests to huggingface.co to
+check for newer files. Setting `HF_HUB_OFFLINE=1`, or putting the models in the
+image, would remove that, along with the need for network access at start-up.
+`/health` and `/ready` don't wait for the warm-up.
 
 ## How it works
 
