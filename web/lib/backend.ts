@@ -38,6 +38,19 @@ export function fetchBackend(path: string, init?: BackendFetchOptions): Promise<
   });
 }
 
+/**
+ * The visitor's IP address, for the API's per-visitor limits in the public demo.
+ *
+ * Takes the last X-Forwarded-For entry: the address the proxy in front of this
+ * app saw. Earlier entries come from the client and can be made up. This holds
+ * for exactly one proxy that appends to the header; check it on each host.
+ */
+export function clientIp(request: Request): string | null {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const last = forwarded?.split(",").at(-1)?.trim();
+  return last || request.headers.get("x-real-ip");
+}
+
 /** Consistent JSON error body returned to the browser. */
 export function jsonError(status: number, error: string): Response {
   return Response.json({ error }, { status });
