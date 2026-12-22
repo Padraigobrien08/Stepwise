@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     # Read-only public demo: the API serves only stepwise/api/public_mode.py's
     # allowlist and answers 403 to everything else.
     public_demo: bool = False
+    # Limits on POST /query in the public demo (stepwise/api/demo_limits.py).
+    demo_per_hour: int = 10              # questions per visitor
+    demo_per_day: int = 30
+    demo_daily_budget_usd: float = 0.50  # all visitors, resets at midnight UTC
+    demo_max_query_chars: int = 300
 
     frame_interval_seconds: int = 5
     embedding_model: str = "all-MiniLM-L6-v2"

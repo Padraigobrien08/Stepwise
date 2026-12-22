@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -184,6 +185,18 @@ class QueryLogDB(Base):
     cost_usd = Column(Numeric(10, 6), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
+
+
+class DemoUsageDB(Base):
+    """One question asked in the public demo: what it reserved, then what it cost."""
+    __tablename__ = "demo_usage"
+    __table_args__ = (Index("ix_demo_usage_client_created", "client_key", "created_at"),)
+
+    id = Column(String, primary_key=True)
+    client_key = Column(String(64), nullable=False)   # SHA-256 of the visitor's IP
+    created_at = Column(DateTime, nullable=False, index=True)
+    reserved_usd = Column(Numeric(10, 6), nullable=False)
+    cost_usd = Column(Numeric(10, 6), nullable=True)  # None until the answer finishes
 
 
 class EvalRunDB(Base):

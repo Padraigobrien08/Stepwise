@@ -42,6 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   allowlist of routes (reads, `/query`, `/feedback`) and answers 403 to the
   rest, including ingestion, deletes, `/gaps` (which calls Claude) and the
   query logs (which hold visitors' questions).
+- In the public demo, `/query` is limited per visitor (10 an hour, 30 a day)
+  and by a daily budget for Claude calls ($0.50), answering `429` with
+  `Retry-After` when a limit is reached. Each question reserves its worst-case
+  cost under a Postgres advisory lock and is settled with its real cost when
+  the answer finishes (migration `0006`). `GET /demo/status` says how many
+  questions a visitor has left.
 
 - Each query log row stores the Claude tokens its query used and what they
   cost (migration `0005`), priced from `stepwise/pricing.py`.

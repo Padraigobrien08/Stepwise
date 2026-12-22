@@ -25,6 +25,7 @@ PUBLIC_ROUTES = frozenset({
     ("GET", "/eval/runs/{run_id}"),
     ("POST", "/query"),               # the one route that calls Claude
     ("POST", "/feedback"),
+    ("GET", "/demo/status"),
 })
 
 

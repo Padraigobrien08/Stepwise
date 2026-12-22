@@ -357,7 +357,9 @@ def _write_query_log(
     latency_synthesis_ms: int,
     total_latency_ms: int,
 ) -> None:
-    """Fire-and-forget write to query_logs table."""
+    """Fire-and-forget write to query_logs table. Returns what the Claude calls cost."""
+    calls = [(model, u) for model, u in timing.get("claude_calls", []) if u is not None]
+    cost = sum(cost_usd(model, u.input_tokens, u.output_tokens) for model, u in calls)
     try:
         ce_scores = timing.get("ce_scores", {})
         steps_returned = [
@@ -368,7 +370,6 @@ def _write_query_log(
             }
             for m, d in zip(metas, distances)
         ]
-        calls = [(model, u) for model, u in timing.get("claude_calls", []) if u is not None]
         with get_db_session() as session:
             session.add(QueryLogDB(
                 id=str(uuid.uuid4()),
@@ -387,13 +388,12 @@ def _write_query_log(
                 trace_id=current_trace_id(),
                 input_tokens=sum(u.input_tokens for _, u in calls) if calls else None,
                 output_tokens=sum(u.output_tokens for _, u in calls) if calls else None,
-                cost_usd=sum(
-                    cost_usd(model, u.input_tokens, u.output_tokens) for model, u in calls
-                ) if calls else None,
+                cost_usd=cost if calls else None,
             ))
             session.commit()
     except Exception:
         log.exception("Failed to write query log")
+    return cost
 
 
 def _build_synthesis_messages(context: str, query: str, history: list[dict]) -> list[dict]:
@@ -416,8 +416,12 @@ def query_steps_stream(
     tutorial_id: str | None = None,
     top_k: int = TOP_K,
     history: list[dict] | None = None,
-) -> Generator[str, None, None]:
-    """SSE generator: yields steps immediately, then streams the Claude answer."""
+) -> Generator[str, None, float]:
+    """SSE generator: yields steps immediately, then streams the Claude answer.
+
+    Returns what the Claude calls cost, which
+    `yield from` hands to the caller; the public demo settles its budget with it.
+    """
     history = history or []
     t_start = time.monotonic()
 
@@ -427,9 +431,8 @@ def query_steps_stream(
 
     if not docs:
         yield f"data: {json.dumps({'type': 'steps', 'steps': []})}\n\n"
-        _write_query_log(query, library_id, tutorial_id, history, [], [], timing, "", 0,
-                         int((time.monotonic() - t_start) * 1000))
-        return
+        return _write_query_log(query, library_id, tutorial_id, history, [], [], timing, "", 0,
+                                int((time.monotonic() - t_start) * 1000))
 
     tutorial_info = _fetch_tutorial_info(metas)
     steps_out = _build_steps_out(docs, metas, tutorial_info, distances, timing.get("ce_scores", {}))
@@ -473,10 +476,11 @@ def query_steps_stream(
 
     latency_synthesis = int((time.monotonic() - t_synth) * 1000)
     total_latency = int((time.monotonic() - t_start) * 1000)
-    _write_query_log(query, library_id, tutorial_id, history, metas, distances, timing,
-                     "".join(answer_parts), latency_synthesis, total_latency)
+    cost = _write_query_log(query, library_id, tutorial_id, history, metas, distances, timing,
+                            "".join(answer_parts), latency_synthesis, total_latency)
 
     yield f"data: {json.dumps({'type': 'done'})}\n\n"
+    return cost
 
 
 def query_steps(
