@@ -10,10 +10,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, RefreshCw, Trash2 } from "lucide-react";
+import { usePublicDemo } from "@/components/public-demo";
 
 export function TutorialActionsMenu({ tutorialId }: { tutorialId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const { mode } = usePublicDemo();
 
   async function handleDelete() {
     if (!confirm("Delete this tutorial and all its steps? This cannot be undone.")) return;
@@ -36,6 +38,8 @@ export function TutorialActionsMenu({ tutorialId }: { tutorialId: string }) {
     }));
     router.push("/");
   }
+
+  if (mode !== "full") return null;
 
   return (
     <DropdownMenu>
