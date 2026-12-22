@@ -9,7 +9,8 @@ import { DemoNotice } from "@/components/demo-notice";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-type StepLog = { step_id: string; distance: number; ce_score: number };
+// ce_score is null when reranking failed for that query.
+type StepLog = { step_id: string; distance: number; ce_score: number | null };
 type FeedbackItem = { step_id: string; helpful: boolean };
 type QueryLog = {
   id: number;
@@ -267,11 +268,11 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
                                   return (
                                     <tr key={step.step_id} className="border-b border-border/20 last:border-0">
                                       <td className="py-1.5 pr-6 font-mono text-muted-foreground/60 max-w-[180px] truncate">{step.step_id}</td>
-                                      <td className={cn("py-1.5 pr-6 font-mono text-right tabular-nums", step.distance < 0.35 ? "text-primary" : step.distance > 0.65 ? "text-destructive/70" : "")}>
+                                      <td className="py-1.5 pr-6 font-mono text-right tabular-nums">
                                         {step.distance.toFixed(3)}
                                       </td>
-                                      <td className={cn("py-1.5 pr-6 font-mono text-right tabular-nums", step.ce_score > 0 ? "text-primary" : "")}>
-                                        {step.ce_score.toFixed(3)}
+                                      <td className={cn("py-1.5 pr-6 font-mono text-right tabular-nums", step.ce_score !== null && step.ce_score > 0 ? "text-primary" : "")}>
+                                        {step.ce_score === null ? "–" : step.ce_score.toFixed(3)}
                                       </td>
                                       <td className="py-1.5 text-right">
                                         {fb ? (fb.helpful ? <span className="text-primary text-sm">↑</span> : <span className="text-destructive text-sm">↓</span>) : <span className="text-muted-foreground/30">—</span>}
@@ -395,7 +396,7 @@ export default function AdminPage() {
 
   const allSteps = logs.flatMap(l => l.steps_returned ?? []);
   const distances = allSteps.map(s => s.distance).filter(Number.isFinite);
-  const ceScores = allSteps.map(s => s.ce_score).filter(Number.isFinite);
+  const ceScores = allSteps.map(s => s.ce_score).filter((s): s is number => Number.isFinite(s));
 
   const tutorialCounts = new Map<string, number>();
   for (const log of logs) {
