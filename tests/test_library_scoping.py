@@ -38,7 +38,7 @@ class TestCrossLibraryIsolation:
         cross_encoder.predict.side_effect = lambda pairs: np.ones(len(pairs))
 
         with (
-            patch.object(retriever, "_hypothetical_step", return_value="hypo."),
+            patch.object(retriever, "_hypothetical_step", return_value=("hypo.", None)),
             patch.object(retriever, "_get_text_model", return_value=text_model),
             patch.object(retriever, "_get_cross_encoder", return_value=cross_encoder),
         ):
@@ -106,7 +106,7 @@ class TestQueryLogScoped:
         text_model.encode.return_value = np.ones(TEXT_EMB_DIM, dtype=np.float32)
 
         with (
-            patch.object(retriever, "_hypothetical_step", return_value="hypo."),
+            patch.object(retriever, "_hypothetical_step", return_value=("hypo.", None)),
             patch.object(retriever, "_get_text_model", return_value=text_model),
         ):
             result = retriever.query_steps("anything", library_id=lib)

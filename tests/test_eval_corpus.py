@@ -56,7 +56,9 @@ def test_lookup_only_calls_claude_with_hyde(use_hyde, embedded):
     text_model = MagicMock()
     text_model.encode.return_value = np.ones(indexer.TEXT_EMB_DIM, dtype=np.float32)
     with (
-        patch.object(retriever, "_hypothetical_step", return_value="a hypothetical step") as hyde,
+        patch.object(
+            retriever, "_hypothetical_step", return_value=("a hypothetical step", None)
+        ) as hyde,
         patch.object(retriever, "_get_text_model", return_value=text_model),
     ):
         retriever._lookup("how?", f"empty-{uuid.uuid4().hex[:8]}", None, 5, [], use_hyde=use_hyde)

@@ -7,13 +7,25 @@ from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
-from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
+from stepwise.api import demo_limits
 from stepwise.api.middleware import APIKeyMiddleware, RequestIDMiddleware
+from stepwise.api.public_mode import public_mode_guard
 from stepwise.config import settings
 from stepwise.indexing import get_db_session
 from stepwise.indexing.indexer import check_vector_consistency
@@ -83,7 +95,10 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 
-app = FastAPI(title="Stepwise", version="0.1.0", lifespan=lifespan)
+app = FastAPI(
+    title="Stepwise", version="0.1.0", lifespan=lifespan,
+    dependencies=[Depends(public_mode_guard)],
+)
 
 
 def _canonical_url(url: str) -> str:
@@ -697,16 +712,41 @@ def poll_watcher_endpoint(watcher_id: str, background_tasks: BackgroundTasks) ->
 
 
 @app.post("/query")
-def query(req: QueryRequest) -> StreamingResponse:
+def query(req: QueryRequest, request: Request) -> StreamingResponse:
     _require_library(req.library_id)
+    history = req.history
+    if settings.public_demo:
+        history = demo_limits.check_input(req.query, history)
+        reservation = demo_limits.reserve(demo_limits.client_key(request))
+    stream = query_steps_stream(
+        req.query, library_id=req.library_id, tutorial_id=req.tutorial_id,
+        top_k=req.top_k, history=history,
+    )
+    if settings.public_demo:
+        stream = _settle_when_done(stream, reservation)
     return StreamingResponse(
-        query_steps_stream(
-            req.query, library_id=req.library_id, tutorial_id=req.tutorial_id,
-            top_k=req.top_k, history=req.history,
-        ),
+        stream,
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+def _settle_when_done(stream, reservation: str):
+    """Pass the answer through, then record what it really cost.
+
+    If the visitor disconnects first, the generator closes at a yield and this
+    never settles: the question keeps its worst-case reservation.
+    """
+    cost = yield from stream
+    demo_limits.settle(reservation, cost)
+
+
+@app.get("/demo/status")
+def demo_status(request: Request) -> dict:
+    """How many questions this visitor has left in the public demo."""
+    if not settings.public_demo:
+        raise HTTPException(status_code=404, detail="Not a public demo")
+    return demo_limits.status(demo_limits.client_key(request))
 
 
 @app.post("/query/sync")
@@ -841,6 +881,9 @@ def get_query_logs(
                 "latency_synthesis_ms": entry.latency_synthesis_ms,
                 "total_latency_ms": entry.total_latency_ms,
                 "trace_id": entry.trace_id,
+                "input_tokens": entry.input_tokens,
+                "output_tokens": entry.output_tokens,
+                "cost_usd": float(entry.cost_usd) if entry.cost_usd is not None else None,
                 "trace_url": (
                     settings.trace_url + entry.trace_id
                     if settings.trace_url and entry.trace_id else None

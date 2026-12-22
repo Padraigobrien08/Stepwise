@@ -341,6 +341,10 @@ Set via `.env` (see [`.env.example`](.env.example)):
 | `WATCHER_POLL_INTERVAL_MINUTES` | `30` | How often watched sources are polled |
 | `API_KEY` | *(unset)* | When set, require `X-API-Key` or `Authorization: Bearer` on all routes except `/health`, `/ready`, and `/docs` |
 | `CORS_ORIGINS` | `*` | Comma-separated allowed origins, or `*` for local dev |
+| `PUBLIC_DEMO` | `false` | Read-only public demo: the API serves only the routes listed in [`stepwise/api/public_mode.py`](stepwise/api/public_mode.py) and answers `403` to the rest |
+| `DEMO_PER_HOUR`, `DEMO_PER_DAY` | `10`, `30` | Public demo: questions per visitor, counted by a hash of their IP address. Over the limit, `/query` answers `429` with `Retry-After` |
+| `DEMO_DAILY_BUDGET_USD` | `0.50` | Public demo: what all visitors' Claude calls may cost per UTC day. Each question reserves its worst case before calling Claude ([`stepwise/api/demo_limits.py`](stepwise/api/demo_limits.py)) |
+| `DEMO_MAX_QUERY_CHARS` | `300` | Public demo: longest question accepted; conversation history is cut to the last 4 turns |
 | `OTEL_ENABLED` | `false` | Send OpenTelemetry traces to `OTEL_EXPORTER_OTLP_ENDPOINT` (see [docs/observability.md](docs/observability.md)) |
 | `TRACE_URL` | *(unset)* | Trace viewer address the admin page appends a trace ID to, e.g. `http://localhost:16686/trace/` |
 

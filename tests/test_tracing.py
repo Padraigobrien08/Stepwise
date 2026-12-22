@@ -160,7 +160,7 @@ def test_streamed_query_spans_hang_off_the_request_span(spans, caplog):
     logged = []  # trace id current when the query log is written, after the last chunk
     with (
         patch(f"{R}._get_client", return_value=client),
-        patch(f"{R}._hypothetical_step", return_value="hypo"),
+        patch(f"{R}._hypothetical_step", return_value=("hypo", None)),
         patch(f"{R}._get_text_model", return_value=_text_model()),
         patch(f"{R}._relevant_tutorial_ids", return_value=None),
         patch(f"{R}._search_steps", return_value=_candidates()),
