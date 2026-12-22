@@ -502,7 +502,7 @@ export default function Page() {
           </div>
         )}
 
-        <AdminGateway />
+        {mode === "full" && <AdminGateway />}
         {mode === "full" && <Link
           href="/gaps"
           className={cn(
