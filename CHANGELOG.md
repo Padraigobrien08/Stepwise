@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scripts/report_eval.py` summarises repeated eval runs with HyDE, and the
   manually started "Eval with HyDE" workflow runs three and reports them.
 
+- OpenTelemetry tracing, off unless `OTEL_ENABLED=true`: a span for each query
+  stage (HyDE, embedding, pre-filter, vector search, re-rank, synthesis), with
+  the reason a search returned nothing and the token counts of Claude calls.
+  `docker-compose.tracing.yml` adds Jaeger. See `docs/observability.md`.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by

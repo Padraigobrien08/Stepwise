@@ -8,6 +8,7 @@ annotated-types==0.7.0
 anthropic==0.116.0
 anyio==4.14.1
 APScheduler==3.11.3
+asgiref==3.14.0
 certifi==2026.6.17
 cffi==2.0.0
 charset-normalizer==3.4.7
@@ -70,6 +71,18 @@ nvidia-nvtx==13.0.85
 oauthlib==3.3.1
 openai-whisper==20250625
 opencv-python-headless==5.0.0.93
+opentelemetry-api==1.46.2
+opentelemetry-exporter-http-transport==0.67b2
+opentelemetry-exporter-otlp-common==0.67b2
+opentelemetry-exporter-otlp-proto-common==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2
+opentelemetry-instrumentation-asgi==0.67b2
+opentelemetry-instrumentation-fastapi==0.67b2
+opentelemetry-instrumentation==0.67b2
+opentelemetry-proto==1.46.2
+opentelemetry-sdk==1.46.2
+opentelemetry-semantic-conventions==0.67b2
+opentelemetry-util-http==0.67b2
 packaging==26.2
 pgvector==0.5.1
 pillow==12.3.0
@@ -118,5 +131,6 @@ uvicorn==0.51.0
 uvloop==0.22.1
 watchfiles==1.2.0
 websockets==16.0
+wrapt==2.5.2
 youtube-transcript-api==1.2.4
 yt-dlp==2026.6.9

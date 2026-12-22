@@ -37,6 +37,9 @@ class Settings(BaseSettings):
 
     model_config = {"env_file": ".env", "populate_by_name": True}
 
+    # Send OpenTelemetry traces to OTEL_EXPORTER_OTLP_ENDPOINT. Off by default.
+    otel_enabled: bool = False
+
     frame_interval_seconds: int = 5
     embedding_model: str = "all-MiniLM-L6-v2"
     drive_token_path: Path = Path("./data/drive_token.json")
