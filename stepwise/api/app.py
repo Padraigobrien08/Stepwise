@@ -135,6 +135,18 @@ app.add_middleware(RequestIDMiddleware)
 setup_tracing(app)
 
 
+def _utc_iso(dt: datetime | None) -> str | None:
+    """ISO 8601 with its UTC offset, for JSON.
+
+    The columns are `timestamp without time zone` holding UTC, so they load as
+    naive datetimes. Without the offset, browsers read them as local time.
+    """
+    if dt is None:
+        return None
+    utc = dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return utc.isoformat()
+
+
 class IngestRequest(BaseModel):
     url: str = Field(min_length=1, max_length=MAX_URL_LEN)
     title: Optional[str] = Field(default=None, max_length=MAX_TITLE_LEN)
@@ -202,7 +214,7 @@ def list_libraries() -> list:
             {
                 "id": lib.id,
                 "name": lib.name,
-                "created_at": lib.created_at.isoformat() if lib.created_at else None,
+                "created_at": _utc_iso(lib.created_at),
             }
             for lib in libs
         ]
@@ -274,10 +286,10 @@ def _job_summary(job: JobDB) -> dict:
         "source_type": job.source_type,
         "source_url": job.source_url,
         "title": job.title,
-        "created_at": job.created_at.isoformat() if job.created_at else None,
-        "updated_at": job.updated_at.isoformat() if job.updated_at else None,
-        "started_at": job.started_at.isoformat() if job.started_at else None,
-        "completed_at": job.completed_at.isoformat() if job.completed_at else None,
+        "created_at": _utc_iso(job.created_at),
+        "updated_at": _utc_iso(job.updated_at),
+        "started_at": _utc_iso(job.started_at),
+        "completed_at": _utc_iso(job.completed_at),
     }
 
 
@@ -311,7 +323,7 @@ def get_job(job_id: str) -> dict:
                 "stage": e.stage,
                 "level": e.level,
                 "message": e.message,
-                "created_at": e.created_at.isoformat() if e.created_at else None,
+                "created_at": _utc_iso(e.created_at),
             }
             for e in events
         ]
@@ -647,7 +659,7 @@ def list_watchers(library_id: str = Query(default=DEFAULT_LIBRARY_ID)) -> list:
                 "last_seen_at": w.last_seen_at,
                 "last_item_id": w.last_item_id,
                 "active": w.active,
-                "created_at": w.created_at.isoformat() if w.created_at else None,
+                "created_at": _utc_iso(w.created_at),
             }
             for w in watchers
         ]
@@ -888,7 +900,7 @@ def get_query_logs(
                     settings.trace_url + entry.trace_id
                     if settings.trace_url and entry.trace_id else None
                 ),
-                "created_at": entry.created_at.isoformat() if entry.created_at else None,
+                "created_at": _utc_iso(entry.created_at),
                 "feedback": fb_by_query.get(entry.query_text, []),
             }
             for entry in logs
@@ -899,8 +911,8 @@ def _eval_run_dict(run: EvalRunDB) -> dict:
     return {
         "id": run.id,
         "library_id": run.library_id,
-        "created_at": run.created_at.isoformat(),
-        "finished_at": run.finished_at.isoformat(),
+        "created_at": _utc_iso(run.created_at),
+        "finished_at": _utc_iso(run.finished_at),
         "dataset_path": run.dataset_path,
         "dataset_sha256": run.dataset_sha256,
         "git_sha": run.git_sha,
