@@ -16,9 +16,12 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind, StatusCode
 
+from stepwise.indexing import get_db_session
 from stepwise.indexing.indexer import TEXT_EMB_DIM
-from stepwise.retrieval.retriever import _lookup, query_steps_stream
-from stepwise.tracing import setup_tracing
+from stepwise.logging_config import RequestIDFilter
+from stepwise.models import QueryLogDB
+from stepwise.retrieval.retriever import _lookup, _write_query_log, query_steps_stream
+from stepwise.tracing import current_trace_id, setup_tracing, tracer
 
 R = "stepwise.retrieval.retriever"
 
@@ -154,6 +157,7 @@ def test_streamed_query_spans_hang_off_the_request_span(spans, caplog):
         return StreamingResponse(query_steps_stream("q", library_id="lib"))
 
     FastAPIInstrumentor.instrument_app(app, tracer_provider=_provider)
+    logged = []  # trace id current when the query log is written, after the last chunk
     with (
         patch(f"{R}._get_client", return_value=client),
         patch(f"{R}._hypothetical_step", return_value="hypo"),
@@ -162,7 +166,7 @@ def test_streamed_query_spans_hang_off_the_request_span(spans, caplog):
         patch(f"{R}._search_steps", return_value=_candidates()),
         patch(f"{R}._get_cross_encoder", return_value=_cross_encoder([2.0, 1.0])),
         patch(f"{R}._fetch_tutorial_info", return_value={}),
-        patch(f"{R}._write_query_log"),
+        patch(f"{R}._write_query_log", side_effect=lambda *a: logged.append(current_trace_id())),
         caplog.at_level(logging.ERROR, logger="opentelemetry.context"),
     ):
         body = TestClient(app).post("/query").text
@@ -176,3 +180,40 @@ def test_streamed_query_spans_hang_off_the_request_span(spans, caplog):
     assert got["stepwise.retrieve"].parent.span_id == server.context.span_id
     assert got["stepwise.synthesis"].parent.span_id == server.context.span_id
     assert got["stepwise.synthesis"].attributes["gen_ai.usage.output_tokens"] == 7
+    assert logged == [format(server.context.trace_id, "032x")]
+
+
+def _log_record():
+    record = logging.LogRecord("t", logging.INFO, __file__, 1, "msg", None, None)
+    RequestIDFilter().filter(record)
+    return record
+
+
+def test_log_lines_carry_the_trace_id_or_a_dash():
+    assert _log_record().trace_id == "-"
+    with tracer.start_as_current_span("request") as span:
+        record = _log_record()
+    assert record.trace_id == format(span.get_span_context().trace_id, "032x")
+
+
+def test_query_log_row_and_admin_api_carry_the_trace_id(app_client):
+    library = app_client.post("/libraries", json={"name": "traced"}).json()["id"]
+    timing = {"ce_scores": {}}
+    with tracer.start_as_current_span("request") as span:
+        _write_query_log("q", library, None, [], [], [], timing, "a", 1, 2)
+    _write_query_log("untraced", library, None, [], [], [], timing, "a", 1, 2)
+
+    expected = format(span.get_span_context().trace_id, "032x")
+    with get_db_session() as session:
+        rows = session.query(QueryLogDB).filter(QueryLogDB.library_id == library).all()
+    assert {r.query_text: r.trace_id for r in rows} == {"q": expected, "untraced": None}
+    logs = app_client.get("/admin/query-logs", params={"library_id": library}).json()
+    assert {e["query_text"]: e["trace_id"] for e in logs} == {"q": expected, "untraced": None}
+    assert {e["trace_url"] for e in logs} == {None}
+
+    # The app's own settings object: test_config reloads stepwise.config.
+    with patch("stepwise.api.app.settings.trace_url", "http://localhost:16686/trace/"):
+        logs = app_client.get("/admin/query-logs", params={"library_id": library}).json()
+    assert {e["query_text"]: e["trace_url"] for e in logs} == {
+        "q": f"http://localhost:16686/trace/{expected}", "untraced": None,
+    }

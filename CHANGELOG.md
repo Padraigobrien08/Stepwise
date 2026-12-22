@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start-up, so the first query no longer waits for them (8.6 s before, 128 ms
   after, on an Apple M4).
 
+- Log lines carry the trace ID next to the request ID, and each query log row
+  stores its trace (migration `0004`). The admin page shows it in a query's
+  details, as a link when `TRACE_URL` is set.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by

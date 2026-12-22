@@ -46,6 +46,12 @@ def setup_tracing(app: FastAPI) -> bool:
     return True
 
 
+def current_trace_id() -> str | None:
+    """The active trace's id as 32 hex digits, or None when nothing is traced."""
+    context = trace.get_current_span().get_span_context()
+    return format(context.trace_id, "032x") if context.is_valid else None
+
+
 def record_claude_call(span: trace.Span, model: str, usage) -> None:
     """Attach a Claude call's model and token counts, named as in the GenAI conventions."""
     span.set_attribute("gen_ai.provider.name", "anthropic")

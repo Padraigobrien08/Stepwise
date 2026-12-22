@@ -840,6 +840,11 @@ def get_query_logs(
                 "latency_retrieval_ms": entry.latency_retrieval_ms,
                 "latency_synthesis_ms": entry.latency_synthesis_ms,
                 "total_latency_ms": entry.total_latency_ms,
+                "trace_id": entry.trace_id,
+                "trace_url": (
+                    settings.trace_url + entry.trace_id
+                    if settings.trace_url and entry.trace_id else None
+                ),
                 "created_at": entry.created_at.isoformat() if entry.created_at else None,
                 "feedback": fb_by_query.get(entry.query_text, []),
             }

@@ -177,6 +177,7 @@ class QueryLogDB(Base):
     latency_retrieval_ms = Column(Integer, nullable=True)
     latency_synthesis_ms = Column(Integer, nullable=True)
     total_latency_ms = Column(Integer, nullable=True)
+    trace_id = Column(String(32), nullable=True)  # OpenTelemetry trace, if tracing was on
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
