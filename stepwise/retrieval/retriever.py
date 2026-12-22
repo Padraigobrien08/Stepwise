@@ -14,7 +14,7 @@ from stepwise.config import settings
 from stepwise.indexing.indexer import TEXT_EMB_DIM, _get_text_model, get_db_session
 from stepwise.ml.registry import get_cross_encoder
 from stepwise.models import QueryLogDB, StepDB, TutorialDB
-from stepwise.tracing import record_claude_call, tracer
+from stepwise.tracing import current_trace_id, record_claude_call, tracer
 
 log = logging.getLogger(__name__)
 
@@ -379,6 +379,7 @@ def _write_query_log(
                 latency_retrieval_ms=timing.get("latency_retrieval_ms"),
                 latency_synthesis_ms=latency_synthesis_ms,
                 total_latency_ms=total_latency_ms,
+                trace_id=current_trace_id(),
             ))
             session.commit()
     except Exception:

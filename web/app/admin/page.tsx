@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw, ChevronDown, ChevronRight, ThumbsDown, AlertTriangle } from "lucide-react";
+import { ArrowLeft, RefreshCw, ChevronDown, ChevronRight, ThumbsDown, AlertTriangle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -22,6 +22,8 @@ type QueryLog = {
   latency_retrieval_ms: number;
   latency_synthesis_ms: number;
   total_latency_ms: number;
+  trace_id: string | null;
+  trace_url: string | null;
   created_at: string;
   feedback?: FeedbackItem[];
 };
@@ -283,6 +285,19 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
                           <div>
                             <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-1.5">Answer</p>
                             <p className="text-xs text-foreground/60 leading-relaxed line-clamp-5">{log.answer_text}</p>
+                          </div>
+                        )}
+                        {log.trace_id && (
+                          <div>
+                            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-1.5">Trace</p>
+                            {log.trace_url ? (
+                              <a href={log.trace_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline">
+                                {log.trace_id}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : (
+                              <p className="font-mono text-xs text-foreground/60 select-all">{log.trace_id}</p>
+                            )}
                           </div>
                         )}
                       </div>

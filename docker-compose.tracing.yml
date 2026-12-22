@@ -9,6 +9,8 @@ services:
     environment:
       OTEL_ENABLED: "true"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      # Opened by your browser, so the host's address, not the container's.
+      TRACE_URL: http://localhost:16686/trace/
     depends_on:
       jaeger:
         condition: service_started

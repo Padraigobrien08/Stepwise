@@ -58,6 +58,22 @@ Spans never contain the question, the conversation, the steps or the answer.
 They hold only counts, scores, timings and model names, so the trace backend
 holds no user text.
 
+## From a log line or a bad answer to its trace
+
+Every log line carries the request's trace ID next to its request ID, or `-`
+when the request isn't traced:
+
+```
+INFO [stepwise.api.middleware] [req:71306c24-… trace:7e3a9eb0805f4988f12b0419ad464335] GET /libraries -> 200
+```
+
+Each row in `query_logs` stores the trace its query ran in (`trace_id`, empty
+for rows written with tracing off). `/admin/query-logs` returns it, and the
+admin page shows it in a query's details. Set `TRACE_URL` to your trace
+viewer's address and the ID becomes a link, for Jaeger
+`http://localhost:16686/trace/`. The backend builds the link at request time,
+so changing the address needs no rebuild of the web app.
+
 ## Reading a trace: the first query is slow
 
 The embedding model and the re-ranker used to load on first use. On an Apple

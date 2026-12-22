@@ -39,6 +39,9 @@ class Settings(BaseSettings):
 
     # Send OpenTelemetry traces to OTEL_EXPORTER_OTLP_ENDPOINT. Off by default.
     otel_enabled: bool = False
+    # Trace viewer address that a trace id is appended to, for links on the admin
+    # page, e.g. http://localhost:16686/trace/ for Jaeger. Unset: no links.
+    trace_url: str | None = None
 
     frame_interval_seconds: int = 5
     embedding_model: str = "all-MiniLM-L6-v2"
