@@ -8,6 +8,7 @@ import { HistorySidebar, type ConvSummary } from "@/components/history-sidebar";
 import { LibrarySidebar } from "@/components/library-sidebar";
 import { IngestModal } from "@/components/ingest-modal";
 import { WorkspaceSelector } from "@/components/workspace-selector";
+import { usePublicDemo, type DemoStatus } from "@/components/public-demo";
 
 const LIBRARY_KEY = "stepwise:libraryId";
 const DEFAULT_LIBRARY_ID = "local";
@@ -36,14 +37,6 @@ type Message = {
   error?: string;
   loading?: boolean;
   answerStreaming?: boolean;
-};
-
-/** GET /demo/status: what this visitor has left. Null when this isn't a public demo. */
-type DemoStatus = {
-  questions_left: number;
-  per_hour: number;
-  per_day: number;
-  budget_available: boolean;
 };
 
 const DEMO_MAX_QUERY_CHARS = 300;  // the API's DEMO_MAX_QUERY_CHARS default
@@ -326,7 +319,7 @@ export default function Page() {
   const [input, setInput] = useState("");
   const [scoped, setScoped] = useState<{ id: string; title: string } | null>(null);
   const [libraryId, setLibraryId] = useState(DEFAULT_LIBRARY_ID);
-  const [demo, setDemo] = useState<DemoStatus | null>(null);
+  const { mode, status: demo, refresh: refreshDemo } = usePublicDemo();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -343,14 +336,6 @@ export default function Page() {
     }
   }, []);
 
-  // In a public demo the API limits questions; ask how many this visitor has left.
-  function refreshDemo() {
-    fetch("/api/demo/status")
-      .then(r => r.ok ? r.json() : null)
-      .then(setDemo)
-      .catch(() => {});
-  }
-  useEffect(refreshDemo, []);
   const outOfQuestions = demo !== null && (demo.questions_left === 0 || !demo.budget_available);
 
   // Restore the last-active workspace.
@@ -518,7 +503,7 @@ export default function Page() {
         )}
 
         <AdminGateway />
-        {!demo && <Link
+        {mode === "full" && <Link
           href="/gaps"
           className={cn(
             "h-8 flex items-center gap-1.5 px-2.5 rounded-lg transition-colors",
@@ -542,7 +527,7 @@ export default function Page() {
           <span className="hidden sm:inline">View Library</span>
         </button>
 
-        {!demo && (
+        {mode === "full" && (
           <button
             onClick={() => setIngestOpen(true)}
             className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"

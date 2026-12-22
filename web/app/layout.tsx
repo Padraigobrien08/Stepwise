@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { DemoBanner } from "@/components/demo-banner";
+import { PublicDemoProvider } from "@/components/public-demo";
 
 // Self-hosted so the production build never reaches out to Google Fonts,
 // which hangs in network-restricted build environments. These are the latin
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full`}>
       <body className="h-full bg-background text-foreground font-sans antialiased">
         <DemoBanner />
-        {children}
+        <PublicDemoProvider>{children}</PublicDemoProvider>
       </body>
     </html>
   );
