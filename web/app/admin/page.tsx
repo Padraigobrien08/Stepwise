@@ -421,7 +421,7 @@ export default function AdminPage() {
     <div className="flex flex-col min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-10 flex items-center gap-3 px-4 h-14 border-b border-border/60 bg-background/90 backdrop-blur-sm shrink-0">
-        <Link href="/" className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors">
+        <Link href="/" aria-label="Back to chat" className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="flex items-center gap-2">
@@ -433,7 +433,7 @@ export default function AdminPage() {
           </div>
           <span className="font-semibold text-[15px] tracking-tight">Stepwise</span>
           <span className="text-muted-foreground/40 text-sm mx-0.5">/</span>
-          <span className="text-sm text-muted-foreground">Admin</span>
+          <h1 className="text-sm text-muted-foreground">Admin</h1>
         </div>
         <div className="flex-1" />
         <Link

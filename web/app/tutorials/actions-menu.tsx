@@ -45,6 +45,7 @@ export function TutorialActionsMenu({ tutorialId }: { tutorialId: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={busy}
+        aria-label="Tutorial actions"
         className="inline-flex items-center justify-center h-7 w-7 rounded-lg hover:bg-muted transition-colors disabled:opacity-50"
       >
         <MoreHorizontal className="h-4 w-4" />

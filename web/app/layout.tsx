@@ -31,7 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full`}>
       <body className="h-full bg-background text-foreground font-sans antialiased">
         <DemoBanner />
-        <PublicDemoProvider>{children}</PublicDemoProvider>
+        <PublicDemoProvider>
+          <main>{children}</main>
+        </PublicDemoProvider>
       </body>
     </html>
   );

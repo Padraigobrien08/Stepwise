@@ -76,6 +76,7 @@ export function LibrarySidebar({ onClose, libraryId, scopedId, onScopeTutorial, 
         <span className="text-sm font-semibold text-foreground">Library</span>
         <button
           onClick={onClose}
+          aria-label="Close library"
           className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors"
         >
           <X className="h-3.5 w-3.5" />

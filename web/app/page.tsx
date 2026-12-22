@@ -488,7 +488,7 @@ export default function Page() {
               <path d="M2 3h10M2 7h7M2 11h4" stroke="#00ff88" strokeWidth="1.5" strokeLinecap="round"/>
             </svg>
           </div>
-          <span className="font-semibold text-[15px] tracking-tight">Stepwise</span>
+          <h1 className="font-semibold text-[15px] tracking-tight">Stepwise</h1>
         </div>
 
         <div className="flex-1" />
@@ -566,7 +566,7 @@ export default function Page() {
         />
 
         {/* Chat */}
-        <main className="flex-1 flex flex-col overflow-hidden min-w-0 relative">
+        <div className="flex-1 flex flex-col overflow-hidden min-w-0 relative">
           {/* Click-outside overlay */}
           {(leftOpen || rightOpen) && (
             <div className="absolute inset-0 z-10 md:hidden"
@@ -649,7 +649,7 @@ export default function Page() {
               </p>
             </div>
           </div>
-        </main>
+        </div>
 
         {/* Right resize handle + notch */}
         <ResizeHandle

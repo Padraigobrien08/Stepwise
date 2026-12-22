@@ -36,7 +36,7 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
   const m = run.metrics;
 
   return (
-    <main className="max-w-6xl mx-auto px-6 py-14">
+    <div className="max-w-6xl mx-auto px-6 py-14">
       <Link href="/eval" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8">
         <ArrowLeft className="h-3.5 w-3.5" /> All runs
       </Link>
@@ -91,6 +91,6 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
           </tbody>
         </table>
       </div>
-    </main>
+    </div>
   );
 }
