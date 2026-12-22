@@ -8,6 +8,8 @@ import numpy as np
 from stepwise.indexing.indexer import TEXT_EMB_DIM
 from stepwise.retrieval.retriever import _lookup
 
+R = "stepwise.retrieval.retriever"
+
 
 class TestLookupNoClip:
     def test_lookup_does_not_load_clip_model(self):
@@ -15,7 +17,7 @@ class TestLookupNoClip:
         mock_text_model.encode.return_value = np.ones(TEXT_EMB_DIM, dtype=np.float32)
 
         with (
-            patch("stepwise.retrieval.retriever._hypothetical_step", return_value="hypo step."),
+            patch(f"{R}._hypothetical_step", return_value=("hypo step.", None)),
             patch("stepwise.retrieval.retriever._get_text_model", return_value=mock_text_model),
             patch("stepwise.indexing.indexer._get_clip_model") as mock_clip,
         ):

@@ -14,6 +14,7 @@ from stepwise.config import settings
 from stepwise.indexing.indexer import TEXT_EMB_DIM, _get_text_model, get_db_session
 from stepwise.ml.registry import get_cross_encoder
 from stepwise.models import QueryLogDB, StepDB, TutorialDB
+from stepwise.pricing import cost_usd
 from stepwise.tracing import current_trace_id, record_claude_call, tracer
 
 log = logging.getLogger(__name__)
@@ -64,8 +65,8 @@ def _get_cross_encoder():
 
 # ── HyDE ─────────────────────────────────────────────────────────────────────
 
-def _hypothetical_step(query: str, history: list[dict]) -> str:
-    """Generate a fake step that would answer the query (HyDE).
+def _hypothetical_step(query: str, history: list[dict]) -> tuple[str, object]:
+    """Generate a fake step that would answer the query (HyDE); return it and the usage.
 
     Uses conversation history so follow-up queries like 'how do I undo that?'
     generate contextually correct hypotheticals.
@@ -88,7 +89,7 @@ def _hypothetical_step(query: str, history: list[dict]) -> str:
         messages=messages,
     )
     record_claude_call(trace.get_current_span(), settings.hyde_model, response.usage)
-    return response.content[0].text.strip()
+    return response.content[0].text.strip(), response.usage
 
 
 # ── Distance ─────────────────────────────────────────────────────────────────
@@ -188,10 +189,12 @@ def _lookup(
     span = trace.get_current_span()
     span.set_attribute("stepwise.hyde", use_hyde)
     t0 = time.monotonic()
+    claude_calls: list[tuple[str, object]] = []  # (model, usage), for the query log
 
     if use_hyde:
         with tracer.start_as_current_span("stepwise.hyde"):
-            hypo = _hypothetical_step(query, history)
+            hypo, usage = _hypothetical_step(query, history)
+        claude_calls.append((settings.hyde_model, usage))
     else:
         hypo = query
     t_hyde = int((time.monotonic() - t0) * 1000)
@@ -229,6 +232,7 @@ def _lookup(
         "latency_hyde_ms": t_hyde,
         "latency_retrieval_ms": t_retrieval,
         "ce_scores": {},  # filled below
+        "claude_calls": claude_calls,
     }
 
     if not docs:
@@ -364,6 +368,7 @@ def _write_query_log(
             }
             for m, d in zip(metas, distances)
         ]
+        calls = [(model, u) for model, u in timing.get("claude_calls", []) if u is not None]
         with get_db_session() as session:
             session.add(QueryLogDB(
                 id=str(uuid.uuid4()),
@@ -380,6 +385,11 @@ def _write_query_log(
                 latency_synthesis_ms=latency_synthesis_ms,
                 total_latency_ms=total_latency_ms,
                 trace_id=current_trace_id(),
+                input_tokens=sum(u.input_tokens for _, u in calls) if calls else None,
+                output_tokens=sum(u.output_tokens for _, u in calls) if calls else None,
+                cost_usd=sum(
+                    cost_usd(model, u.input_tokens, u.output_tokens) for model, u in calls
+                ) if calls else None,
             ))
             session.commit()
     except Exception:
@@ -450,9 +460,9 @@ def query_steps_stream(
             for text in stream.text_stream:
                 answer_parts.append(text)
                 yield f"data: {json.dumps({'type': 'token', 'text': text})}\n\n"
-            record_claude_call(
-                synth_span, settings.synthesis_model, stream.get_final_message().usage
-            )
+            usage = stream.get_final_message().usage
+            record_claude_call(synth_span, settings.synthesis_model, usage)
+            timing["claude_calls"].append((settings.synthesis_model, usage))
     except Exception as exc:
         synth_span.record_exception(exc)
         synth_span.set_status(trace.Status(trace.StatusCode.ERROR))
@@ -508,6 +518,7 @@ def query_steps(
             messages=messages,
         )
         record_claude_call(synth_span, settings.synthesis_model, response.usage)
+    timing["claude_calls"].append((settings.synthesis_model, response.usage))
     answer = response.content[0].text.strip()
     latency_synthesis = int((time.monotonic() - t_synth) * 1000)
     _write_query_log(query, library_id, tutorial_id, history, metas, distances, timing,

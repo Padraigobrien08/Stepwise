@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rest, including ingestion, deletes, `/gaps` (which calls Claude) and the
   query logs (which hold visitors' questions).
 
+- Each query log row stores the Claude tokens its query used and what they
+  cost (migration `0005`), priced from `stepwise/pricing.py`.
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by

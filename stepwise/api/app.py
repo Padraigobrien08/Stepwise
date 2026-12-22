@@ -845,6 +845,9 @@ def get_query_logs(
                 "latency_synthesis_ms": entry.latency_synthesis_ms,
                 "total_latency_ms": entry.total_latency_ms,
                 "trace_id": entry.trace_id,
+                "input_tokens": entry.input_tokens,
+                "output_tokens": entry.output_tokens,
+                "cost_usd": float(entry.cost_usd) if entry.cost_usd is not None else None,
                 "trace_url": (
                     settings.trace_url + entry.trace_id
                     if settings.trace_url and entry.trace_id else None

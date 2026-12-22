@@ -13,6 +13,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Text,
     create_engine,
@@ -178,6 +179,9 @@ class QueryLogDB(Base):
     latency_synthesis_ms = Column(Integer, nullable=True)
     total_latency_ms = Column(Integer, nullable=True)
     trace_id = Column(String(32), nullable=True)  # OpenTelemetry trace, if tracing was on
+    input_tokens = Column(Integer, nullable=True)   # over the query's Claude calls
+    output_tokens = Column(Integer, nullable=True)
+    cost_usd = Column(Numeric(10, 6), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
