@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { Play, Video, Loader2, Check, AlertCircle, Plus } from "lucide-react";
+import { usePublicDemo } from "@/components/public-demo";
 
 type Status = "idle" | "loading" | "done" | "exists" | "error";
 
 function VideoRow({ url }: { url: string }) {
   const [status, setStatus] = useState<Status>("idle");
+  const { mode } = usePublicDemo();
 
   const isYouTube = url.includes("youtube.com") || url.includes("youtu.be");
 
@@ -44,7 +46,7 @@ function VideoRow({ url }: { url: string }) {
         {url}
       </a>
 
-      <button
+      {mode === "full" && <button
         onClick={ingest}
         disabled={status !== "idle"}
         className={`shrink-0 flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium transition-colors ${
@@ -65,7 +67,7 @@ function VideoRow({ url }: { url: string }) {
         {status === "done"    && <><Check className="h-3 w-3" />Queued</>}
         {status === "exists"  && <><Check className="h-3 w-3" />In library</>}
         {status === "error"   && <><AlertCircle className="h-3 w-3" />Failed</>}
-      </button>
+      </button>}
     </div>
   );
 }

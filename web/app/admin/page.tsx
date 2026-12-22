@@ -4,10 +4,13 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, RefreshCw, ChevronDown, ChevronRight, ThumbsDown, AlertTriangle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { usePublicDemo } from "@/components/public-demo";
+import { DemoNotice } from "@/components/demo-notice";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-type StepLog = { step_id: string; distance: number; ce_score: number };
+// ce_score is null when reranking failed for that query.
+type StepLog = { step_id: string; distance: number; ce_score: number | null };
 type FeedbackItem = { step_id: string; helpful: boolean };
 type QueryLog = {
   id: number;
@@ -265,11 +268,11 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
                                   return (
                                     <tr key={step.step_id} className="border-b border-border/20 last:border-0">
                                       <td className="py-1.5 pr-6 font-mono text-muted-foreground/60 max-w-[180px] truncate">{step.step_id}</td>
-                                      <td className={cn("py-1.5 pr-6 font-mono text-right tabular-nums", step.distance < 0.35 ? "text-primary" : step.distance > 0.65 ? "text-destructive/70" : "")}>
+                                      <td className="py-1.5 pr-6 font-mono text-right tabular-nums">
                                         {step.distance.toFixed(3)}
                                       </td>
-                                      <td className={cn("py-1.5 pr-6 font-mono text-right tabular-nums", step.ce_score > 0 ? "text-primary" : "")}>
-                                        {step.ce_score.toFixed(3)}
+                                      <td className={cn("py-1.5 pr-6 font-mono text-right tabular-nums", step.ce_score !== null && step.ce_score > 0 ? "text-primary" : "")}>
+                                        {step.ce_score === null ? "–" : step.ce_score.toFixed(3)}
                                       </td>
                                       <td className="py-1.5 text-right">
                                         {fb ? (fb.helpful ? <span className="text-primary text-sm">↑</span> : <span className="text-destructive text-sm">↓</span>) : <span className="text-muted-foreground/30">—</span>}
@@ -330,6 +333,7 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [range, setRange] = useState<Range>("7d");
+  const { mode } = usePublicDemo();
 
   async function fetchLogs(r: Range = range) {
     setRefreshing(true);
@@ -360,6 +364,7 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
+    if (mode !== "full") return;   // the public demo doesn't serve query logs
     void Promise.resolve().then(() => fetchLogs());
     fetch("/api/tutorials")
       .then(r => r.json())
@@ -367,7 +372,7 @@ export default function AdminPage() {
         setTutorialNames(new Map(ts.map(t => [t.id, t.title])))
       )
       .catch(() => {});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function tName(id: string) {
     return tutorialNames.get(id) ?? id.slice(0, 8) + "…";
@@ -391,7 +396,7 @@ export default function AdminPage() {
 
   const allSteps = logs.flatMap(l => l.steps_returned ?? []);
   const distances = allSteps.map(s => s.distance).filter(Number.isFinite);
-  const ceScores = allSteps.map(s => s.ce_score).filter(Number.isFinite);
+  const ceScores = allSteps.map(s => s.ce_score).filter((s): s is number => Number.isFinite(s));
 
   const tutorialCounts = new Map<string, number>();
   for (const log of logs) {
@@ -417,7 +422,7 @@ export default function AdminPage() {
     <div className="flex flex-col min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-10 flex items-center gap-3 px-4 h-14 border-b border-border/60 bg-background/90 backdrop-blur-sm shrink-0">
-        <Link href="/" className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors">
+        <Link href="/" aria-label="Back to chat" className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="flex items-center gap-2">
@@ -429,7 +434,7 @@ export default function AdminPage() {
           </div>
           <span className="font-semibold text-[15px] tracking-tight">Stepwise</span>
           <span className="text-muted-foreground/40 text-sm mx-0.5">/</span>
-          <span className="text-sm text-muted-foreground">Admin</span>
+          <h1 className="text-sm text-muted-foreground">Admin</h1>
         </div>
         <div className="flex-1" />
         <Link
@@ -440,6 +445,7 @@ export default function AdminPage() {
           Coverage Gaps
         </Link>
         <div className="flex-1" />
+        {mode === "full" && <>
         <div className="flex items-center gap-0.5 rounded-lg border border-border/50 bg-card p-0.5">
           {RANGES.map(r => (
             <button
@@ -462,10 +468,18 @@ export default function AdminPage() {
           className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors disabled:opacity-40">
           <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
         </button>
+        </>}
       </header>
 
       <div className="flex-1 px-6 py-6 space-y-6 max-w-screen-xl mx-auto w-full">
-        {loading && (
+        {mode === "demo" && (
+          <DemoNotice>
+            Query logs are hidden in the public demo because they hold visitors&apos; questions.
+            Run Stepwise locally to see this dashboard.
+          </DemoNotice>
+        )}
+
+        {mode !== "demo" && loading && (
           <div className="space-y-3">
             {[56, 180, 160, 240].map((h, i) => <div key={i} className="rounded-xl skeleton w-full" style={{ height: h }} />)}
           </div>

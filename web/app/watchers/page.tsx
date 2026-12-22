@@ -6,6 +6,7 @@ import {
   ArrowLeft, Plus, Trash2, RefreshCw, Loader2, CheckCircle2,
   AlertCircle, Clock, Rss, HardDrive, FileText, Database,
 } from "lucide-react";
+import { usePublicDemo } from "@/components/public-demo";
 
 type Watcher = {
   id: string;
@@ -106,6 +107,8 @@ function WatcherCard({
   const [deleting, setDeleting] = useState(false);
   const [pollResult, setPollResult] = useState<{ jobs_queued: number } | null>(null);
 
+  const { mode } = usePublicDemo();
+
   async function handlePoll() {
     setPolling(true);
     setPollResult(null);
@@ -136,14 +139,14 @@ function WatcherCard({
           <p className="text-sm font-medium text-foreground truncate">{watcher.label}</p>
           <p className="text-[11px] font-mono text-muted-foreground/40 truncate mt-0.5">{watcher.source_id}</p>
         </div>
-        <button
+        {mode === "full" && <button
           onClick={handleDelete}
           disabled={deleting}
           className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
           title="Remove watcher"
         >
           {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-        </button>
+        </button>}
       </div>
 
       <div className="flex items-center justify-between gap-3 pt-1 border-t border-border/40">
@@ -152,14 +155,14 @@ function WatcherCard({
         </div>
         <div className="flex items-center gap-2">
           {pollResult && <PollResult result={pollResult} />}
-          <button
+          {mode === "full" && <button
             onClick={handlePoll}
             disabled={polling}
             className="flex items-center gap-1.5 h-7 px-3 rounded-lg border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] disabled:opacity-40 transition-colors"
           >
             {polling ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
             Poll
-          </button>
+          </button>}
         </div>
       </div>
     </div>
@@ -167,6 +170,7 @@ function WatcherCard({
 }
 
 export default function WatchersPage() {
+  const { mode } = usePublicDemo();
   const [watchers, setWatchers] = useState<Watcher[]>([]);
   const [loading, setLoading] = useState(true);
   const [pollingAll, setPollingAll] = useState(false);
@@ -279,7 +283,7 @@ export default function WatchersPage() {
             Watched Sources
           </h1>
           <p className="text-muted-foreground text-sm">
-            New content is detected and ingested automatically. Hit Poll to check a source right now.
+            New content is detected and ingested automatically.{mode === "full" && " Hit Poll to check a source right now."}
           </p>
           {scheduler?.running && scheduler.interval_minutes != null && (
             <div className="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full border border-primary/20 bg-primary/5">
@@ -296,7 +300,7 @@ export default function WatchersPage() {
 
         <div className="flex items-center gap-2 mt-8">
           {pollAllResult && <PollResult result={pollAllResult} />}
-          {watchers.length > 0 && (
+          {mode === "full" && watchers.length > 0 && (
             <button
               onClick={handlePollAll}
               disabled={pollingAll}
@@ -306,18 +310,18 @@ export default function WatchersPage() {
               Poll All
             </button>
           )}
-          <button
+          {mode === "full" && <button
             onClick={() => { setShowForm(v => !v); setFormError(null); }}
             className="flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Source
-          </button>
+          </button>}
         </div>
       </div>
 
       {/* Add source form */}
-      {showForm && (
+      {mode === "full" && showForm && (
         <div className="mb-8 rounded-xl border border-border/60 bg-card p-6 space-y-4 animate-fade-up">
           <h2 className="text-sm font-semibold text-foreground">New Watched Source</h2>
 
@@ -414,13 +418,13 @@ export default function WatchersPage() {
             <Rss className="h-5 w-5 text-muted-foreground" />
           </div>
           <p className="text-sm text-muted-foreground mb-4">No watched sources yet.</p>
-          <button
+          {mode === "full" && <button
             onClick={() => setShowForm(true)}
             className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
             Add your first source
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

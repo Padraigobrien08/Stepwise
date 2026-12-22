@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 
-import { proxyJson, proxyJsonBody, withQuery } from "../lib/backend.ts";
+import { clientIp, proxyJson, proxyJsonBody, withQuery } from "../lib/backend.ts";
 
 const realFetch = globalThis.fetch;
 
@@ -118,5 +118,18 @@ describe("proxyJsonBody", () => {
     assert.equal(res.status, 201);
     assert.deepEqual(await res.json(), { created: true });
     assert.deepEqual(JSON.parse(sentBody ?? ""), { name: "a" });
+  });
+});
+
+describe("clientIp", () => {
+  const req = (headers: Record<string, string>) => new Request("http://x/", { headers });
+
+  test("takes the address the proxy added, not ones the client sent", () => {
+    assert.equal(clientIp(req({ "x-forwarded-for": "1.1.1.1, 203.0.113.7" })), "203.0.113.7");
+  });
+
+  test("falls back to X-Real-IP, then to nothing", () => {
+    assert.equal(clientIp(req({ "x-real-ip": "203.0.113.8" })), "203.0.113.8");
+    assert.equal(clientIp(req({})), null);
   });
 });
