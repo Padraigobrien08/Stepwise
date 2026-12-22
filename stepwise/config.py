@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     # page, e.g. http://localhost:16686/trace/ for Jaeger. Unset: no links.
     trace_url: str | None = None
 
+    # Read-only public demo: the API serves only stepwise/api/public_mode.py's
+    # allowlist and answers 403 to everything else.
+    public_demo: bool = False
+
     frame_interval_seconds: int = 5
     embedding_model: str = "all-MiniLM-L6-v2"
     drive_token_path: Path = Path("./data/drive_token.json")

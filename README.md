@@ -341,6 +341,7 @@ Set via `.env` (see [`.env.example`](.env.example)):
 | `WATCHER_POLL_INTERVAL_MINUTES` | `30` | How often watched sources are polled |
 | `API_KEY` | *(unset)* | When set, require `X-API-Key` or `Authorization: Bearer` on all routes except `/health`, `/ready`, and `/docs` |
 | `CORS_ORIGINS` | `*` | Comma-separated allowed origins, or `*` for local dev |
+| `PUBLIC_DEMO` | `false` | Read-only public demo: the API serves only the routes listed in [`stepwise/api/public_mode.py`](stepwise/api/public_mode.py) and answers `403` to the rest |
 | `OTEL_ENABLED` | `false` | Send OpenTelemetry traces to `OTEL_EXPORTER_OTLP_ENDPOINT` (see [docs/observability.md](docs/observability.md)) |
 | `TRACE_URL` | *(unset)* | Trace viewer address the admin page appends a trace ID to, e.g. `http://localhost:16686/trace/` |
 

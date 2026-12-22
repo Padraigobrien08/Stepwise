@@ -7,13 +7,14 @@ from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
-from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from stepwise.api.middleware import APIKeyMiddleware, RequestIDMiddleware
+from stepwise.api.public_mode import public_mode_guard
 from stepwise.config import settings
 from stepwise.indexing import get_db_session
 from stepwise.indexing.indexer import check_vector_consistency
@@ -83,7 +84,10 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 
-app = FastAPI(title="Stepwise", version="0.1.0", lifespan=lifespan)
+app = FastAPI(
+    title="Stepwise", version="0.1.0", lifespan=lifespan,
+    dependencies=[Depends(public_mode_guard)],
+)
 
 
 def _canonical_url(url: str) -> str:

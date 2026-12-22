@@ -38,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stores its trace (migration `0004`). The admin page shows it in a query's
   details, as a link when `TRACE_URL` is set.
 
+- `PUBLIC_DEMO=true` makes the API read-only for a public demo: it serves an
+  allowlist of routes (reads, `/query`, `/feedback`) and answers 403 to the
+  rest, including ingestion, deletes, `/gaps` (which calls Claude) and the
+  query logs (which hold visitors' questions).
+
 ### Changed
 
 - Relational data moves from SQLite to Postgres, with the schema managed by
