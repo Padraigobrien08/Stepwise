@@ -38,6 +38,27 @@ type Message = {
   answerStreaming?: boolean;
 };
 
+/** GET /demo/status: what this visitor has left. Null when this isn't a public demo. */
+type DemoStatus = {
+  questions_left: number;
+  per_hour: number;
+  per_day: number;
+  budget_available: boolean;
+};
+
+const DEMO_MAX_QUERY_CHARS = 300;  // the API's DEMO_MAX_QUERY_CHARS default
+
+/** The message in an API refusal: a 429 carries {detail: {message}}, a 422 {detail: "..."}. */
+async function refusalMessage(res: Response): Promise<string> {
+  try {
+    const body = await res.json();
+    const detail = body?.detail;
+    if (typeof detail?.message === "string") return detail.message;
+    if (typeof detail === "string") return detail;
+  } catch {}
+  return "The question couldn't be answered. Please try again.";
+}
+
 // ── Conversation storage ──────────────────────────────────────────────────────
 
 const HISTORY_KEY = "stepwise:convHistory";
@@ -264,6 +285,21 @@ function AdminGateway() {
   );
 }
 
+// ── Public demo limits ────────────────────────────────────────────────────────
+
+function DemoLimits({ demo }: { demo: DemoStatus }) {
+  if (!demo.budget_available) {
+    return <>The demo has used today&apos;s budget for AI answers. It resets at midnight UTC.</>;
+  }
+  const left = demo.questions_left;
+  return (
+    <>
+      Live demo: Claude writes each answer. Limited to {demo.per_hour} questions an hour
+      and {demo.per_day} a day. {left === 0 ? "You have none left for now." : `${left} left.`}
+    </>
+  );
+}
+
 // ── Example prompts ───────────────────────────────────────────────────────────
 
 const EXAMPLES = [
@@ -290,6 +326,7 @@ export default function Page() {
   const [input, setInput] = useState("");
   const [scoped, setScoped] = useState<{ id: string; title: string } | null>(null);
   const [libraryId, setLibraryId] = useState(DEFAULT_LIBRARY_ID);
+  const [demo, setDemo] = useState<DemoStatus | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -297,6 +334,16 @@ export default function Page() {
   const messagesRef = useRef<Message[]>([]);
 
   useEffect(() => { setHistory(loadHistory()); }, []);
+
+  // In a public demo the API limits questions; ask how many this visitor has left.
+  function refreshDemo() {
+    fetch("/api/demo/status")
+      .then(r => r.ok ? r.json() : null)
+      .then(setDemo)
+      .catch(() => {});
+  }
+  useEffect(refreshDemo, []);
+  const outOfQuestions = demo !== null && (demo.questions_left === 0 || !demo.budget_available);
 
   // Restore the last-active workspace.
   useEffect(() => {
@@ -375,7 +422,7 @@ export default function Page() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: q, library_id: libraryId, tutorial_id: scoped?.id, top_k: 5, history: historyMsgs }),
       });
-      if (!res.ok) throw new Error("Query failed");
+      if (!res.ok) throw new Error(await refusalMessage(res));
 
       const reader = res.body!.getReader();
       const decoder = new TextDecoder();
@@ -423,6 +470,8 @@ export default function Page() {
       setMessages(prev => prev.map(m =>
         m.id === pendingId ? { ...m, loading: false, error: err instanceof Error ? err.message : "Something went wrong" } : m
       ));
+    } finally {
+      if (demo) refreshDemo();
     }
   }
 
@@ -461,7 +510,7 @@ export default function Page() {
         )}
 
         <AdminGateway />
-        <Link
+        {!demo && <Link
           href="/gaps"
           className={cn(
             "h-8 flex items-center gap-1.5 px-2.5 rounded-lg transition-colors",
@@ -470,7 +519,7 @@ export default function Page() {
           title="Coverage gaps"
         >
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-        </Link>
+        </Link>}
 
         {/* "View Library" button — explicit label */}
         <button
@@ -484,12 +533,14 @@ export default function Page() {
           <span>View Library</span>
         </button>
 
-        <button
-          onClick={() => setIngestOpen(true)}
-          className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="h-3.5 w-3.5" /><span>Add</span>
-        </button>
+        {!demo && (
+          <button
+            onClick={() => setIngestOpen(true)}
+            className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5" /><span>Add</span>
+          </button>
+        )}
       </header>
 
       {/* ── Body ── */}
@@ -536,8 +587,8 @@ export default function Page() {
                 </div>
                 <div className="flex flex-col gap-2 w-full max-w-sm">
                   {EXAMPLES.map(ex => (
-                    <button key={ex} onClick={() => submit(ex)}
-                      className="text-left text-sm text-muted-foreground px-4 py-2.5 rounded-lg border border-border/50 hover:border-primary/30 hover:text-foreground hover:bg-white/[0.03] transition-all">
+                    <button key={ex} onClick={() => submit(ex)} disabled={outOfQuestions}
+                      className="disabled:opacity-40 disabled:pointer-events-none text-left text-sm text-muted-foreground px-4 py-2.5 rounded-lg border border-border/50 hover:border-primary/30 hover:text-foreground hover:bg-white/[0.03] transition-all">
                       {ex}
                     </button>
                   ))}
@@ -581,15 +632,19 @@ export default function Page() {
                 <textarea ref={textareaRef} rows={1}
                   placeholder={scoped ? `Ask about "${scoped.title}"…` : "Ask about your tutorials…"}
                   value={input} onChange={handleInputChange}
-                  onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(input); } }}
+                  maxLength={demo ? DEMO_MAX_QUERY_CHARS : undefined}
+                  disabled={outOfQuestions}
+                  onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!outOfQuestions) submit(input); } }}
                   className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/40 resize-none outline-none leading-relaxed"
                   style={{ minHeight: "24px", maxHeight: "160px" }} />
-                <button onClick={() => submit(input)} disabled={!input.trim()}
+                <button onClick={() => submit(input)} disabled={!input.trim() || outOfQuestions} aria-label="Send"
                   className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shrink-0 hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all mb-0.5">
                   <ArrowUp className="h-4 w-4 text-black" />
                 </button>
               </div>
-              <p className="text-center text-[11px] text-muted-foreground/40 mt-2">Enter↵ to send · Shift+Enter for new line</p>
+              <p className="text-center text-[11px] text-muted-foreground/40 mt-2">
+                {demo ? <DemoLimits demo={demo} /> : "Enter↵ to send · Shift+Enter for new line"}
+              </p>
             </div>
           </div>
         </main>
