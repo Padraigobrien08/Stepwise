@@ -38,6 +38,7 @@ from stepwise.models import (
     WatcherSourceType,
 )
 from stepwise.retrieval import query_steps, query_steps_stream
+from stepwise.tracing import setup_tracing
 
 DEFAULT_LIBRARY_ID = settings.default_library_id
 
@@ -112,6 +113,7 @@ app.add_middleware(
 )
 app.add_middleware(APIKeyMiddleware)
 app.add_middleware(RequestIDMiddleware)
+setup_tracing(app)
 
 
 class IngestRequest(BaseModel):

@@ -6,6 +6,7 @@ import uuid
 from collections.abc import Generator
 
 import anthropic
+from opentelemetry import trace
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import func, select
 
@@ -13,6 +14,7 @@ from stepwise.config import settings
 from stepwise.indexing.indexer import TEXT_EMB_DIM, _get_text_model, get_db_session
 from stepwise.ml.registry import get_cross_encoder
 from stepwise.models import QueryLogDB, StepDB, TutorialDB
+from stepwise.tracing import record_claude_call, tracer
 
 log = logging.getLogger(__name__)
 
@@ -85,6 +87,7 @@ def _hypothetical_step(query: str, history: list[dict]) -> str:
         ),
         messages=messages,
     )
+    record_claude_call(trace.get_current_span(), settings.hyde_model, response.usage)
     return response.content[0].text.strip()
 
 
@@ -159,6 +162,7 @@ def _search_steps(
     return docs, metas, distances
 
 
+@tracer.start_as_current_span("stepwise.retrieve")
 def _lookup(
     query: str,
     library_id: str,
@@ -181,13 +185,20 @@ def _lookup(
     ``use_hyde=False`` embeds the query itself, so the lookup makes no Claude call
     and gives the same result every time (also for the eval harness).
     """
+    span = trace.get_current_span()
+    span.set_attribute("stepwise.hyde", use_hyde)
     t0 = time.monotonic()
 
-    hypo = _hypothetical_step(query, history) if use_hyde else query
+    if use_hyde:
+        with tracer.start_as_current_span("stepwise.hyde"):
+            hypo = _hypothetical_step(query, history)
+    else:
+        hypo = query
     t_hyde = int((time.monotonic() - t0) * 1000)
 
     t1 = time.monotonic()
-    text_embedding = _get_text_model().encode(hypo, convert_to_numpy=True).tolist()
+    with tracer.start_as_current_span("stepwise.embed"):
+        text_embedding = _get_text_model().encode(hypo, convert_to_numpy=True).tolist()
 
     # Which tutorials to search — every branch is scoped to the library.
     tutorial_ids_searched = None
@@ -198,12 +209,18 @@ def _lookup(
         tutorial_ids_searched = list(allowed_tutorial_ids)
         search_ids = tutorial_ids_searched
     else:
-        tutorial_ids_searched = _relevant_tutorial_ids(
-            text_embedding, library_id, exclude_id=tutorial_id
-        )
+        with tracer.start_as_current_span("stepwise.prefilter") as prefilter_span:
+            tutorial_ids_searched = _relevant_tutorial_ids(
+                text_embedding, library_id, exclude_id=tutorial_id
+            )
+            prefilter_span.set_attribute(
+                "stepwise.prefilter.tutorials", len(tutorial_ids_searched or [])
+            )
         search_ids = tutorial_ids_searched or None
 
-    docs, metas, distances = _search_steps(text_embedding, library_id, search_ids)
+    with tracer.start_as_current_span("stepwise.vector_search") as search_span:
+        docs, metas, distances = _search_steps(text_embedding, library_id, search_ids)
+        search_span.set_attribute("stepwise.candidates", len(docs))
     t_retrieval = int((time.monotonic() - t1) * 1000)
 
     timing = {
@@ -215,6 +232,7 @@ def _lookup(
     }
 
     if not docs:
+        span.set_attribute("stepwise.outcome", "no_candidates")
         return [], [], [], timing
 
     triples = [
@@ -222,30 +240,38 @@ def _lookup(
         for d, m, dist in zip(docs, metas, distances)
         if dist <= MAX_DISTANCE
     ]
+    span.set_attribute("stepwise.within_cutoff", len(triples))
     if not triples:
+        span.set_attribute("stepwise.outcome", "past_cutoff")
         return [], [], [], timing
 
     # Cross-encoder re-rank + relevance gate — capture scores for logging.
     # Runs for a single candidate too, so the no-answer floor can reject a lone
     # weak match instead of always surfacing it.
     try:
-        ce = _get_cross_encoder()
-        pairs = [(query, doc) for doc, _, _ in triples]
-        scores = ce.predict(pairs).tolist()
-        timing["ce_scores"] = {
-            m["step_id"]: round(float(s), 4)
-            for (_, m, _), s in zip(triples, scores)
-        }
-        ranked = sorted(zip(triples, scores), key=lambda x: x[1], reverse=True)
+        # The span records the exception, if any, before the except below catches it.
+        with tracer.start_as_current_span("stepwise.rerank") as rerank_span:
+            ce = _get_cross_encoder()
+            pairs = [(query, doc) for doc, _, _ in triples]
+            scores = ce.predict(pairs).tolist()
+            timing["ce_scores"] = {
+                m["step_id"]: round(float(s), 4)
+                for (_, m, _), s in zip(triples, scores)
+            }
+            ranked = sorted(zip(triples, scores), key=lambda x: x[1], reverse=True)
 
-        top_ce = ranked[0][1]
-        if top_ce < MIN_CE_SCORE:
-            # Best candidate is below the absolute floor — nothing here answers
-            # the query. Return no steps so the caller can say so.
-            return [], [], [], timing
-        keep_floor = max(MIN_CE_SCORE, top_ce - CE_DROP_GAP)
-        triples = [t for t, s in ranked if s >= keep_floor]
+            top_ce = ranked[0][1]
+            rerank_span.set_attribute("stepwise.rerank.top_score", float(top_ce))
+            if top_ce < MIN_CE_SCORE:
+                # Best candidate is below the absolute floor — nothing here answers
+                # the query. Return no steps so the caller can say so.
+                span.set_attribute("stepwise.outcome", "below_floor")
+                return [], [], [], timing
+            keep_floor = max(MIN_CE_SCORE, top_ce - CE_DROP_GAP)
+            triples = [t for t, s in ranked if s >= keep_floor]
+            rerank_span.set_attribute("stepwise.rerank.kept", len(triples))
     except Exception:
+        span.set_attribute("stepwise.rerank.failed", True)
         log.warning("Cross-encoder re-ranking failed, falling back to distance order")
 
     if tutorial_id:
@@ -253,6 +279,8 @@ def _lookup(
 
     triples = _dedup_results(triples)
     triples = triples[:top_k]
+    span.set_attribute("stepwise.outcome", "answered")
+    span.set_attribute("stepwise.steps_returned", len(triples))
 
     docs_f, metas_f, dists_f = zip(*triples)
     return list(docs_f), list(metas_f), list(dists_f), timing
@@ -404,19 +432,33 @@ def query_steps_stream(
 
     t_synth = time.monotonic()
     answer_parts: list[str] = []
-    with _get_client().messages.stream(
-        model=settings.synthesis_model,
-        max_tokens=300,
-        system=(
-            "You are a tutorial assistant. Answer the user's question in 1-3 sentences "
-            "using ONLY the provided context steps. Be direct. "
-            "If the steps don't answer the question, say so clearly."
-        ),
-        messages=messages,
-    ) as stream:
-        for text in stream.text_stream:
-            answer_parts.append(text)
-            yield f"data: {json.dumps({'type': 'token', 'text': text})}\n\n"
+    # Not start_as_current_span: the server resumes this generator in a new context
+    # for each chunk, and a span made current in one can't be detached in another.
+    synth_span = tracer.start_span("stepwise.synthesis")
+    try:
+        with _get_client().messages.stream(
+            model=settings.synthesis_model,
+            max_tokens=300,
+            system=(
+                "You are a tutorial assistant. Answer the user's question in 1-3 sentences "
+                "using ONLY the provided context steps. Be direct. "
+                "If the steps don't answer the question, say so clearly."
+            ),
+            messages=messages,
+        ) as stream:
+            for text in stream.text_stream:
+                answer_parts.append(text)
+                yield f"data: {json.dumps({'type': 'token', 'text': text})}\n\n"
+            record_claude_call(
+                synth_span, settings.synthesis_model, stream.get_final_message().usage
+            )
+    except Exception as exc:
+        synth_span.record_exception(exc)
+        synth_span.set_status(trace.Status(trace.StatusCode.ERROR))
+        raise
+    finally:
+        # Also runs if the client disconnects mid-answer (GeneratorExit at a yield).
+        synth_span.end()
 
     latency_synthesis = int((time.monotonic() - t_synth) * 1000)
     total_latency = int((time.monotonic() - t_start) * 1000)
@@ -453,16 +495,18 @@ def query_steps(
     )
     messages = _build_synthesis_messages(context, query, history)
     t_synth = time.monotonic()
-    response = _get_client().messages.create(
-        model=settings.synthesis_model,
-        max_tokens=300,
-        system=(
-            "You are a tutorial assistant. Answer the user's question in 1-3 sentences "
-            "using ONLY the provided context steps. Be direct. "
-            "If the steps don't answer the question, say so clearly."
-        ),
-        messages=messages,
-    )
+    with tracer.start_as_current_span("stepwise.synthesis") as synth_span:
+        response = _get_client().messages.create(
+            model=settings.synthesis_model,
+            max_tokens=300,
+            system=(
+                "You are a tutorial assistant. Answer the user's question in 1-3 sentences "
+                "using ONLY the provided context steps. Be direct. "
+                "If the steps don't answer the question, say so clearly."
+            ),
+            messages=messages,
+        )
+        record_claude_call(synth_span, settings.synthesis_model, response.usage)
     answer = response.content[0].text.strip()
     latency_synthesis = int((time.monotonic() - t_synth) * 1000)
     _write_query_log(query, library_id, tutorial_id, history, metas, distances, timing,

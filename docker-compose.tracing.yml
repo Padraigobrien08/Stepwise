@@ -1,0 +1,21 @@
+# Tracing overlay: Jaeger, and OpenTelemetry switched on in the API.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.tracing.yml up
+#   open http://localhost:16686   (service: stepwise-api)
+#
+# Jaeger keeps traces in memory, so they are gone when it restarts.
+services:
+  api:
+    environment:
+      OTEL_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    depends_on:
+      jaeger:
+        condition: service_started
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686"  # web UI
+      - "4318:4318"    # OTLP over HTTP, for an API run outside Docker
+    restart: unless-stopped
