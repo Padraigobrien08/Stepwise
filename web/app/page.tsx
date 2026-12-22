@@ -147,7 +147,7 @@ function ResizeHandle({ isOpen, onToggle, onResize }: {
       onMouseDown={handleMouseDown}
       onClick={handleClick}
       className={cn(
-        "relative flex-shrink-0 w-[5px] flex items-center justify-center group",
+        "relative flex-shrink-0 w-[5px] hidden md:flex items-center justify-center group",
         "hover:bg-primary/10 transition-colors duration-150 z-10",
         isOpen ? "cursor-col-resize" : "cursor-pointer"
       )}
@@ -334,6 +334,14 @@ export default function Page() {
   const messagesRef = useRef<Message[]>([]);
 
   useEffect(() => { setHistory(loadHistory()); }, []);
+
+  // On a phone both sidebars would leave the chat ~120px wide: start closed.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      setLeftOpen(false);
+      setRightOpen(false);
+    }
+  }, []);
 
   // In a public demo the API limits questions; ask how many this visitor has left.
   function refreshDemo() {
@@ -524,13 +532,14 @@ export default function Page() {
         {/* "View Library" button — explicit label */}
         <button
           onClick={() => setRightOpen(v => !v)}
+          aria-label="View library"
           className={cn(
             "h-8 flex items-center gap-1.5 px-3 rounded-lg text-sm font-medium transition-colors",
             rightOpen ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
           )}
         >
           <BookOpen className="h-3.5 w-3.5" />
-          <span>View Library</span>
+          <span className="hidden sm:inline">View Library</span>
         </button>
 
         {!demo && (
