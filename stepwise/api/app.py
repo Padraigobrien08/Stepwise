@@ -1,5 +1,6 @@
 import logging
 import re
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from stepwise.ingestion.tasks import (
 )
 from stepwise.ingestion.youtube import _extract_video_id
 from stepwise.logging_config import setup_logging
+from stepwise.ml.registry import warm_query_models
 from stepwise.models import (
     EvalCaseResultDB,
     EvalRunDB,
@@ -60,6 +62,8 @@ MAX_TOTAL_UPLOAD_BYTES = 200 * 1024 * 1024   # 200 MB per request
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     setup_logging()
+    # In the background, so /health answers while a fresh container downloads them.
+    threading.Thread(target=warm_query_models, name="warm-query-models", daemon=True).start()
     with get_db_session() as session:
         now = datetime.now(timezone.utc)
         session.query(JobDB).filter(
