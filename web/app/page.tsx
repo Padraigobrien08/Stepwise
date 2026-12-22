@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { PanelLeft, BookOpen, Plus, ArrowUp, Clock, ExternalLink, Loader2, ThumbsUp, ThumbsDown, BarChart2, AlertTriangle } from "lucide-react";
+import { PanelLeft, BookOpen, Plus, ArrowUp, Clock, ExternalLink, Loader2, ThumbsUp, ThumbsDown, BarChart2, AlertTriangle, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HistorySidebar, type ConvSummary } from "@/components/history-sidebar";
 import { LibrarySidebar } from "@/components/library-sidebar";
@@ -503,6 +503,14 @@ export default function Page() {
         )}
 
         {mode === "full" && <AdminGateway />}
+        <Link
+          href="/eval"
+          aria-label="Eval runs"
+          title="Eval runs"
+          className="h-8 flex items-center gap-1.5 px-2.5 rounded-lg transition-colors text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+        >
+          <FlaskConical className="h-3.5 w-3.5 shrink-0" />
+        </Link>
         {mode === "full" && <Link
           href="/gaps"
           className={cn(
