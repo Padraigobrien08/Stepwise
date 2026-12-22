@@ -166,7 +166,7 @@ export default function GapsPage() {
               Re-analyse
             </button>
           )}
-          {state.phase !== "done" && state.phase !== "loading" && (
+          {state.phase === "error" && (
             <button
               onClick={() => runAnalysis(false)}
               className="flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"
