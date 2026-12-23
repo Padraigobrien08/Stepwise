@@ -427,6 +427,23 @@ def _build_synthesis_messages(context: str, query: str, history: list[dict]) -> 
     return messages
 
 
+# The chat page shows these markers as source numbers. Only the streaming path
+# uses them: query_steps feeds the Zendesk app, which would show raw "[1]"s.
+CITED_SYSTEM_PROMPT = (
+    "You are a tutorial assistant. Answer the user's question in 1-3 sentences "
+    "using ONLY the numbered context steps. Be direct. After each claim, add the "
+    "number of the step that supports it in square brackets, like [2]; use only "
+    "numbers from the context. Put code, keys, file names, environment variables "
+    "and HTTP headers in backticks. If the steps don't answer the question, say "
+    "so clearly and cite nothing."
+)
+
+
+def _cited_context(docs: list[str]) -> str:
+    """Context steps numbered 1..n in the order returned, the numbers the page shows."""
+    return "\n".join(f"[{i}] {doc}" for i, doc in enumerate(docs, 1))
+
+
 # ── Public API ────────────────────────────────────────────────────────────────
 
 def query_steps_stream(
@@ -457,11 +474,7 @@ def query_steps_stream(
     steps_out = _build_steps_out(docs, metas, tutorial_info, distances, timing.get("ce_scores", {}))
     yield f"data: {json.dumps({'type': 'steps', 'steps': steps_out})}\n\n"
 
-    context = "\n".join(
-        f"Step {m['step_number']} [{m.get('timestamp_start', 0):.0f}s]: {doc}"
-        for doc, m in zip(docs, metas)
-    )
-    messages = _build_synthesis_messages(context, query, history)
+    messages = _build_synthesis_messages(_cited_context(docs), query, history)
 
     t_synth = time.monotonic()
     answer_parts: list[str] = []
@@ -472,11 +485,7 @@ def query_steps_stream(
         with _get_client().messages.stream(
             model=settings.synthesis_model,
             max_tokens=300,
-            system=(
-                "You are a tutorial assistant. Answer the user's question in 1-3 sentences "
-                "using ONLY the provided context steps. Be direct. "
-                "If the steps don't answer the question, say so clearly."
-            ),
+            system=CITED_SYSTEM_PROMPT,
             messages=messages,
         ) as stream:
             for text in stream.text_stream:
