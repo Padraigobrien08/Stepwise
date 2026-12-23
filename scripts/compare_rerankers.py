@@ -65,7 +65,7 @@ def main() -> None:
     steps = [(t.meta["video_id"], f"{s.title}. {s.description}", s.step_number)
              for t, _images in read() for s in t.steps]
     encode = _get_text_model().encode
-    step_vectors = encode([text for _, text in steps], normalize_embeddings=True)
+    step_vectors = encode([text for _, text, _ in steps], normalize_embeddings=True)
     query_vectors = encode([q["ticket"] for q in queries], normalize_embeddings=True)
     nearest = np.argsort(-query_vectors @ step_vectors.T, axis=1)[:, :FETCH_K]
 

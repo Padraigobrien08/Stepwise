@@ -310,7 +310,34 @@ because accuracy is now measured by step. That decision was made knowing
 the current model, and qualifies. `MiniLM-L12` and `bge-reranker-base` are within 1
 of the current model. Of the target questions, v2-m3 recovers q22.
 
-**Result:** pending.
+**Result: v2-m3 meets the rule.** Full numbers, with every question's ranks, are in
+`docs/eval/reranker_comparison.json`.
+
+| Model | Step hits (of 36) | Held-out AUC | ms per search |
+| --- | --- | --- | --- |
+| MiniLM-L6 (current) | 28 | 0.779 | 53 |
+| MiniLM-L12 | 28 | 0.783 | 102 |
+| bge-reranker-base | 27 | 0.787 | 315 |
+| bge-reranker-v2-m3 | 30 | 0.829 | 1015 |
+
+- **Gains:** q38 moves its answering step from rank 12 to 3, and q44 from 10 to 3.
+  Six more questions move their answering step up to rank 1 (q04, q05, q15, q21,
+  q29, q41). q14 improves from 9 to 6, still outside the top 5.
+- **Losses:** q19 goes from 2 to 3 and q42 from 1 to 2, both still hits.
+- **Prediction:** right that v2-m3 gets the most step hits and qualifies, and that
+  the other two stay within 1. Wrong about q22. Its answering step is 29th nearest,
+  so it isn't among the 15 any re-ranker sees; the fetch experiment had already
+  shown that. q25 and q45 are out of reach for the same reason.
+- The current model's AUC matches the 21 Dec run exactly (0.865 and 0.779), so the
+  comparison reproduces.
+
+**What this does not decide.** It leaves out the score gates and runs on a laptop.
+Switching is its own change, and must still:
+- re-set `MIN_CE_SCORE` and `CE_DROP_GAP` on v2-m3's score scale;
+- pass the full eval with no verdict worse, the no-answer questions included;
+- check the speed on the deploy host, which is likely slower than this laptop.
+
+If any of these fails, the current model stays.
 
 ## Remaining failure modes
 
