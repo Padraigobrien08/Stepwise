@@ -1,0 +1,102 @@
+// Pure logic behind the answer view: source numbers, per-tutorial groups, and the
+// video strip. No React here, so it is tested directly in tests/answer.test.ts.
+
+/** The fields of a returned step this module reads. */
+export type AnswerStep = {
+  step_id: string;
+  tutorial_id: string;
+  source_type?: string;
+  video_id?: string | null;
+  source_url?: string;
+  timestamp_start: number | null;
+  timestamp_end: number | null;
+};
+
+export type Numbered<S> = S & { n: number };
+
+export type TutorialGroup<S> = { tutorialId: string; steps: Numbered<S>[] };
+
+/** Questions the demo library answers in full (q05, q33, q02 in scripts/eval_queries.json). */
+export const EXAMPLE_QUESTIONS = [
+  "How do I verify webhook signatures?",
+  "Can I get paid out once a week instead of every day?",
+  "Where do I get my publishable and secret keys?",
+];
+
+/**
+ * Number the steps 1..n in the order the API returned them (the order the answer
+ * will cite them in), then group them by tutorial, tutorials in order of first
+ * appearance and each tutorial's steps by number.
+ */
+export function groupByTutorial<S extends AnswerStep>(steps: S[]): TutorialGroup<S>[] {
+  const groups = new Map<string, Numbered<S>[]>();
+  steps.forEach((step, i) => {
+    const list = groups.get(step.tutorial_id) ?? [];
+    list.push({ ...step, n: i + 1 });
+    groups.set(step.tutorial_id, list);
+  });
+  return [...groups].map(([tutorialId, list]) => ({ tutorialId, steps: list }));
+}
+
+/**
+ * Whether a step's times are real video times. Screenshot and Notion steps have
+ * none (Notion's are made up at 60 seconds each), so they get no strip or time link.
+ */
+export function hasVideoTimes(step: AnswerStep): boolean {
+  return (step.source_type === "youtube" || step.source_type === "video") && step.timestamp_start != null;
+}
+
+export const STRIP_LEAD_S = 33;
+export const STRIP_TAIL_S = 32;
+
+export type StripSection = { n: number; stepId: string; left: number; width: number };
+export type Strip = { start: number; end: number; sections: StripSection[] };
+
+/**
+ * The part of the video an answer used: from 33 s before the first step to 32 s
+ * after the last, kept within the video. Each step becomes a section at its real
+ * start and end, as percentages of that window. A step without an end time is
+ * drawn up to the next step's start, or as a point if it is last.
+ * Returns null when any step lacks video times.
+ */
+export function stripFor<S extends AnswerStep>(steps: Numbered<S>[], lengthS?: number | null): Strip | null {
+  if (steps.length === 0 || !steps.every(hasVideoTimes)) return null;
+  const byStart = [...steps].sort((a, b) => a.timestamp_start! - b.timestamp_start!);
+  const spans = byStart.map((s, i) => {
+    const start = s.timestamp_start!;
+    const end = s.timestamp_end ?? byStart[i + 1]?.timestamp_start ?? start;
+    return { s, start, end: Math.max(end, start) };
+  });
+  const first = spans[0].start;
+  const last = Math.max(...spans.map(x => x.end));
+  const start = Math.max(0, first - STRIP_LEAD_S);
+  const videoEnd = lengthS != null && lengthS >= last ? lengthS : Infinity;
+  const end = Math.min(last + STRIP_TAIL_S, videoEnd);
+  const width = end - start || 1;
+  return {
+    start,
+    end,
+    sections: spans.map(({ s, start: a, end: b }) => ({
+      n: s.n,
+      stepId: s.step_id,
+      left: ((a - start) / width) * 100,
+      width: ((b - a) / width) * 100,
+    })),
+  };
+}
+
+/** 75 -> "1:15", 3725 -> "1:02:05". */
+export function fmtTime(secs: number): string {
+  const t = Math.max(0, Math.floor(secs));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const ss = s.toString().padStart(2, "0");
+  return h ? `${h}:${m.toString().padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** A link that opens the video at the step, or null when there is none to open. */
+export function videoUrl(step: AnswerStep): string | null {
+  if (!hasVideoTimes(step)) return null;
+  const ts = Math.round(step.timestamp_start ?? 0);
+  if (step.source_type === "youtube" && step.video_id) return `https://youtu.be/${step.video_id}?t=${ts}`;
+  return null;
+}
