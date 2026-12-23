@@ -92,12 +92,13 @@ function TutorialEvidence({ steps, openId, onOpen, question, libraryId }: {
   const range = strip && `${fmtTime(strip.start)} to ${fmtTime(strip.end)}${length != null ? ` of ${fmtTime(length)}` : ""}`;
 
   return (
-    <section aria-label={`From ${first.tutorial_title ?? "a tutorial"}`} className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-        <Link href={`/tutorials/${first.tutorial_id}`}
-          className="text-[15px] font-semibold underline underline-offset-4 decoration-input">
-          {first.tutorial_title ?? "Tutorial"}
-        </Link>
+        <h3 className="text-[15px] font-semibold">
+          <Link href={`/tutorials/${first.tutorial_id}`} className="underline underline-offset-4 decoration-input">
+            {first.tutorial_title ?? "Tutorial"}
+          </Link>
+        </h3>
         {range && <span className="text-sm tabular-nums text-muted-foreground">{range}</span>}
       </div>
 
@@ -120,7 +121,7 @@ function TutorialEvidence({ steps, openId, onOpen, question, libraryId }: {
             onToggle={() => onOpen(openId === s.step_id ? null : s.step_id)} question={question} libraryId={libraryId} />
         ))}
       </ol>
-    </section>
+    </div>
   );
 }
 
