@@ -157,7 +157,10 @@ def _search_steps(
                 "step_number": step.step_number,
                 "step_id": step.id,
                 "timestamp_start": step.timestamp_start or 0,
+                "timestamp_end": step.timestamp_end,
                 "visual_reference": step.visual_reference or "",
+                "title": step.title,
+                "description": step.description,
             })
             distances.append(d)
     return docs, metas, distances
@@ -309,6 +312,17 @@ def _fetch_tutorial_info(metas: list[dict]) -> dict[str, dict]:
     unique_ids = list({m["tutorial_id"] for m in metas})
     info: dict[str, dict] = {}
     with get_db_session() as session:
+        # Every step of each tutorial, not just the retrieved ones. No video length
+        # is stored, so the last step's end time stands in for it: a lower bound,
+        # and None when the tutorial has no times (screenshots, Notion).
+        stats = {
+            tid: (count, last_end)
+            for tid, count, last_end in session.execute(
+                select(StepDB.tutorial_id, func.count(), func.max(StepDB.timestamp_end))
+                .where(StepDB.tutorial_id.in_(unique_ids))
+                .group_by(StepDB.tutorial_id)
+            )
+        }
         for tid in unique_ids:
             t = session.get(TutorialDB, tid)
             if t:
@@ -318,6 +332,8 @@ def _fetch_tutorial_info(metas: list[dict]) -> dict[str, dict]:
                     "source_url": t.source_url,
                     "source_type": t.source_type,
                     "video_id": video_id,
+                    "tutorial_step_count": stats.get(tid, (0, None))[0],
+                    "tutorial_length_s": stats.get(tid, (0, None))[1],
                 }
     return info
 
@@ -335,8 +351,11 @@ def _build_steps_out(
             "step_id": m["step_id"],
             "tutorial_id": m["tutorial_id"],
             "timestamp_start": m.get("timestamp_start"),
+            "timestamp_end": m.get("timestamp_end"),
             "visual_reference": m.get("visual_reference") or None,
             "text": doc,
+            "title": m.get("title"),
+            "description": m.get("description"),
             "distance": round(float(dist), 4),
             "ce_score": ce_scores.get(m["step_id"]),
             **tutorial_info.get(m["tutorial_id"], {}),

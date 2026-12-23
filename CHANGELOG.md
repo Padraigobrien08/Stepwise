@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Query results carry each step's `title`, `description` and `timestamp_end`,
+  and its tutorial's `tutorial_step_count` and `tutorial_length_s` (the last
+  step's end time, `null` without video), for the chat page's video strips.
+  Fields are only added; `text` and `timestamp_start` are unchanged.
+
 - Eval runs are saved to Postgres (migration `0003`). `scripts/run_eval.py`
   stores each auto-scored run with its metrics, config, git sha and the queries
   file's sha256, plus one row per query; `--no-save` skips it. `GET /eval/runs`
