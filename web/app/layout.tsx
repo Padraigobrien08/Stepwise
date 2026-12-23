@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { DemoBanner } from "@/components/demo-banner";
 import { PublicDemoProvider } from "@/components/public-demo";
+import { ThemeProvider } from "@/components/theme-provider";
 
 // Self-hosted so the production build never reaches out to Google Fonts,
 // which hangs in network-restricted build environments. Latin subsets from
@@ -30,12 +31,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${hankenGrotesk.variable} ${sourceSerif.variable} h-full`}>
+    <html lang="en" className={`${hankenGrotesk.variable} ${sourceSerif.variable} h-full`} suppressHydrationWarning>
       <body className="h-full bg-background text-foreground font-sans antialiased">
-        <DemoBanner />
-        <PublicDemoProvider>
-          <main>{children}</main>
-        </PublicDemoProvider>
+        <ThemeProvider>
+          <DemoBanner />
+          <PublicDemoProvider>
+            <main>{children}</main>
+          </PublicDemoProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
