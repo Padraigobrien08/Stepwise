@@ -24,9 +24,14 @@ export type DemoStep = {
   source_url: string;
   source_type: string;
   video_id: string | null;
+  tutorial_step_count: number;
+  tutorial_length_s: number | null;
   timestamp_start: number | null;
+  timestamp_end: number | null;
   visual_reference: string | null;
   text: string;
+  title: string | null;
+  description: string | null;
 };
 
 export type DemoQuestion = {
