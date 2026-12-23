@@ -248,6 +248,12 @@ only. Newer runs can't be compared with this table.
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable
   questions get a step from the right tutorial and 25 get a step that answers them
   (19 at rank 1). q14, q19, q22 and q25 get only the right tutorial.
+- **HyDE finds the tutorial more often but the step less often.** One HyDE run on the
+  same day: 27 of 36 PASS (25 without HyDE), but only 22 of 36 got an answering step
+  (25 without). q05, q13, q15 and q21 lost their answering step with HyDE, and q08
+  gained one. A hypothetical answer seems to land near a tutorial's generic setup
+  steps rather than the specific one. HyDE runs differ by up to three questions, so
+  this needs three runs before anything is changed on the strength of it.
 - **q05 "verify webhook signatures" with HyDE.** The webhooks
   tutorial's step 10, "Construct and Verify the Stripe Event", answers it, but with
   HyDE the three steps fetched were about storing the signing secret, so both
