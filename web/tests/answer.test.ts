@@ -8,8 +8,11 @@ import {
   fmtTime,
   groupByTutorial,
   hasVideoTimes,
+  parseAnswer,
+  stripCitations,
   stripFor,
   videoUrl,
+  type AnswerPart,
   type AnswerStep,
 } from "../lib/answer.ts";
 
@@ -93,4 +96,35 @@ test("every example question is one the library answers", () => {
     assert.ok(match, `"${q}" is not in scripts/eval_queries.json`);
     assert.equal(match.coverage, "full", `"${q}" has coverage ${match.coverage}`);
   }
+});
+
+const cites = (parts: AnswerPart[]) => parts.filter(p => p.kind === "cite").map(p => (p as { n: number }).n);
+const plain = (parts: AnswerPart[]) => parts.map(p => p.kind === "cite" ? `<${p.n}>` : p.kind === "code" ? `\`${p.text}\`` : p.text).join("");
+
+test("source numbers become parts; numbers with no step are dropped with their space", () => {
+  const parts = parseAnswer("Copy the secret [1]. Paste it [2, 3] then restart [9].", 3);
+  assert.deepEqual(cites(parts), [1, 2, 3]);
+  assert.equal(plain(parts), "Copy the secret <1>. Paste it <2><3> then restart.");
+});
+
+test("a marker inside a code term is code, not a source number", () => {
+  const parts = parseAnswer("Read `args[1]` first [1].", 2);
+  assert.deepEqual(parts.filter(p => p.kind === "code"), [{ kind: "code", text: "args[1]" }]);
+  assert.deepEqual(cites(parts), [1]);
+});
+
+test("a marker split across streamed tokens is hidden until it is complete", () => {
+  assert.equal(plain(parseAnswer("Open settings [", 2, true)), "Open settings");
+  assert.equal(plain(parseAnswer("Open settings [1,", 2, true)), "Open settings");
+  assert.equal(plain(parseAnswer("Open settings [1]", 2, true)), "Open settings <1>");
+  // Once streaming ends, a stray bracket is the model's text and is shown.
+  assert.equal(plain(parseAnswer("Open settings [", 2)), "Open settings [");
+});
+
+test("a repeated number in one marker is shown once", () => {
+  assert.deepEqual(cites(parseAnswer("Do it [2, 2].", 2)), [2]);
+});
+
+test("stripCitations removes markers but not code", () => {
+  assert.equal(stripCitations("Copy the secret [1]. Use `args[1]` [2, 3]."), "Copy the secret. Use `args[1]`.");
 });

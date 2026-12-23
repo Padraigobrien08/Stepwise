@@ -1,0 +1,75 @@
+{
+  "run_at": "2026-12-23T21:27:07+00:00",
+  "model": "claude-haiku-4-5",
+  "system_prompt": "You are a tutorial assistant. Answer the user's question in 1-3 sentences using ONLY the numbered context steps. Be direct. After each claim, add the number of the step that supports it in square brackets, like [2]; use only numbers from the context. Put code, keys, file names, environment variables and HTTP headers in backticks. If the steps don't answer the question, say so clearly and cite nothing.",
+  "questions": 2,
+  "cost_usd": 0.0026,
+  "summary": {
+    "cites": 2,
+    "in_range": 2,
+    "refusal": 0,
+    "refusal_cites_nothing": 2
+  },
+  "results": [
+    {
+      "id": "q01",
+      "coverage": "full",
+      "question": "How do I find my API keys?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Enable Test Mode and Retrieve API Keys. Verify that the 'Test mode' toggle is enabled in the top navigation bar. Then navigate to Developers \u2192 API Keys, copy your Publishable Key, and reveal and copy your Secret Key."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Retrieve Your Stripe Secret Key. In the Stripe Dashboard, ensure Test mode is enabled, then navigate to Developers > API Keys. Reveal your Secret key and copy it to your clipboard \u2014 keep this key private as it grants full API access."
+        },
+        {
+          "n": 3,
+          "tutorial": "How to Build an App With Claude Code - Full Tutorial for Beginners",
+          "text": "Connect the Hostinger Extension to Your Account in Cursor. In Cursor, open the extensions/connectors panel via the toolbar dropdown, locate the Hostinger extension, paste your API token into the 'API TOKEN' field, and click 'Connect'. Verify the connection status updates to active."
+        }
+      ],
+      "answer": "To find your API keys, enable Test Mode in the top navigation bar, then navigate to Developers \u2192 API Keys where you can copy your Publishable Key and reveal and copy your Secret Key [1]. Make sure to keep your Secret Key private as it grants full API access [2].",
+      "numbers": [
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001257
+    },
+    {
+      "id": "q02",
+      "coverage": "full",
+      "question": "Where do I get my publishable and secret keys?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Enable Test Mode and Retrieve API Keys. Verify that the 'Test mode' toggle is enabled in the top navigation bar. Then navigate to Developers \u2192 API Keys, copy your Publishable Key, and reveal and copy your Secret Key."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Retrieve Your Stripe Secret Key. In the Stripe Dashboard, ensure Test mode is enabled, then navigate to Developers > API Keys. Reveal your Secret key and copy it to your clipboard \u2014 keep this key private as it grants full API access."
+        }
+      ],
+      "answer": "You can get your publishable and secret keys by enabling Test Mode in the top navigation bar, then navigating to Developers \u2192 API Keys in the Stripe Dashboard [1]. Your Publishable Key and Secret Key will both be available there, though you should reveal the Secret Key first before copying it [1], and remember to keep your Secret Key private as it grants full API access [2].",
+      "numbers": [
+        1,
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001305
+    }
+  ]
+}

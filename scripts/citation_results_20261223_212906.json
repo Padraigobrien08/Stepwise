@@ -1,0 +1,1123 @@
+{
+  "run_at": "2026-12-23T21:29:06+00:00",
+  "model": "claude-haiku-4-5",
+  "system_prompt": "You are a tutorial assistant. Answer the user's question in 1-3 sentences using ONLY the numbered context steps. Be direct. After each claim, add the number of the step that supports it in square brackets, like [2]; use only numbers from the context. Put code, keys, file names, environment variables and HTTP headers in backticks. If the steps don't answer the question, say so clearly and cite nothing.",
+  "questions": 36,
+  "cost_usd": 0.044,
+  "summary": {
+    "cites": 29,
+    "in_range": 36,
+    "refusal": 7,
+    "refusal_cites_nothing": 31
+  },
+  "results": [
+    {
+      "id": "q01",
+      "coverage": "full",
+      "question": "How do I find my API keys?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Enable Test Mode and Retrieve API Keys. Verify that the 'Test mode' toggle is enabled in the top navigation bar. Then navigate to Developers \u2192 API Keys, copy your Publishable Key, and reveal and copy your Secret Key."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Retrieve Your Stripe Secret Key. In the Stripe Dashboard, ensure Test mode is enabled, then navigate to Developers > API Keys. Reveal your Secret key and copy it to your clipboard \u2014 keep this key private as it grants full API access."
+        },
+        {
+          "n": 3,
+          "tutorial": "How to Build an App With Claude Code - Full Tutorial for Beginners",
+          "text": "Connect the Hostinger Extension to Your Account in Cursor. In Cursor, open the extensions/connectors panel via the toolbar dropdown, locate the Hostinger extension, paste your API token into the 'API TOKEN' field, and click 'Connect'. Verify the connection status updates to active."
+        }
+      ],
+      "answer": "To find your API keys, enable Test Mode in the top navigation bar, then navigate to **Developers \u2192 API Keys** where you can copy your Publishable Key and reveal and copy your Secret Key [1]. Make sure to keep your Secret Key private as it grants full API access [2].",
+      "numbers": [
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001267
+    },
+    {
+      "id": "q02",
+      "coverage": "full",
+      "question": "Where do I get my publishable and secret keys?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Enable Test Mode and Retrieve API Keys. Verify that the 'Test mode' toggle is enabled in the top navigation bar. Then navigate to Developers \u2192 API Keys, copy your Publishable Key, and reveal and copy your Secret Key."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Retrieve Your Stripe Secret Key. In the Stripe Dashboard, ensure Test mode is enabled, then navigate to Developers > API Keys. Reveal your Secret key and copy it to your clipboard \u2014 keep this key private as it grants full API access."
+        }
+      ],
+      "answer": "To get your publishable and secret keys, navigate to Developers \u2192 API Keys in the Stripe Dashboard while Test mode is enabled [1]. Your Publishable Key and Secret Key are both displayed there \u2014 copy your Publishable Key and reveal and copy your Secret Key, keeping the Secret Key private since it grants full API access [1][2].",
+      "numbers": [
+        1,
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.00106
+    },
+    {
+      "id": "q03",
+      "coverage": "full",
+      "question": "How do I set up a webhook endpoint?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Add a Production Webhook Endpoint in Stripe. In the Stripe Dashboard, go to Developers > Webhooks and click 'Add endpoint' (not a local listener). Enter your production HTTPS URL (e.g., `https://yourdomain.com/api/webhook`), confirm 'Events on your account' is selected, and verify the API version matches your code."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Create the Webhook Route File. Inside your project's `app/api` folder, create a new folder called `webhook`, then create a file named `route.ts` inside it. This is where all Stripe webhook handler logic will be written."
+        }
+      ],
+      "answer": "To set up a webhook endpoint, first add a Production Webhook Endpoint in Stripe by going to Developers > Webhooks in the Stripe Dashboard and clicking 'Add endpoint', then entering your production HTTPS URL (e.g., `https://yourdomain.com/api/webhook`) and verifying the API version matches your code [1]. Next, create the webhook route file by making a `webhook` folder inside `app/api` and creating a `route.ts` file inside it where your Stripe webhook handler logic will be written [2].",
+      "numbers": [
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001528
+    },
+    {
+      "id": "q04",
+      "coverage": "full",
+      "question": "My webhook events aren't arriving \u2014 how do I debug?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Return a 200 OK Response. At the end of the POST function, add `return new NextResponse('ok', { status: 200 });`. This acknowledges receipt of the webhook event to Stripe \u2014 without it, Stripe will treat the delivery as failed and retry."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Extract the Checkout Session from the Event. After the try/catch block in `route.ts`, declare `const session = event.data.object as Stripe.Checkout.Session;`. This gives you typed access to the checkout session data from the incoming webhook payload."
+        },
+        {
+          "n": 3,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Verify Webhook Events Fire Successfully. Watch the Stripe CLI terminal \u2014 you should see events such as `invoice.paid` and `checkout.session.completed` appear, each returning a `[200] POST` response to `http://localhost:3000/api/webhook`. Also check the Stripe Dashboard webhook logs to confirm 200 responses."
+        },
+        {
+          "n": 4,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Construct and Verify the Stripe Event. Declare `let event: Stripe.Event;` before a try/catch block. Inside the `try`, assign `event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!);`. In the `catch`, return `new NextResponse('Invalid signature', { status: 400 })` to reject unverified requests."
+        },
+        {
+          "n": 5,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Understand What Stripe Webhooks Are. Stripe webhooks allow you to trigger real-time events from Stripe. When a specified event occurs (e.g., a customer purchases a product or subscription), it fires a custom function you define \u2014 such as sending a confirmation email. Review the official docs at docs.stripe.com/webhooks for an overview."
+        }
+      ],
+      "answer": "Check the Stripe CLI terminal to see if events like `invoice.paid` and `checkout.session.completed` are appearing with `[200] POST` responses to `http://localhost:3000/api/webhook` [3], and also verify the Stripe Dashboard webhook logs to confirm 200 responses are being recorded [3]. If events aren't showing up, ensure you've correctly verified the webhook signature using `stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!)` and are returning a `200 OK` response [1][4].",
+      "numbers": [
+        3,
+        3,
+        1,
+        4
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.00181
+    },
+    {
+      "id": "q05",
+      "coverage": "full",
+      "question": "How do I verify webhook signatures?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Store the Webhook Secret in Your .env File. Paste the copied webhook signing secret into your `.env` file as `STRIPE_WEBHOOK_SECRET=whsec_...`. Verify the variable name exactly matches `process.env.STRIPE_WEBHOOK_SECRET` in your route handler to avoid mismatches."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Obtain Your Webhook Signing Secret from Stripe. In the Stripe Dashboard (Test mode), go to Developers > Webhooks and click 'Add a local listener'. Copy the webhook signing secret (beginning with `whsec_`) displayed on that page."
+        },
+        {
+          "n": 3,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Save the Endpoint and Update Your Production Webhook Secret. Click 'Add endpoint' to save. Stripe will generate a new production webhook signing secret \u2014 copy it and update your production environment variable (`STRIPE_WEBHOOK_SECRET`) to use this new value instead of the local test secret."
+        }
+      ],
+      "answer": "The context steps provided don't contain information about how to verify webhook signatures. The steps cover storing and obtaining the webhook secret, but not the actual verification process itself.",
+      "numbers": [],
+      "cites": false,
+      "in_range": true,
+      "refusal": true,
+      "refusal_cites_nothing": true,
+      "cost": 0.001146
+    },
+    {
+      "id": "q06",
+      "coverage": "partial",
+      "question": "How do I create a subscription plan?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Add a Product or Subscription (Products or Subscriptions type only). If you selected 'Products or subscriptions', click the product search field and type to find an existing product or click '+ Add new product' to create one. Once selected, set the desired quantity \u2014 the preview panel will automatically update to reflect the total."
+        },
+        {
+          "n": 2,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Select a Payment Link Type. On the 'Create a payment link' page, click the 'Select type' dropdown to choose between 'Products or subscriptions' (best for ecommerce or SaaS) and 'Customers choose what to pay' (best for donations or pay-what-you-want). Select the option that fits your use case."
+        },
+        {
+          "n": 3,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Create a Payment Link. In the left sidebar, click 'More' then 'Payment links', and click 'New'. Select 'Products or subscriptions' as the link type, then search for and select your existing product (e.g., Scalp Scrubber at $40.00)."
+        }
+      ],
+      "answer": "The context steps don't answer your question about creating a subscription plan. The steps provided only explain how to add an existing product or subscription to a payment link [1][3], and how to select a payment link type [2], but they don't cover the process of creating a new subscription plan from scratch.",
+      "numbers": [
+        1,
+        3,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": true,
+      "refusal_cites_nothing": false,
+      "cost": 0.001232
+    },
+    {
+      "id": "q07",
+      "coverage": "partial",
+      "question": "How do I cancel a customer's subscription?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Review Subscription Details and Metadata in Stripe Dashboard. In the Stripe Dashboard, navigate to Subscriptions and open a customer's subscription record to review details such as status, current period, billing method, and metadata fields (e.g., userId, email). Use the Actions dropdown to manage the subscription (update, pause, or cancel) as needed."
+        }
+      ],
+      "answer": "To cancel a customer's subscription, navigate to Subscriptions in the Stripe Dashboard, open the customer's subscription record, and use the Actions dropdown to select the cancel option [1].",
+      "numbers": [
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001033
+    },
+    {
+      "id": "q08",
+      "coverage": "partial",
+      "question": "How do I pause a subscription without cancelling it?",
+      "steps": [],
+      "answer": "",
+      "numbers": [],
+      "cites": false,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.000659
+    },
+    {
+      "id": "q11",
+      "coverage": "partial",
+      "question": "How do I test payments without real card details?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Complete a Test Payment. On the Stripe Checkout page in test mode, enter test card details (e.g., card number 4242 4242 4242 4242, any future expiry, and any CVC), then click the 'Pay' button. Verify that Stripe redirects you to the success URL with a session_id query parameter."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Trigger a Test Checkout in the Browser. Navigate to `localhost:3000`, sign in, and click the 'Upgrade' button to open the Stripe-hosted test checkout page. Enter the test card number `4242 4242 4242 4242` with any future expiry and ZIP, then click 'Subscribe' to complete the test payment."
+        },
+        {
+          "n": 3,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Confirm Payment in the Stripe Dashboard. In the Stripe Dashboard (dashboard.stripe.com/test/payments), navigate to the Payments section in the left sidebar. Locate the most recent payment, click it, and confirm the status shows 'Succeeded' with the correct amount."
+        }
+      ],
+      "answer": "You can test payments using Stripe's test card details: enter the card number `4242 4242 4242 4242` with any future expiry date and any CVC/ZIP code on the Stripe Checkout page [1]. After completing the test payment, verify it succeeded by checking the Stripe Dashboard's Payments section to confirm the status shows 'Succeeded' [3].",
+      "numbers": [
+        1,
+        3
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001438
+    },
+    {
+      "id": "q12",
+      "coverage": "full",
+      "question": "What test card numbers can I use?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Trigger a Test Checkout in the Browser. Navigate to `localhost:3000`, sign in, and click the 'Upgrade' button to open the Stripe-hosted test checkout page. Enter the test card number `4242 4242 4242 4242` with any future expiry and ZIP, then click 'Subscribe' to complete the test payment."
+        },
+        {
+          "n": 2,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Complete a Test Payment. On the Stripe Checkout page in test mode, enter test card details (e.g., card number 4242 4242 4242 4242, any future expiry, and any CVC), then click the 'Pay' button. Verify that Stripe redirects you to the success URL with a session_id query parameter."
+        }
+      ],
+      "answer": "You can use the test card number `4242 4242 4242 4242` for Stripe test payments [1][2]. The context steps only specify this particular test card number and don't mention other valid test card numbers.",
+      "numbers": [
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": true,
+      "refusal_cites_nothing": false,
+      "cost": 0.001199
+    },
+    {
+      "id": "q13",
+      "coverage": "full",
+      "question": "When will my payout arrive?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+          "text": "Configure Your Payout Schedule. In the Payout schedule section, select 'Automatic every' and choose your preferred frequency (e.g., weekly) and day of the week (Monday\u2013Friday). Alternatively, select 'Manual' if your business requires flexible, payroll-aligned payouts \u2014 note that manual mode disables visibility into which transactions are bundled per payout."
+        },
+        {
+          "n": 2,
+          "tutorial": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+          "text": "Save and Confirm Payout Schedule Changes. Click 'Save' to apply your payout schedule. If switching to manual payouts, enter your account password in the 'Enable manual API payouts' confirmation dialog and click 'Turn off automatic payouts' to finalize the change."
+        }
+      ],
+      "answer": "The context steps don't answer when your payout will arrive. They only explain how to configure your payout schedule (automatic or manual) and the frequency options available [1], but don't provide information about payout processing times or arrival dates.",
+      "numbers": [
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": true,
+      "refusal_cites_nothing": false,
+      "cost": 0.001182
+    },
+    {
+      "id": "q14",
+      "coverage": "full",
+      "question": "How do I change my payout bank account?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+          "text": "Save and Confirm Payout Schedule Changes. Click 'Save' to apply your payout schedule. If switching to manual payouts, enter your account password in the 'Enable manual API payouts' confirmation dialog and click 'Turn off automatic payouts' to finalize the change."
+        },
+        {
+          "n": 2,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Manage the Payment Link. On the Payment Links detail page, click the three-dot menu (\u22ef) next to the link URL to access management options including Change name, Edit, Add note, and Deactivate. Select the appropriate option based on your needs."
+        },
+        {
+          "n": 3,
+          "tutorial": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+          "text": "Navigate to External Payout Accounts and Scheduling. Inside the Business settings page, click the 'External payout accounts and scheduling' tab in the horizontal navigation bar to access payout configuration options."
+        },
+        {
+          "n": 4,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Activate Your Stripe Account for Live Payments. Click 'Continue activating' on the dashboard to begin the verification flow. Select your business location and type, complete all verification sub-steps (Business type, Personal details, Business details, Fulfillment details, Public details), and add your bank account to enable live payouts."
+        }
+      ],
+      "answer": "The steps provided don't contain specific instructions for changing your payout bank account. While [3] mentions navigating to \"External payout accounts and scheduling\" where payout configuration options are available, and [4] discusses adding a bank account during initial activation, neither step explicitly explains how to change an existing payout bank account. You may need to consult additional documentation or contact Stripe support for detailed steps on modifying your payout account.",
+      "numbers": [
+        3,
+        4
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001488
+    },
+    {
+      "id": "q15",
+      "coverage": "full",
+      "question": "How do I set up a payment link for my product?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Create a Payment Link. In the left sidebar, click 'More' then 'Payment links', and click 'New'. Select 'Products or subscriptions' as the link type, then search for and select your existing product (e.g., Scalp Scrubber at $40.00)."
+        },
+        {
+          "n": 2,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Select a Payment Link Type. On the 'Create a payment link' page, click the 'Select type' dropdown to choose between 'Products or subscriptions' (best for ecommerce or SaaS) and 'Customers choose what to pay' (best for donations or pay-what-you-want). Select the option that fits your use case."
+        },
+        {
+          "n": 3,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Generate, Copy, and Share the Payment Link. Click 'Create link' in the top-right corner to generate your payment link. Copy the URL to share with customers via email or social media, generate a QR code, or copy the embeddable 'Buy Button' HTML code to place directly on your website."
+        },
+        {
+          "n": 4,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Open Stripe Dashboard and Navigate to Payment Links. Go to stripe.com and log in to land on the Stripe Dashboard. From the top navigation bar, click 'More', then select 'Payment Links' from the dropdown. Click the 'New' button to begin creating a new payment link."
+        },
+        {
+          "n": 5,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Add the Payment Link to Your Website. In your website builder (e.g., Shopify or Sense), navigate to your 'Buy Now' button, open its settings, and paste the copied Stripe payment link URL as the button's hyperlink. Save your changes and preview the live site to confirm the button opens the Stripe checkout page."
+        }
+      ],
+      "answer": "To set up a payment link for your product, start by opening the Stripe Dashboard at stripe.com and navigating to Payment Links via the 'More' menu [4]. Then create a new payment link by selecting your product type and searching for your existing product [1]. Finally, click 'Create link' to generate your payment link, which you can copy and share via email, social media, or embed on your website [3].",
+      "numbers": [
+        4,
+        1,
+        3
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001488
+    },
+    {
+      "id": "q16",
+      "coverage": "full",
+      "question": "Can I accept payments without a website?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Visit the Stripe Website and Understand the Platform. Open your web browser and go to stripe.com. Stripe is a financial infrastructure platform that allows businesses to accept payments, send payouts, and automate financial processes, trusted by major companies like Amazon, Shopify, and Google."
+        },
+        {
+          "n": 2,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Understand Stripe Payment Method Options. Once logged in, familiarize yourself with Stripe's payment management options. Stripe supports online payments via the Payments product and in-person payments via the Terminal product. Note that if your account is in Test mode, you must complete your business profile before accepting real payments."
+        },
+        {
+          "n": 3,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Add the Payment Link to Your Website. In your website builder (e.g., Shopify or Sense), navigate to your 'Buy Now' button, open its settings, and paste the copied Stripe payment link URL as the button's hyperlink. Save your changes and preview the live site to confirm the button opens the Stripe checkout page."
+        },
+        {
+          "n": 4,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Generate, Copy, and Share the Payment Link. Click 'Create link' in the top-right corner to generate your payment link. Copy the URL to share with customers via email or social media, generate a QR code, or copy the embeddable 'Buy Button' HTML code to place directly on your website."
+        },
+        {
+          "n": 5,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Copy and Share the Payment Link. Click the 'Copy' button next to the generated payment link URL to save it to your clipboard. You can also click 'QR code' to generate a scannable QR code or 'Buy button' to get an embeddable button for your website."
+        }
+      ],
+      "answer": "The context steps don't directly address whether you can accept payments without a website. However, they indicate that Stripe offers multiple ways to share payment links beyond a website, including via email, social media, QR codes [4], and embeddable buttons [5], which suggests you have options beyond a traditional website. For a complete answer, you would need to consult Stripe's documentation or support.",
+      "numbers": [
+        4,
+        5
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": true,
+      "refusal_cites_nothing": false,
+      "cost": 0.001546
+    },
+    {
+      "id": "q18",
+      "coverage": "partial",
+      "question": "How do I accept Apple Pay and Google Pay?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Review Available Payment Methods. On the Payment Methods page, review the available options organized by category: Cards (Visa, Mastercard, Amex, etc.), Wallets (Apple Pay, Google Pay, Alipay, Amazon Pay, Cash App Pay, Link, WeChat Pay), and regional methods like Cartes Bancaires. Active methods are labeled accordingly, while others show a 'Turn on' button."
+        },
+        {
+          "n": 2,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Enable or Disable a Payment Method. To activate a payment method, click the 'Turn on' button next to it (e.g., Alipay, Google Pay, Amazon Pay). To disable an active method, expand its detail panel and click 'Turn off'. Use caution when disabling Cards, as this will prevent all credit and debit card payments at checkout."
+        },
+        {
+          "n": 3,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Visit the Stripe Website and Understand the Platform. Open your web browser and go to stripe.com. Stripe is a financial infrastructure platform that allows businesses to accept payments, send payouts, and automate financial processes, trusted by major companies like Amazon, Shopify, and Google."
+        },
+        {
+          "n": 4,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Select a Payment Link Type. On the 'Create a payment link' page, click the 'Select type' dropdown to choose between 'Products or subscriptions' (best for ecommerce or SaaS) and 'Customers choose what to pay' (best for donations or pay-what-you-want). Select the option that fits your use case."
+        }
+      ],
+      "answer": "To accept Apple Pay and Google Pay, go to the Payment Methods page and click the 'Turn on' button next to each payment method [1][2]. Both Apple Pay and Google Pay are listed under the Wallets category and can be activated individually [1].",
+      "numbers": [
+        1,
+        2,
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001386
+    },
+    {
+      "id": "q19",
+      "coverage": "partial",
+      "question": "How do I enable SEPA or BACS bank transfer payments?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Add and Link Your Bank Account. In the Stripe 'Activate Payments' setup flow, go to Step 2: 'Add your bank.' Search for your bank from the list of popular options (e.g., Chase, Bank of America) or click 'Enter bank details manually' to type in your Routing Number, Account Number, and confirm the Account Number. Click 'Submit' to authorize Stripe and complete the linking process."
+        }
+      ],
+      "answer": "The provided context steps don't answer your question about enabling SEPA or BACS bank transfer payments. The context only covers adding and linking a bank account through Stripe's standard setup flow, which is specific to US bank accounts. To enable SEPA or BACS payments, you would need to consult different documentation or Stripe's resources specifically covering international payment methods.",
+      "numbers": [],
+      "cites": false,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001286
+    },
+    {
+      "id": "q21",
+      "coverage": "full",
+      "question": "How do I integrate Stripe into my website?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Sign In or Create a Stripe Account. Open your web browser and go to stripe.com. If you already have an account, click 'Sign in' in the top-right corner and enter your credentials. If you're new to Stripe, click 'Sign up' and follow the on-screen instructions to create your account."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Install the Stripe npm Package. Open the integrated terminal in VS Code at your project's root directory and run `npm i stripe` to install the Stripe SDK as a dependency."
+        },
+        {
+          "n": 3,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Install Stripe and Configure Your Flask App. In the VS Code terminal, run 'pip install stripe' to install the Stripe Python package. Then open server.py, add 'import stripe' at the top, set 'stripe.api_key = \"your_stripe_secret_key\"', and define 'LOCAL_DOMAIN = \"http://localhost:4242\"'."
+        },
+        {
+          "n": 4,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Create and Configure lib/stripe.ts. In your project's `lib` folder, create a new file named `stripe.ts`. Add `import Stripe from 'stripe'` at the top, then initialize and export the Stripe client: `export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2023-10-16', typescript: true });`"
+        },
+        {
+          "n": 5,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Add a Production Webhook Endpoint in Stripe. In the Stripe Dashboard, go to Developers > Webhooks and click 'Add endpoint' (not a local listener). Enter your production HTTPS URL (e.g., `https://yourdomain.com/api/webhook`), confirm 'Events on your account' is selected, and verify the API version matches your code."
+        }
+      ],
+      "answer": "To integrate Stripe into your website, first sign in or create a Stripe account at stripe.com [1], then install the Stripe SDK for your framework (use `npm i stripe` for Node.js [2] or `pip install stripe` for Python [3]), configure it with your secret key, and set up a webhook endpoint in the Stripe Dashboard to handle payment events [5].",
+      "numbers": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001519
+    },
+    {
+      "id": "q22",
+      "coverage": "full",
+      "question": "How do I create a product and price in Stripe?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Configure Line Items and Product Data. Inside checkout_session(), call stripe.checkout.Session.create() and pass a 'line_items' array containing a 'price_data' object with currency set to 'usd', a 'product_data' name of 'Test product', a 'unit_amount' of 120 (representing $1.20), and a 'quantity' of 1."
+        },
+        {
+          "n": 2,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Navigate to the Product Catalogue. In the left sidebar, click 'More' to expand additional options, then select 'Product catalogue' under 'Manage your products'. This is where you create and manage product listings in Stripe."
+        },
+        {
+          "n": 3,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Sign In or Create a Stripe Account. Open your web browser and go to stripe.com. If you already have an account, click 'Sign in' in the top-right corner and enter your credentials. If you're new to Stripe, click 'Sign up' and follow the on-screen instructions to create your account."
+        },
+        {
+          "n": 4,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Create and Log In to Your Stripe Account. Click 'Sign in' in the top-right corner of the homepage, then click 'Create account' on the login page. Fill in your email, full name, country, and a secure password, then complete identity verification. Once registered, log in with your credentials."
+        },
+        {
+          "n": 5,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Create the Payment Link. Once all settings are configured, click the 'Create link' button to generate your Stripe payment link. Stripe will produce a unique shareable URL for your payment page."
+        }
+      ],
+      "answer": "The context steps don't provide instructions on how to create a product and price in Stripe. While step [2] explains how to navigate to the Product Catalogue where you can manage products, and step [1] shows how to reference product data programmatically in code, neither step details the actual process of creating a new product or price within Stripe's interface.",
+      "numbers": [
+        2,
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.00142
+    },
+    {
+      "id": "q24",
+      "coverage": "partial",
+      "question": "How do I switch from test mode to live mode?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Complete Your Business Profile to Enable Live Payments. If your account is in Test mode, click the 'Complete profile' button in the orange Test mode banner at the top of the dashboard. Completing your business profile is required before you can accept real payments or apply payment method changes to live transactions."
+        },
+        {
+          "n": 2,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Enable Test Mode and Retrieve API Keys. Verify that the 'Test mode' toggle is enabled in the top navigation bar. Then navigate to Developers \u2192 API Keys, copy your Publishable Key, and reveal and copy your Secret Key."
+        },
+        {
+          "n": 3,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Verify Full Account Activation. After completing all verification steps and bank setup, confirm that your Stripe account is fully activated and no longer in test mode. Your account is now ready to accept live payments from customers."
+        },
+        {
+          "n": 4,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Retrieve Your Stripe Secret Key. In the Stripe Dashboard, ensure Test mode is enabled, then navigate to Developers > API Keys. Reveal your Secret key and copy it to your clipboard \u2014 keep this key private as it grants full API access."
+        },
+        {
+          "n": 5,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Complete a Test Payment. On the Stripe Checkout page in test mode, enter test card details (e.g., card number 4242 4242 4242 4242, any future expiry, and any CVC), then click the 'Pay' button. Verify that Stripe redirects you to the success URL with a session_id query parameter."
+        }
+      ],
+      "answer": "To switch from test mode to live mode, you need to complete your business profile and verify your account activation. First, click the 'Complete profile' button in the orange Test mode banner at the top of the dashboard [1], then after completing all verification steps and bank setup, confirm that your Stripe account is fully activated and no longer in test mode [3].",
+      "numbers": [
+        1,
+        3
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001326
+    },
+    {
+      "id": "q25",
+      "coverage": "partial",
+      "question": "How do I download my Stripe invoice or receipt?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Download and Install the Stripe CLI. From the Stripe Dashboard's local listener setup page (Step 1), download the Stripe CLI for your operating system. On Windows, download the ZIP from the Stripe CLI GitHub releases page, extract it, and open a command prompt in the extracted folder."
+        },
+        {
+          "n": 2,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Sign In or Create a Stripe Account. Open your web browser and go to stripe.com. If you already have an account, click 'Sign in' in the top-right corner and enter your credentials. If you're new to Stripe, click 'Sign up' and follow the on-screen instructions to create your account."
+        },
+        {
+          "n": 3,
+          "tutorial": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+          "text": "Go to Stripe and Sign In or Sign Up. Open your web browser and navigate to stripe.com. Click 'Sign in' in the top-right corner and enter your credentials, or click 'Sign up' to create a new account and follow the on-screen instructions."
+        },
+        {
+          "n": 4,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Open Stripe Dashboard and Navigate to Payment Links. Go to stripe.com and log in to land on the Stripe Dashboard. From the top navigation bar, click 'More', then select 'Payment Links' from the dropdown. Click the 'New' button to begin creating a new payment link."
+        },
+        {
+          "n": 5,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Create and Log In to Your Stripe Account. Click 'Sign in' in the top-right corner of the homepage, then click 'Create account' on the login page. Fill in your email, full name, country, and a secure password, then complete identity verification. Once registered, log in with your credentials."
+        }
+      ],
+      "answer": "The provided context steps don't contain information about downloading Stripe invoices or receipts. The steps cover downloading the Stripe CLI, creating/signing into a Stripe account, and navigating to Payment Links, but don't address invoice or receipt download procedures.",
+      "numbers": [],
+      "cites": false,
+      "in_range": true,
+      "refusal": true,
+      "refusal_cites_nothing": true,
+      "cost": 0.001184
+    },
+    {
+      "id": "q28",
+      "coverage": "full",
+      "question": "I signed up but it says I can't take real payments yet, what's left to do?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Complete Your Business Profile to Enable Live Payments. If your account is in Test mode, click the 'Complete profile' button in the orange Test mode banner at the top of the dashboard. Completing your business profile is required before you can accept real payments or apply payment method changes to live transactions."
+        }
+      ],
+      "answer": "You need to complete your business profile to enable live payments [1]. Click the 'Complete profile' button in the orange Test mode banner at the top of your dashboard [1].",
+      "numbers": [
+        1,
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.000927
+    },
+    {
+      "id": "q29",
+      "coverage": "full",
+      "question": "turn off payment link",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Enable or Disable a Payment Method. To activate a payment method, click the 'Turn on' button next to it (e.g., Alipay, Google Pay, Amazon Pay). To disable an active method, expand its detail panel and click 'Turn off'. Use caution when disabling Cards, as this will prevent all credit and debit card payments at checkout."
+        },
+        {
+          "n": 2,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Manage the Payment Link. On the Payment Links detail page, click the three-dot menu (\u22ef) next to the link URL to access management options including Change name, Edit, Add note, and Deactivate. Select the appropriate option based on your needs."
+        },
+        {
+          "n": 3,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Open Stripe Dashboard and Navigate to Payment Links. Go to stripe.com and log in to land on the Stripe Dashboard. From the top navigation bar, click 'More', then select 'Payment Links' from the dropdown. Click the 'New' button to begin creating a new payment link."
+        },
+        {
+          "n": 4,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Configure Payment Link Product Options. Set the default quantity to 1 and optionally check 'Let customers adjust quantity', setting a min/max range (e.g., 0\u201310). Check the preview panel on the right to verify the product name, price, and quantity selector appear correctly."
+        },
+        {
+          "n": 5,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Select a Payment Link Type. On the 'Create a payment link' page, click the 'Select type' dropdown to choose between 'Products or subscriptions' (best for ecommerce or SaaS) and 'Customers choose what to pay' (best for donations or pay-what-you-want). Select the option that fits your use case."
+        }
+      ],
+      "answer": "To turn off a payment link, go to the Payment Links detail page, click the three-dot menu (\u22ef) next to the link URL, and select 'Deactivate' from the management options [2].",
+      "numbers": [
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001125
+    },
+    {
+      "id": "q30",
+      "coverage": "full",
+      "question": "Can people choose how much they want to pay, like for a donation?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Select a Payment Link Type. On the 'Create a payment link' page, click the 'Select type' dropdown to choose between 'Products or subscriptions' (best for ecommerce or SaaS) and 'Customers choose what to pay' (best for donations or pay-what-you-want). Select the option that fits your use case."
+        },
+        {
+          "n": 2,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Set the Call-to-Action Button and After-Payment Confirmation. Choose your payment button label (e.g., 'Pay', 'Book', or 'Donate'). Then click the 'After payment' tab, select 'Show confirmation page', and optionally check 'Replace default with custom message' to enter a personalized thank-you message for customers."
+        }
+      ],
+      "answer": "Yes, you can enable this by selecting the 'Customers choose what to pay' option from the Payment Link Type dropdown, which is best for donations or pay-what-you-want scenarios [1].",
+      "numbers": [
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001179
+    },
+    {
+      "id": "q31",
+      "coverage": "full",
+      "question": "I need to collect a delivery address when someone pays through my link",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Configure Shipping, Phone, and Advanced Options. Enable 'Collect customers' addresses' and select billing and shipping address collection, then choose your shipping destination countries (e.g., Canada and United States). Check 'Require customers to provide a phone number', and expand Advanced options to enable promotion codes and save payment details for future use."
+        },
+        {
+          "n": 2,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Generate, Copy, and Share the Payment Link. Click 'Create link' in the top-right corner to generate your payment link. Copy the URL to share with customers via email or social media, generate a QR code, or copy the embeddable 'Buy Button' HTML code to place directly on your website."
+        },
+        {
+          "n": 3,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Configure Optional Data Collection Fields. In the Options section, check any relevant boxes to collect additional information from customers, including custom fields, billing or shipping addresses, and phone numbers."
+        }
+      ],
+      "answer": "To collect a delivery address when someone pays through your link, enable 'Collect customers' addresses' in the Shipping section and select shipping address collection [1]. Then generate your payment link by clicking 'Create link' and share it with customers [2].",
+      "numbers": [
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001108
+    },
+    {
+      "id": "q33",
+      "coverage": "full",
+      "question": "Can I get paid out once a week instead of every day?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+          "text": "Configure Your Payout Schedule. In the Payout schedule section, select 'Automatic every' and choose your preferred frequency (e.g., weekly) and day of the week (Monday\u2013Friday). Alternatively, select 'Manual' if your business requires flexible, payroll-aligned payouts \u2014 note that manual mode disables visibility into which transactions are bundled per payout."
+        }
+      ],
+      "answer": "Yes, you can get paid out once a week instead of every day. In the Payout schedule section, select 'Automatic every' and choose 'weekly' as your preferred frequency, then select your preferred day of the week (Monday\u2013Friday) [1].",
+      "numbers": [
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001164
+    },
+    {
+      "id": "q36",
+      "coverage": "full",
+      "question": "I put my prices up, how do I change the amount on an existing product?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "How to Change Payout Schedule or Settings in Stripe (Full 2024 Guide)",
+          "text": "Review and Update Pricing Settings. Scroll to the Pricing section and confirm the existing price (e.g., $69.00 USD, One-off). Click '+ Add another price' to add additional pricing tiers if needed."
+        },
+        {
+          "n": 2,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Configure Product Pricing. Select 'One-off' or 'Recurring' as the payment type, then enter your product price (e.g., $40.00 USD). Click 'More pricing options' to choose a pricing model: Flat rate, Package pricing, or Customer chooses price. Click 'Next', then 'Add product' to save."
+        },
+        {
+          "n": 3,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Create a Payment Link. In the left sidebar, click 'More' then 'Payment links', and click 'New'. Select 'Products or subscriptions' as the link type, then search for and select your existing product (e.g., Scalp Scrubber at $40.00)."
+        },
+        {
+          "n": 4,
+          "tutorial": "How To Setup Stripe Payment Links 2025 (For Beginners)",
+          "text": "Add a Product or Subscription (Products or Subscriptions type only). If you selected 'Products or subscriptions', click the product search field and type to find an existing product or click '+ Add new product' to create one. Once selected, set the desired quantity \u2014 the preview panel will automatically update to reflect the total."
+        },
+        {
+          "n": 5,
+          "tutorial": "How To Change Payment Methods in Stripe (Full 2024 Guide)",
+          "text": "Navigate to the Product Catalog and Edit a Product. In the left-hand sidebar, click 'Product catalog' under the Products section. Click on the product you wish to edit to open the 'Update a product' panel on the right side. Review and update fields such as Name, Description, Image, and Pricing, then save your changes to avoid losing progress."
+        }
+      ],
+      "answer": "To change the price on an existing product, navigate to the Product Catalog by clicking 'Product catalog' under the Products section in the left sidebar, then click on the product you want to edit to open the 'Update a product' panel [5]. Scroll to the Pricing section and update the existing price, or click '+ Add another price' to add additional pricing tiers if needed [1].",
+      "numbers": [
+        5,
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001373
+    },
+    {
+      "id": "q38",
+      "coverage": "full",
+      "question": "which event should i listen for to know an order has been paid",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Verify Webhook Events Fire Successfully. Watch the Stripe CLI terminal \u2014 you should see events such as `invoice.paid` and `checkout.session.completed` appear, each returning a `[200] POST` response to `http://localhost:3000/api/webhook`. Also check the Stripe Dashboard webhook logs to confirm 200 responses."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Select Events to Listen For. Click '+ Select events' and choose all events your application needs to handle (e.g., `checkout.session.completed`). If an event is not explicitly selected here, Stripe will not send it to your endpoint."
+        }
+      ],
+      "answer": "You should listen for the `invoice.paid` event to know an order has been paid [1]. Alternatively, you can listen for `checkout.session.completed` if you're using Stripe Checkout [1].",
+      "numbers": [
+        1,
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.000968
+    },
+    {
+      "id": "q39",
+      "coverage": "full",
+      "question": "webhook signing secret location",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Obtain Your Webhook Signing Secret from Stripe. In the Stripe Dashboard (Test mode), go to Developers > Webhooks and click 'Add a local listener'. Copy the webhook signing secret (beginning with `whsec_`) displayed on that page."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Store the Webhook Secret in Your .env File. Paste the copied webhook signing secret into your `.env` file as `STRIPE_WEBHOOK_SECRET=whsec_...`. Verify the variable name exactly matches `process.env.STRIPE_WEBHOOK_SECRET` in your route handler to avoid mismatches."
+        },
+        {
+          "n": 3,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Save the Endpoint and Update Your Production Webhook Secret. Click 'Add endpoint' to save. Stripe will generate a new production webhook signing secret \u2014 copy it and update your production environment variable (`STRIPE_WEBHOOK_SECRET`) to use this new value instead of the local test secret."
+        }
+      ],
+      "answer": "The webhook signing secret is located in the Stripe Dashboard under Developers > Webhooks, where you can click 'Add a local listener' to find the secret beginning with `whsec_` [1]. You should then store this secret in your `.env` file as the environment variable `STRIPE_WEBHOOK_SECRET` [2].",
+      "numbers": [
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.00134
+    },
+    {
+      "id": "q40",
+      "coverage": "full",
+      "question": "How can I get Stripe events sent to localhost while I'm developing?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Forward Stripe Events to Your Local Webhook. Copy the `stripe listen --forward-to` command from Step 2 of the Stripe local listener setup page. Update the URL to your local webhook path (e.g., `stripe listen --forward-to localhost:3000/api/webhook`) and run it. The CLI will begin forwarding events to your local server."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Verify Webhook Events Fire Successfully. Watch the Stripe CLI terminal \u2014 you should see events such as `invoice.paid` and `checkout.session.completed` appear, each returning a `[200] POST` response to `http://localhost:3000/api/webhook`. Also check the Stripe Dashboard webhook logs to confirm 200 responses."
+        },
+        {
+          "n": 3,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Select Events to Listen For. Click '+ Select events' and choose all events your application needs to handle (e.g., `checkout.session.completed`). If an event is not explicitly selected here, Stripe will not send it to your endpoint."
+        },
+        {
+          "n": 4,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Add a Production Webhook Endpoint in Stripe. In the Stripe Dashboard, go to Developers > Webhooks and click 'Add endpoint' (not a local listener). Enter your production HTTPS URL (e.g., `https://yourdomain.com/api/webhook`), confirm 'Events on your account' is selected, and verify the API version matches your code."
+        },
+        {
+          "n": 5,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Understand What Stripe Webhooks Are. Stripe webhooks allow you to trigger real-time events from Stripe. When a specified event occurs (e.g., a customer purchases a product or subscription), it fires a custom function you define \u2014 such as sending a confirmation email. Review the official docs at docs.stripe.com/webhooks for an overview."
+        }
+      ],
+      "answer": "To get Stripe events sent to localhost while developing, run the `stripe listen --forward-to localhost:3000/api/webhook` command from the Stripe CLI (updating the URL to your local webhook path) [1]. Then verify events are firing by watching the Stripe CLI terminal for responses like `[200] POST` to your endpoint [2].",
+      "numbers": [
+        1,
+        2
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001558
+    },
+    {
+      "id": "q41",
+      "coverage": "full",
+      "question": "What happens if my server is down when Stripe sends an event, does it try again?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Select Events to Listen For. Click '+ Select events' and choose all events your application needs to handle (e.g., `checkout.session.completed`). If an event is not explicitly selected here, Stripe will not send it to your endpoint."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Understand What Stripe Webhooks Are. Stripe webhooks allow you to trigger real-time events from Stripe. When a specified event occurs (e.g., a customer purchases a product or subscription), it fires a custom function you define \u2014 such as sending a confirmation email. Review the official docs at docs.stripe.com/webhooks for an overview."
+        },
+        {
+          "n": 3,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Construct and Verify the Stripe Event. Declare `let event: Stripe.Event;` before a try/catch block. Inside the `try`, assign `event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!);`. In the `catch`, return `new NextResponse('Invalid signature', { status: 400 })` to reject unverified requests."
+        },
+        {
+          "n": 4,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Return a 200 OK Response. At the end of the POST function, add `return new NextResponse('ok', { status: 200 });`. This acknowledges receipt of the webhook event to Stripe \u2014 without it, Stripe will treat the delivery as failed and retry."
+        },
+        {
+          "n": 5,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Extract the Checkout Session from the Event. After the try/catch block in `route.ts`, declare `const session = event.data.object as Stripe.Checkout.Session;`. This gives you typed access to the checkout session data from the incoming webhook payload."
+        }
+      ],
+      "answer": "The context steps don't directly answer this question. However, step [4] indicates that Stripe will retry webhook deliveries if you don't return a 200 OK response, suggesting Stripe has a retry mechanism for failed deliveries, but the specific retry behavior when a server is down isn't explained in these steps.",
+      "numbers": [
+        4
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.001493
+    },
+    {
+      "id": "q42",
+      "coverage": "full",
+      "question": "How do I create a checkout session in Python and send the customer to it?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Prefill Customer Email and Redirect to Stripe. Add the 'customer_email' parameter to stripe.checkout.Session.create() and set it to the logged-in user's email (e.g., 'test@gmail.com'). Store the result in a checkout_session variable and redirect the user to checkout_session.url with HTTP status 303."
+        },
+        {
+          "n": 2,
+          "tutorial": "Stripe Webhooks - The Ultimate Guide",
+          "text": "Create a Stripe Checkout Session with Metadata. In `app/api/stripe/route.ts`, create a checkout session using `stripe.checkout.sessions.create({...})` with parameters including `success_url`, `cancel_url`, `payment_method_types: ['card']`, `mode: 'subscription'`, `customer_email`, and `line_items` with your `STRIPE_PRICE_ID`. Critically, include a `metadata: { userId: session.id }` object so the user can be identified inside the webhook handler."
+        },
+        {
+          "n": 3,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Define the Checkout Session Route. In server.py, create a Flask route '/create_checkout-session' with the GET method and define a checkout_session() function beneath it. This is the API endpoint the frontend will call to initiate a Stripe checkout."
+        },
+        {
+          "n": 4,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Test the Checkout Flow and Verify Stripe Redirect. Navigate to 'http://127.0.0.1:4242/create_checkout-session' in your browser to trigger session creation. Confirm that you are redirected to the Stripe-hosted payment page showing the product name, price, and pre-filled email."
+        },
+        {
+          "n": 5,
+          "tutorial": "Integrate Stripe Payment Gateway | Accept Payments with Stripe | Stripe Checkout Integration",
+          "text": "Set Mode, Success URL, and Cancel URL. Within the stripe.checkout.Session.create() call, set mode='payment', success_url to your local success route (e.g., 'http://localhost:4242/payment/success?session_id={CHECKOUT_SESSION_ID}'), and cancel_url to your local failure route (e.g., 'http://localhost:4242/payment/failure')."
+        }
+      ],
+      "answer": "To create a checkout session in Python, define a Flask route '/create_checkout-session' with a function that calls `stripe.checkout.sessions.create()` with parameters like `success_url`, `cancel_url`, `payment_method_types: ['card']`, `mode: 'payment'`, `customer_email`, and `line_items` containing your `STRIPE_PRICE_ID` [2][3]. Then store the result in a checkout_session variable and redirect the user to `checkout_session.url` with HTTP status 303 [1].",
+      "numbers": [
+        2,
+        3,
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.00186
+    },
+    {
+      "id": "q44",
+      "coverage": "full",
+      "question": "how do i get the order details on my thank you page after someone pays",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Set the Call-to-Action Button and After-Payment Confirmation. Choose your payment button label (e.g., 'Pay', 'Book', or 'Donate'). Then click the 'After payment' tab, select 'Show confirmation page', and optionally check 'Replace default with custom message' to enter a personalized thank-you message for customers."
+        }
+      ],
+      "answer": "The context steps don't directly answer how to access order details on your thank-you page after payment. The steps only cover setting a confirmation page and adding a custom thank-you message [1], but don't explain how to display specific order information like order number, amount, or items on that page.",
+      "numbers": [
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": true,
+      "refusal_cites_nothing": false,
+      "cost": 0.001192
+    },
+    {
+      "id": "q45",
+      "coverage": "full",
+      "question": "attach my own order id to a payment so I can match it up later",
+      "steps": [],
+      "answer": "",
+      "numbers": [],
+      "cites": false,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.000523
+    },
+    {
+      "id": "q50",
+      "coverage": "full",
+      "question": "How much does Stripe take from each card payment?",
+      "steps": [
+        {
+          "n": 1,
+          "tutorial": "Full Stripe Payment Tutorial | How To Use Stripe For Beginners 2026",
+          "text": "Review Stripe's Pricing Plans. Stripe's Standard plan charges 2.9% + 30\u00a2 per successful card charge with no setup or monthly fees. If your business has large payment volumes, explore the Custom plan by clicking 'Contact sales' for volume discounts and IC+ pricing."
+        }
+      ],
+      "answer": "Stripe takes 2.9% + 30\u00a2 from each successful card charge under their Standard plan [1].",
+      "numbers": [
+        1
+      ],
+      "cites": true,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.000987
+    },
+    {
+      "id": "q51",
+      "coverage": "partial",
+      "question": "add VAT automatically",
+      "steps": [],
+      "answer": "",
+      "numbers": [],
+      "cites": false,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.000502
+    },
+    {
+      "id": "q56",
+      "coverage": "partial",
+      "question": "connect to quickbooks or xero",
+      "steps": [],
+      "answer": "",
+      "numbers": [],
+      "cites": false,
+      "in_range": true,
+      "refusal": false,
+      "refusal_cites_nothing": true,
+      "cost": 0.00052
+    }
+  ]
+}

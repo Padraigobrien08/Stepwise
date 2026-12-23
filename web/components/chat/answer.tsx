@@ -4,7 +4,9 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Copy, ThumbsDown, ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmtTime, groupByTutorial, hasVideoTimes, stripFor, videoUrl, type Numbered } from "@/lib/answer";
+import {
+  fmtTime, groupByTutorial, hasVideoTimes, parseAnswer, stripCitations, stripFor, videoUrl, type Numbered,
+} from "@/lib/answer";
 import type { Message, StepResult } from "./types";
 
 type Props = { msg: Message; question: string; libraryId: string; onRetry: () => void };
@@ -42,15 +44,17 @@ function Answered({ answer, steps, streaming, question, libraryId }: {
 }) {
   const groups = groupByTutorial(steps);
   const [openId, setOpenId] = useState<string | null>(groups[0]?.steps[0]?.step_id ?? null);
+  const idByNumber = new Map(groups.flatMap(g => g.steps.map(s => [s.n, s.step_id] as const)));
 
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-2.5">
         <p className="font-serif text-lg leading-[1.7] break-words">
-          <AnswerText text={answer} />
+          <AnswerText text={answer} steps={steps.length} streaming={streaming}
+            onCite={n => setOpenId(idByNumber.get(n) ?? null)} />
           {streaming && <span aria-hidden className="inline-block w-0.5 h-[1.1em] ml-0.5 align-middle bg-foreground motion-safe:animate-pulse" />}
         </p>
-        {!streaming && answer && <CopyButton text={answer} />}
+        {!streaming && answer && <CopyButton text={stripCitations(answer)} />}
       </div>
 
       {groups.map(g => (
@@ -61,12 +65,17 @@ function Answered({ answer, steps, streaming, question, libraryId }: {
   );
 }
 
-/** Answer text, with `code terms` in a muted chip. */
-function AnswerText({ text }: { text: string }) {
-  return text.split(/(`[^`\n]+`)/).map((part, i) =>
-    part.startsWith("`") && part.endsWith("`") && part.length > 2
-      ? <code key={i} className="font-mono text-[15px] bg-muted px-[5px] py-0.5 rounded-[5px] [overflow-wrap:anywhere]">{part.slice(1, -1)}</code>
-      : <Fragment key={i}>{part}</Fragment>,
+/** Answer text, with `code terms` in a muted chip and source numbers that open their step. */
+function AnswerText({ text, steps, streaming, onCite }: {
+  text: string; steps: number; streaming: boolean; onCite: (n: number) => void;
+}) {
+  return parseAnswer(text, steps, streaming).map((part, i) =>
+    part.kind === "code"
+      ? <code key={i} className="font-mono text-[15px] bg-muted px-[5px] py-0.5 rounded-[5px] [overflow-wrap:anywhere]">{part.text}</code>
+      : part.kind === "cite"
+        ? <button key={i} type="button" onClick={() => onCite(part.n)} aria-label={`Source ${part.n}`}
+            className="mx-0.5 align-[0.1em] inline-flex font-sans"><SourceNumber n={part.n} /></button>
+        : <Fragment key={i}>{part.text}</Fragment>,
   );
 }
 
@@ -92,12 +101,13 @@ function TutorialEvidence({ steps, openId, onOpen, question, libraryId }: {
   const range = strip && `${fmtTime(strip.start)} to ${fmtTime(strip.end)}${length != null ? ` of ${fmtTime(length)}` : ""}`;
 
   return (
-    <section aria-label={`From ${first.tutorial_title ?? "a tutorial"}`} className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-        <Link href={`/tutorials/${first.tutorial_id}`}
-          className="text-[15px] font-semibold underline underline-offset-4 decoration-input">
-          {first.tutorial_title ?? "Tutorial"}
-        </Link>
+        <h3 className="text-[15px] font-semibold">
+          <Link href={`/tutorials/${first.tutorial_id}`} className="underline underline-offset-4 decoration-input">
+            {first.tutorial_title ?? "Tutorial"}
+          </Link>
+        </h3>
         {range && <span className="text-sm tabular-nums text-muted-foreground">{range}</span>}
       </div>
 
@@ -120,7 +130,7 @@ function TutorialEvidence({ steps, openId, onOpen, question, libraryId }: {
             onToggle={() => onOpen(openId === s.step_id ? null : s.step_id)} question={question} libraryId={libraryId} />
         ))}
       </ol>
-    </section>
+    </div>
   );
 }
 

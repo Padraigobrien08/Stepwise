@@ -151,6 +151,35 @@ First result (2026-12-21, `claude-haiku-4-5`, committed corpus, strict pass):
 HyDE found more answers but was worse at staying quiet when there wasn't one. The
 runs differ by up to three questions, so don't read much into a smaller change.
 
+### Source numbers in answers
+
+The retrieval eval never reads the answer, so `scripts/eval_citations.py` checks the
+`[1]` markers the chat page shows. It runs the 36 answerable questions through
+`query_steps_stream` and checks that each answer cites a step (or says the tutorials
+don't cover the question), cites only steps that were sent, and never calls them
+"context". Each run saves every answer with its steps in
+`scripts/citation_results_*.json`, to be read as well as counted: the checks can't
+tell whether a number supports its claim. About $0.05 a run with `claude-haiku-4-5`.
+
+```bash
+python scripts/eval_citations.py --budget 0.50
+```
+
+First results (2026-12-23, committed corpus, with HyDE):
+
+| | First prompt | Revised prompt |
+| --- | --- | --- |
+| Answers (others found no steps) | 32 | 31 |
+| Cite a step, or say they can't | 31 | 31 |
+| Only numbers that were sent | 32 | 31 |
+| No "context" in the text | 22 | 31 |
+
+The first prompt's answers told users "the context steps don't cover…". The revised one
+says the reader can't see the steps, so they are "the tutorials". Reading the answers,
+every number in both runs pointed at a step that supports its claim. Answers that say
+what the tutorials don't cover now also cite what they do, which sometimes lists
+unrelated steps that were found (q19, q25).
+
 ## Before / after (full index)
 
 Committed artifacts:
@@ -205,6 +234,12 @@ only. Newer runs can't be compared with this table.
 
 ## Remaining failure modes
 
+- **Right tutorial, wrong steps (q05 "verify webhook signatures").** The webhooks
+  tutorial's step 10, "Construct and Verify the Stripe Event", answers it, but with
+  HyDE the three steps fetched were about storing the signing secret, so both
+  citation runs answered that the tutorials don't cover verification. The retrieval
+  eval still scores q05 PASS, because it scores by tutorial, not by step. q05 was
+  one of the chat page's example questions; q03 replaced it.
 - **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
   webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
   (1.15) drops it before re-ranking: its distance is 1.22 and 1.29 without HyDE.
