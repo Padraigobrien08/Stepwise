@@ -37,7 +37,7 @@ function GapCard({ gap, index }: { gap: Gap; index: number }) {
           <h3 className="text-base font-semibold text-foreground leading-snug">
             {gap.topic}
           </h3>
-          <span className="shrink-0 inline-flex items-center gap-1 text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20">
+          <span className="shrink-0 inline-flex items-center gap-1 text-sm font-semibold px-2 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20">
             {gap.query_count}×
           </span>
         </div>
@@ -48,7 +48,7 @@ function GapCard({ gap, index }: { gap: Gap; index: number }) {
 
       {/* Suggested tutorial */}
       <div className="mx-5 mb-4 px-3.5 py-2.5 rounded-lg bg-primary/5 border border-primary/15">
-        <p className="text-[11px] font-mono text-primary/60 mb-0.5 uppercase tracking-wide">
+        <p className="text-sm text-muted-foreground mb-0.5 uppercase tracking-wide">
           Suggested tutorial
         </p>
         <p className="text-sm font-medium text-foreground">{gap.suggested_title}</p>
@@ -60,7 +60,7 @@ function GapCard({ gap, index }: { gap: Gap; index: number }) {
           {gap.search_terms.map(term => (
             <span
               key={term}
-              className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded bg-white/[0.05] border border-border/50 text-muted-foreground"
+              className="inline-flex items-center text-sm px-2 py-0.5 rounded bg-muted border border-border/50 text-muted-foreground"
             >
               {term}
             </span>
@@ -73,9 +73,9 @@ function GapCard({ gap, index }: { gap: Gap; index: number }) {
         <div className="border-t border-border/40">
           <button
             onClick={() => setExpanded(v => !v)}
-            className="w-full flex items-center justify-between px-5 py-2.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="w-full flex items-center justify-between px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
-            <span className="font-mono">
+            <span className="">
               {gap.unique_query_count} example quer{gap.unique_query_count === 1 ? "y" : "ies"}
             </span>
             {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -83,7 +83,7 @@ function GapCard({ gap, index }: { gap: Gap; index: number }) {
           {expanded && (
             <div className="px-5 pb-4 space-y-1.5">
               {gap.example_queries.map((q, i) => (
-                <p key={i} className="text-xs text-muted-foreground/70 font-mono pl-2 border-l border-border/40">
+                <p key={i} className="text-sm text-muted-foreground pl-2 border-l border-border/40">
                   &ldquo;{q}&rdquo;
                 </p>
               ))}
@@ -98,7 +98,7 @@ function GapCard({ gap, index }: { gap: Gap; index: number }) {
           href={youtubeSearchUrl(gap.search_terms.length ? gap.search_terms : [gap.suggested_title])}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors"
+          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
         >
           <Search className="h-3 w-3" />
           Find on YouTube
@@ -106,7 +106,7 @@ function GapCard({ gap, index }: { gap: Gap; index: number }) {
         </a>
         <Link
           href={`/watchers?prefill=${encodeURIComponent(JSON.stringify({ type: "youtube_channel", hint: gap.search_terms[0] ?? gap.topic }))}`}
-          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors"
+          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
         >
           <Rss className="h-3 w-3" />
           Watch a source
@@ -145,7 +145,7 @@ export default function GapsPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-destructive/20 bg-destructive/5 mb-4">
             <AlertTriangle className="h-3 w-3 text-destructive" />
-            <span className="text-xs font-mono text-destructive font-medium">Knowledge Gaps</span>
+            <span className="text-sm text-destructive font-medium">Knowledge Gaps</span>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground mb-2">
             Coverage Gaps
@@ -160,7 +160,7 @@ export default function GapsPage() {
           {state.phase === "done" && (
             <button
               onClick={() => runAnalysis(true)}
-              className="flex items-center gap-1.5 h-9 px-4 rounded-lg border border-border bg-card text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-all"
+              className="flex items-center gap-1.5 h-9 px-4 rounded-lg border border-border bg-card text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-all"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Re-analyse
@@ -169,7 +169,7 @@ export default function GapsPage() {
           {state.phase === "error" && (
             <button
               onClick={() => runAnalysis(false)}
-              className="flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"
+              className="flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               <Search className="h-3.5 w-3.5" />
               Analyse gaps
@@ -188,7 +188,7 @@ export default function GapsPage() {
 
       {mode === "full" && state.phase === "idle" && (
         <div className="rounded-xl border border-dashed border-border/60 p-20 text-center">
-          <div className="h-12 w-12 rounded-xl bg-white/[0.04] border border-border/60 flex items-center justify-center mx-auto mb-4">
+          <div className="h-12 w-12 rounded-xl bg-muted border border-border/60 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="h-5 w-5 text-muted-foreground" />
           </div>
           <p className="text-sm text-muted-foreground mb-6">
@@ -196,12 +196,12 @@ export default function GapsPage() {
           </p>
           <button
             onClick={() => runAnalysis(false)}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             <Search className="h-3.5 w-3.5" />
             Analyse gaps
           </button>
-          <p className="text-xs text-muted-foreground/40 mt-4">
+          <p className="text-sm text-muted-foreground mt-4">
             Results are cached for 1 hour.
           </p>
         </div>
@@ -211,7 +211,7 @@ export default function GapsPage() {
         <div className="rounded-xl border border-border/60 p-20 text-center">
           <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto mb-4" />
           <p className="text-sm text-muted-foreground">Analysing query logs…</p>
-          <p className="text-xs text-muted-foreground/40 mt-2">
+          <p className="text-sm text-muted-foreground mt-2">
             Clustering queries and describing gaps with AI — takes a few seconds.
           </p>
         </div>
@@ -221,7 +221,7 @@ export default function GapsPage() {
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-8 text-center">
           <AlertTriangle className="h-6 w-6 text-destructive mx-auto mb-3" />
           <p className="text-sm text-foreground mb-1">Analysis failed</p>
-          <p className="text-xs text-muted-foreground mb-4">{state.message}</p>
+          <p className="text-sm text-muted-foreground mb-4">{state.message}</p>
           <button onClick={() => runAnalysis(false)} className="text-sm text-primary hover:underline">
             Try again
           </button>
@@ -234,7 +234,7 @@ export default function GapsPage() {
             <BookOpen className="h-5 w-5 text-primary" />
           </div>
           <p className="text-sm font-medium text-foreground mb-1">No significant gaps found</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Either the library covers queries well, or there isn&apos;t enough query history yet.
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function GapsPage() {
 
       {state.phase === "done" && state.gaps.length > 0 && (
         <>
-          <p className="text-xs text-muted-foreground/60 mb-6 font-mono">
+          <p className="text-sm text-muted-foreground mb-6">
             {state.gaps.length} gap{state.gaps.length !== 1 ? "s" : ""} found ·{" "}
             {state.gaps.reduce((a, g) => a + g.query_count, 0)} total unanswered queries
           </p>

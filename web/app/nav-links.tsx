@@ -26,8 +26,8 @@ export function NavLinks() {
             className={cn(
               "px-3 py-1.5 rounded-md text-sm transition-colors",
               active
-                ? "text-foreground bg-white/[0.06] font-medium"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+                ? "text-foreground bg-accent font-medium"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
             {label}

@@ -31,7 +31,7 @@ export default async function TutorialsPage() {
         <div className="animate-fade-up">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-primary/20 bg-primary/5 mb-4">
             <BookOpen className="h-3 w-3 text-primary" />
-            <span className="text-xs font-mono text-primary font-medium">Knowledge Library</span>
+            <span className="text-sm text-primary font-medium">Knowledge Library</span>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground mb-2">
             Indexed Tutorials
@@ -52,7 +52,7 @@ export default async function TutorialsPage() {
 
       {tutorials.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/60 p-20 text-center animate-fade-up">
-          <div className="h-12 w-12 rounded-xl bg-white/[0.04] border border-border/60 flex items-center justify-center mx-auto mb-4">
+          <div className="h-12 w-12 rounded-xl bg-muted border border-border/60 flex items-center justify-center mx-auto mb-4">
             <BookOpen className="h-5 w-5 text-muted-foreground" />
           </div>
           <p className="text-sm text-muted-foreground mb-4">

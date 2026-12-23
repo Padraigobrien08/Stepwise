@@ -92,10 +92,10 @@ const PHASES = [
 
 function BarChartSVG({ data }: { data: { label: string; count: number }[] }) {
   const [hover, setHover] = useState<number | null>(null);
-  if (!data.length) return <div className="h-32 flex items-center justify-center text-xs text-muted-foreground/40">No data</div>;
+  if (!data.length) return <div className="h-32 flex items-center justify-center text-sm text-muted-foreground">No data</div>;
 
   const W = 480; const H = 120;
-  const PL = 28; const PR = 8; const PT = 6; const PB = 20;
+  const PL = 28; const PR = 8; const PT = 6; const PB = 22;
   const cW = W - PL - PR; const cH = H - PT - PB;
   const maxVal = Math.max(...data.map(d => d.count), 1);
   const n = data.length;
@@ -109,11 +109,11 @@ function BarChartSVG({ data }: { data: { label: string; count: number }[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} preserveAspectRatio="xMidYMid meet">
         {yTicks.map((v, i) => {
           const y = PT + cH - (v / maxVal) * cH;
-          return <line key={i} x1={PL} x2={W - PR} y1={y} y2={y} stroke="rgba(255,255,255,0.05)" strokeWidth={1} />;
+          return <line key={i} x1={PL} x2={W - PR} y1={y} y2={y} stroke="var(--border)" strokeWidth={1} />;
         })}
         {yTicks.map((v, i) => {
           const y = PT + cH - (v / maxVal) * cH;
-          return <text key={i} x={PL - 4} y={y + 3.5} textAnchor="end" fontSize={9} fill="#6b6b80" fontFamily="var(--font-mono)">{v}</text>;
+          return <text key={i} x={PL - 4} y={y + 4.5} textAnchor="end" fontSize={13} fill="var(--muted-foreground)">{v}</text>;
         })}
         {data.map((d, i) => {
           const bH = Math.max((d.count / maxVal) * cH, d.count ? 2 : 0);
@@ -121,19 +121,19 @@ function BarChartSVG({ data }: { data: { label: string; count: number }[] }) {
           const y = PT + cH - bH;
           return (
             <rect key={i} x={x} y={y} width={barW - gap} height={bH}
-              fill={hover === i ? "#00ff88" : "rgba(0,255,136,0.35)"} rx={2}
+              fill={hover === i ? "var(--primary)" : "var(--input)"} rx={2}
               onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
               style={{ cursor: "default", transition: "fill 0.1s" }} />
           );
         })}
         {data.map((d, i) => {
           if (!labelIdxs.has(i)) return null;
-          return <text key={i} x={PL + i * barW + barW / 2} y={H - 4} textAnchor="middle" fontSize={9} fill="#6b6b80" fontFamily="var(--font-mono)">{d.label}</text>;
+          return <text key={i} x={PL + i * barW + barW / 2} y={H - 4} textAnchor="middle" fontSize={13} fill="var(--muted-foreground)">{d.label}</text>;
         })}
       </svg>
       {hover !== null && (
         <div
-          className="pointer-events-none absolute top-1 bg-card border border-border/60 rounded-md px-2 py-1 text-[11px] font-mono whitespace-nowrap shadow-lg -translate-x-1/2"
+          className="pointer-events-none absolute top-1 bg-card border border-border/60 rounded-md px-2 py-1 text-sm whitespace-nowrap shadow-lg -translate-x-1/2"
           style={{ left: `${((hover + 0.5) / n) * 100}%` }}
         >
           <span className="text-muted-foreground">{data[hover].label} </span>
@@ -151,17 +151,17 @@ function StatCell({ label, value, sub, warn }: {
 }) {
   return (
     <div className="rounded-xl border border-border/50 bg-card px-4 py-4">
-      <div className={cn("text-2xl font-semibold font-mono tabular-nums leading-none", warn ? "text-destructive" : "text-foreground")}>
+      <div className={cn("text-2xl font-semibold tabular-nums leading-none", warn ? "text-destructive" : "text-foreground")}>
         {value}
       </div>
-      <div className="text-xs text-muted-foreground mt-1.5">{label}</div>
-      {sub && <div className="text-[11px] font-mono text-muted-foreground/50 mt-0.5">{sub}</div>}
+      <div className="text-sm text-muted-foreground mt-1.5">{label}</div>
+      {sub && <div className="text-sm text-muted-foreground mt-0.5">{sub}</div>}
     </div>
   );
 }
 
 function SectionHead({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-3">{children}</h2>;
+  return <h2 className="text-sm uppercase tracking-widest text-muted-foreground mb-3">{children}</h2>;
 }
 
 function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -193,12 +193,12 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
     <Panel>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border/40 bg-white/[0.02]">
+          <tr className="border-b border-border/40 bg-muted">
             <th className="w-8 px-3 py-2.5" />
-            <th className="text-left px-4 py-2.5 text-xs text-muted-foreground font-medium">Query</th>
-            <th className="text-right px-4 py-2.5 text-xs text-muted-foreground font-medium whitespace-nowrap">Total</th>
-            <th className="text-right px-4 py-2.5 text-xs text-muted-foreground font-medium">Steps</th>
-            <th className="text-right px-4 py-2.5 text-xs text-muted-foreground font-medium hidden md:table-cell">When</th>
+            <th className="text-left px-4 py-2.5 text-sm text-muted-foreground font-medium">Query</th>
+            <th className="text-right px-4 py-2.5 text-sm text-muted-foreground font-medium whitespace-nowrap">Total</th>
+            <th className="text-right px-4 py-2.5 text-sm text-muted-foreground font-medium">Steps</th>
+            <th className="text-right px-4 py-2.5 text-sm text-muted-foreground font-medium hidden md:table-cell">When</th>
           </tr>
         </thead>
         <tbody>
@@ -215,27 +215,27 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
                   onClick={() => toggle(rowId)}
                   className={cn(
                     "border-b border-border/30 cursor-pointer transition-colors",
-                    isOpen ? "bg-white/[0.04]" : idx % 2 === 1 ? "bg-white/[0.01] hover:bg-white/[0.03]" : "hover:bg-white/[0.02]",
+                    isOpen ? "bg-muted" : idx % 2 === 1 ? "bg-muted hover:bg-muted" : "hover:bg-muted",
                   )}
                 >
-                  <td className="px-3 py-2.5 text-muted-foreground/40">
+                  <td className="px-3 py-2.5 text-muted-foreground">
                     {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                   </td>
                   <td className="px-4 py-2.5 max-w-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="truncate">{log.query_text}</span>
                       {downCount > 0 && (
-                        <span className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">
+                        <span className="shrink-0 inline-flex items-center gap-0.5 text-sm px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">
                           <ThumbsDown className="h-2.5 w-2.5" />{downCount}
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">{fmtMs(log.total_latency_ms)}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums">
+                  <td className="px-4 py-2.5 text-right text-sm tabular-nums whitespace-nowrap">{fmtMs(log.total_latency_ms)}</td>
+                  <td className="px-4 py-2.5 text-right text-sm tabular-nums">
                     {hasSteps ? log.steps_returned.length : <span className="text-destructive">0</span>}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-[11px] text-muted-foreground hidden md:table-cell whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-right text-sm text-muted-foreground hidden md:table-cell whitespace-nowrap">
                     {fmtDate(log.created_at)}
                   </td>
                 </tr>
@@ -246,16 +246,16 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
                       <div className="space-y-5 max-w-3xl">
                         {log.hypothetical_text && (
                           <div>
-                            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-1.5">Hypothetical (HyDE)</p>
-                            <p className="text-xs text-foreground/60 leading-relaxed">{log.hypothetical_text}</p>
+                            <p className="text-sm uppercase tracking-widest text-muted-foreground mb-1.5">Hypothetical (HyDE)</p>
+                            <p className="text-sm text-soft-foreground leading-relaxed">{log.hypothetical_text}</p>
                           </div>
                         )}
                         {hasSteps && (
                           <div>
-                            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-2">Steps retrieved</p>
-                            <table className="w-full text-xs">
+                            <p className="text-sm uppercase tracking-widest text-muted-foreground mb-2">Steps retrieved</p>
+                            <table className="w-full text-sm">
                               <thead>
-                                <tr className="text-muted-foreground/50 border-b border-border/30">
+                                <tr className="text-muted-foreground border-b border-border/30">
                                   <th className="text-left pb-1.5 pr-6 font-normal">Step ID</th>
                                   <th className="text-right pb-1.5 pr-6 font-normal">Distance</th>
                                   <th className="text-right pb-1.5 pr-6 font-normal">CE score</th>
@@ -267,15 +267,15 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
                                   const fb = feedback.find(f => f.step_id === step.step_id);
                                   return (
                                     <tr key={step.step_id} className="border-b border-border/20 last:border-0">
-                                      <td className="py-1.5 pr-6 font-mono text-muted-foreground/60 max-w-[180px] truncate">{step.step_id}</td>
-                                      <td className="py-1.5 pr-6 font-mono text-right tabular-nums">
+                                      <td className="py-1.5 pr-6 text-muted-foreground max-w-[180px] truncate">{step.step_id}</td>
+                                      <td className="py-1.5 pr-6 text-right tabular-nums">
                                         {step.distance.toFixed(3)}
                                       </td>
-                                      <td className={cn("py-1.5 pr-6 font-mono text-right tabular-nums", step.ce_score !== null && step.ce_score > 0 ? "text-primary" : "")}>
+                                      <td className={cn("py-1.5 pr-6 text-right tabular-nums", step.ce_score !== null && step.ce_score > 0 ? "text-primary" : "")}>
                                         {step.ce_score === null ? "–" : step.ce_score.toFixed(3)}
                                       </td>
                                       <td className="py-1.5 text-right">
-                                        {fb ? (fb.helpful ? <span className="text-primary text-sm">↑</span> : <span className="text-destructive text-sm">↓</span>) : <span className="text-muted-foreground/30">—</span>}
+                                        {fb ? (fb.helpful ? <span className="text-primary text-sm">↑</span> : <span className="text-destructive text-sm">↓</span>) : <span className="text-muted-foreground">—</span>}
                                       </td>
                                     </tr>
                                   );
@@ -286,20 +286,20 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
                         )}
                         {log.answer_text && (
                           <div>
-                            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-1.5">Answer</p>
-                            <p className="text-xs text-foreground/60 leading-relaxed line-clamp-5">{log.answer_text}</p>
+                            <p className="text-sm uppercase tracking-widest text-muted-foreground mb-1.5">Answer</p>
+                            <p className="text-sm text-soft-foreground leading-relaxed line-clamp-5">{log.answer_text}</p>
                           </div>
                         )}
                         {log.trace_id && (
                           <div>
-                            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/40 mb-1.5">Trace</p>
+                            <p className="text-sm uppercase tracking-widest text-muted-foreground mb-1.5">Trace</p>
                             {log.trace_url ? (
-                              <a href={log.trace_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline">
+                              <a href={log.trace_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
                                 {log.trace_id}
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             ) : (
-                              <p className="font-mono text-xs text-foreground/60 select-all">{log.trace_id}</p>
+                              <p className="text-sm text-soft-foreground select-all">{log.trace_id}</p>
                             )}
                           </div>
                         )}
@@ -313,7 +313,7 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
         </tbody>
       </table>
       {logs.length > 200 && (
-        <div className="px-4 py-3 border-t border-border/40 text-xs text-center text-muted-foreground/50">
+        <div className="px-4 py-3 border-t border-border/40 text-sm text-center text-muted-foreground">
           Showing 200 of {logs.length.toLocaleString()} queries
         </div>
       )}
@@ -421,28 +421,29 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-10 flex items-center gap-3 px-4 h-14 border-b border-border/60 bg-background/90 backdrop-blur-sm shrink-0">
-        <Link href="/" aria-label="Back to chat" className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors">
+      <header className="sticky top-0 z-10 flex items-center gap-2 sm:gap-3 px-4 h-14 border-b border-border/60 bg-background/90 backdrop-blur-sm shrink-0">
+        <Link href="/" aria-label="Back to chat" className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="flex items-center gap-2">
           <div className="relative h-6 w-6 flex items-center justify-center">
             <div className="absolute inset-0 rounded bg-primary/15" />
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="relative z-10">
-              <path d="M2 3h10M2 7h7M2 11h4" stroke="#00ff88" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M2 3h10M2 7h7M2 11h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </div>
-          <span className="font-semibold text-[15px] tracking-tight">Stepwise</span>
-          <span className="text-muted-foreground/40 text-sm mx-0.5">/</span>
+          <span className="hidden sm:inline font-semibold text-[15px] tracking-tight">Stepwise</span>
+          <span className="hidden sm:inline text-muted-foreground text-sm mx-0.5">/</span>
           <h1 className="text-sm text-muted-foreground">Admin</h1>
         </div>
         <div className="flex-1" />
         <Link
           href="/gaps"
-          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors"
+          aria-label="Coverage gaps"
+          className="flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-lg border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
         >
           <AlertTriangle className="h-3.5 w-3.5" />
-          Coverage Gaps
+          <span className="hidden sm:inline">Coverage Gaps</span>
         </Link>
         <div className="flex-1" />
         {mode === "full" && <>
@@ -452,8 +453,8 @@ export default function AdminPage() {
               key={r}
               onClick={() => handleRangeChange(r)}
               className={cn(
-                "px-2.5 py-1 rounded-md text-xs font-mono transition-colors",
-                range === r ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:text-foreground",
+                "px-2.5 py-1 rounded-md text-sm transition-colors",
+                range === r ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {r}
@@ -462,10 +463,10 @@ export default function AdminPage() {
         </div>
 
         {!loading && !error && (
-          <span className="text-xs font-mono text-muted-foreground/40 hidden sm:block">{n.toLocaleString()} logs</span>
+          <span className="text-sm text-muted-foreground hidden sm:block">{n.toLocaleString()} logs</span>
         )}
         <button onClick={() => fetchLogs()} disabled={refreshing} title="Refresh"
-          className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors disabled:opacity-40">
+          className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-40">
           <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
         </button>
         </>}
@@ -486,7 +487,7 @@ export default function AdminPage() {
         )}
 
         {error && (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-foreground/70">
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-soft-foreground">
             Failed to load query logs: {error}
           </div>
         )}
@@ -511,7 +512,7 @@ export default function AdminPage() {
                 <SectionHead>Query volume</SectionHead>
                 {volumeData.length > 1
                   ? <BarChartSVG data={volumeData.map(d => ({ label: d.date, count: d.count }))} />
-                  : <div className="h-32 flex items-center justify-center text-xs text-muted-foreground/40">Not enough data for a trend</div>
+                  : <div className="h-32 flex items-center justify-center text-sm text-muted-foreground">Not enough data for a trend</div>
                 }
               </Panel>
 
@@ -521,16 +522,16 @@ export default function AdminPage() {
                   {latencyRows.map(r => (
                     <div key={r.name}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs text-muted-foreground">{r.name}</span>
-                        <span className="text-[10px] font-mono tabular-nums text-muted-foreground/50">
+                        <span className="text-sm text-muted-foreground">{r.name}</span>
+                        <span className="text-sm tabular-nums text-muted-foreground">
                           {fmtMs(r.p50)} / {fmtMs(r.p95)}
                         </span>
                       </div>
                       <div className="space-y-1">
-                        <div className="relative h-2 rounded-sm overflow-hidden bg-white/[0.04]">
+                        <div className="relative h-2 rounded-sm overflow-hidden bg-muted">
                           <div className="absolute inset-y-0 left-0 rounded-sm bg-primary/25 transition-all duration-500" style={{ width: `${(r.p50 / maxP95) * 100}%` }} />
                         </div>
-                        <div className="relative h-2 rounded-sm overflow-hidden bg-white/[0.04]">
+                        <div className="relative h-2 rounded-sm overflow-hidden bg-muted">
                           <div className="absolute inset-y-0 left-0 rounded-sm bg-primary/50 transition-all duration-500" style={{ width: `${(r.p95 / maxP95) * 100}%` }} />
                         </div>
                       </div>
@@ -538,9 +539,9 @@ export default function AdminPage() {
                   ))}
                 </div>
                 <div className="mt-4 pt-3 border-t border-border/30">
-                  <table className="w-full text-xs">
+                  <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-muted-foreground/50">
+                      <tr className="text-muted-foreground">
                         <th className="text-left font-normal pb-1">Phase</th>
                         <th className="text-right font-normal pb-1">P50</th>
                         <th className="text-right font-normal pb-1">P95</th>
@@ -551,19 +552,19 @@ export default function AdminPage() {
                       {latencyRows.map(r => (
                         <tr key={r.name} className="border-t border-border/20">
                           <td className="py-1 text-muted-foreground">{r.name}</td>
-                          <td className="py-1 text-right font-mono tabular-nums">{fmtMs(r.p50)}</td>
-                          <td className="py-1 text-right font-mono tabular-nums">{fmtMs(r.p95)}</td>
-                          <td className="py-1 text-right font-mono tabular-nums text-muted-foreground/60">{fmtMs(r.mean)}</td>
+                          <td className="py-1 text-right tabular-nums">{fmtMs(r.p50)}</td>
+                          <td className="py-1 text-right tabular-nums">{fmtMs(r.p95)}</td>
+                          <td className="py-1 text-right tabular-nums text-muted-foreground">{fmtMs(r.mean)}</td>
                         </tr>
                       ))}
                       {(() => {
                         const totals = logs.map(l => l.total_latency_ms);
                         return (
                           <tr className="border-t border-border/40">
-                            <td className="py-1 text-muted-foreground/50 text-[10px]">Total</td>
-                            <td className="py-1 text-right font-mono tabular-nums text-[10px]">{fmtMs(pct(totals, 50))}</td>
-                            <td className="py-1 text-right font-mono tabular-nums text-[10px]">{fmtMs(pct(totals, 95))}</td>
-                            <td className="py-1 text-right font-mono tabular-nums text-[10px] text-muted-foreground/60">{fmtMs(avg(totals))}</td>
+                            <td className="py-1 text-muted-foreground text-sm">Total</td>
+                            <td className="py-1 text-right tabular-nums text-sm">{fmtMs(pct(totals, 50))}</td>
+                            <td className="py-1 text-right tabular-nums text-sm">{fmtMs(pct(totals, 95))}</td>
+                            <td className="py-1 text-right tabular-nums text-sm text-muted-foreground">{fmtMs(avg(totals))}</td>
                           </tr>
                         );
                       })()}
@@ -601,22 +602,22 @@ export default function AdminPage() {
                   <SectionHead>Most searched tutorials</SectionHead>
                 </div>
                 {topTutorials.length === 0
-                  ? <div className="px-4 pb-4 text-xs text-muted-foreground/40">No data.</div>
+                  ? <div className="px-4 pb-4 text-sm text-muted-foreground">No data.</div>
                   : (
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-border/40 bg-white/[0.02]">
-                          <th className="text-left px-4 py-2 text-xs text-muted-foreground font-medium">Tutorial</th>
-                          <th className="text-right px-4 py-2 text-xs text-muted-foreground font-medium">Queries</th>
-                          <th className="text-right px-4 py-2 text-xs text-muted-foreground font-medium">Share</th>
+                        <tr className="border-b border-border/40 bg-muted">
+                          <th className="text-left px-4 py-2 text-sm text-muted-foreground font-medium">Tutorial</th>
+                          <th className="text-right px-4 py-2 text-sm text-muted-foreground font-medium">Queries</th>
+                          <th className="text-right px-4 py-2 text-sm text-muted-foreground font-medium">Share</th>
                         </tr>
                       </thead>
                       <tbody>
                         {topTutorials.map(([id, count], idx) => (
-                          <tr key={id} className={cn("border-b border-border/30 last:border-0 hover:bg-white/[0.02] transition-colors", idx % 2 === 1 ? "bg-white/[0.01]" : "")}>
-                            <td className="px-4 py-2 text-xs text-foreground/80 truncate max-w-[220px]" title={id}>{tName(id)}</td>
-                            <td className="px-4 py-2 text-right font-mono text-sm tabular-nums">{count}</td>
-                            <td className="px-4 py-2 text-right font-mono text-xs tabular-nums text-muted-foreground">
+                          <tr key={id} className={cn("border-b border-border/30 last:border-0 hover:bg-muted transition-colors", idx % 2 === 1 ? "bg-muted" : "")}>
+                            <td className="px-4 py-2 text-sm text-soft-foreground truncate max-w-[220px]" title={id}>{tName(id)}</td>
+                            <td className="px-4 py-2 text-right text-sm tabular-nums">{count}</td>
+                            <td className="px-4 py-2 text-right text-sm tabular-nums text-muted-foreground">
                               {n ? `${((count / n) * 100).toFixed(1)}%` : "—"}
                             </td>
                           </tr>
@@ -632,17 +633,17 @@ export default function AdminPage() {
                   <SectionHead>Negative feedback by tutorial</SectionHead>
                 </div>
                 {negFeedback.length === 0 ? (
-                  <div className="px-4 pb-4 text-xs text-muted-foreground/40">No negative feedback recorded.</div>
+                  <div className="px-4 pb-4 text-sm text-muted-foreground">No negative feedback recorded.</div>
                 ) : (
                   <>
                     {allFb.length > 0 && (
                       <div className="px-4 pb-3 flex items-center gap-3">
-                        <div className="flex-1 h-1.5 rounded-sm overflow-hidden bg-white/[0.06]">
+                        <div className="flex-1 h-1.5 rounded-sm overflow-hidden bg-accent">
                           <div className="h-full rounded-sm bg-primary/40" style={{ width: `${fbPct}%` }} />
                         </div>
-                        <span className="text-[11px] font-mono shrink-0">
-                          <span className="text-primary/70">{posFb}↑</span>{" "}
-                          <span className="text-destructive/70">{negFb}↓</span>
+                        <span className="text-sm shrink-0">
+                          <span className="text-primary">{posFb}↑</span>{" "}
+                          <span className="text-destructive">{negFb}↓</span>
                         </span>
                       </div>
                     )}
@@ -650,19 +651,19 @@ export default function AdminPage() {
                       {negFeedback.map(([tutorialId, queries]) => (
                         <div key={tutorialId} className="px-4 py-3">
                           <div className="flex items-center gap-2 mb-1.5">
-                            <span className="text-xs text-foreground/70 truncate flex-1" title={tutorialId}>{tName(tutorialId)}</span>
-                            <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">
+                            <span className="text-sm text-soft-foreground truncate flex-1" title={tutorialId}>{tName(tutorialId)}</span>
+                            <span className="shrink-0 inline-flex items-center gap-1 text-sm px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">
                               <ThumbsDown className="h-2.5 w-2.5" />{queries.length}
                             </span>
                           </div>
                           <ul className="space-y-0.5">
                             {queries.slice(0, 3).map((q, i) => (
-                              <li key={i} className="text-[11px] text-muted-foreground/50 truncate flex items-center gap-1.5">
-                                <span className="text-destructive/40 shrink-0">↓</span>{q}
+                              <li key={i} className="text-sm text-muted-foreground truncate flex items-center gap-1.5">
+                                <span className="text-destructive shrink-0">↓</span>{q}
                               </li>
                             ))}
                             {queries.length > 3 && (
-                              <li className="text-[11px] text-muted-foreground/30 font-mono">+{queries.length - 3} more</li>
+                              <li className="text-sm text-muted-foreground">+{queries.length - 3} more</li>
                             )}
                           </ul>
                         </div>

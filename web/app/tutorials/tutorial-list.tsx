@@ -29,7 +29,7 @@ export function TutorialList({ tutorials }: { tutorials: Tutorial[] }) {
     <div>
       {/* Search */}
       <div className="relative mb-6 max-w-sm animate-fade-up">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
         <Input
           placeholder="Search tutorials..."
           value={query}
@@ -64,16 +64,16 @@ function TutorialCard({ tutorial: t, index }: { tutorial: Tutorial; index: numbe
       {/* Source icon + type */}
       <div className="flex items-center justify-between">
         <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-          isImage ? "bg-cyan-500/10" : "bg-red-500/10"
+          isImage ? "bg-secondary" : "bg-secondary"
         }`}>
           {isImage
-            ? <ImgIcon className="h-4 w-4 text-cyan-400" />
-            : <Play className="h-4 w-4 text-red-400" />}
+            ? <ImgIcon className="h-4 w-4 text-muted-foreground" />
+            : <Play className="h-4 w-4 text-muted-foreground" />}
         </div>
-        <span className={`text-[11px] font-mono font-medium px-2 py-0.5 rounded-full border ${
+        <span className={`text-sm font-medium px-2 py-0.5 rounded-full border ${
           isImage
-            ? "border-cyan-500/20 text-cyan-400 bg-cyan-500/5"
-            : "border-red-500/20 text-red-400 bg-red-500/5"
+            ? "border-border text-muted-foreground bg-secondary"
+            : "border-border text-muted-foreground bg-secondary"
         }`}>
           {t.source_type}
         </span>
@@ -90,11 +90,11 @@ function TutorialCard({ tutorial: t, index }: { tutorial: Tutorial; index: numbe
           </Link>
           {t.potential_duplicate_of && (
             <span title="Possible duplicate — consider removing">
-              <AlertTriangle className="h-3 w-3 text-yellow-500 shrink-0 mt-0.5" />
+              <AlertTriangle className="h-3 w-3 text-destructive shrink-0 mt-0.5" />
             </span>
           )}
         </div>
-        <p className="text-[11px] text-muted-foreground/50 mt-1 truncate font-mono">
+        <p className="text-sm text-muted-foreground mt-1 truncate">
           {t.source_url.replace("images://", "")}
         </p>
       </div>
@@ -103,7 +103,7 @@ function TutorialCard({ tutorial: t, index }: { tutorial: Tutorial; index: numbe
       <div className="flex items-center justify-between pt-3 border-t border-border/50">
         <div className="flex items-center gap-1.5">
           <div className="h-1.5 w-1.5 rounded-full bg-primary/60" />
-          <span className="text-xs font-mono text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             <span className="text-foreground font-semibold">{t.step_count}</span> steps
           </span>
         </div>
