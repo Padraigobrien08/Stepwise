@@ -16,9 +16,12 @@ export type Numbered<S> = S & { n: number };
 
 export type TutorialGroup<S> = { tutorialId: string; steps: Numbered<S>[] };
 
-/** Questions the demo library answers in full (q05, q33, q02 in scripts/eval_queries.json). */
+/**
+ * Questions the demo library answers in full (q03, q33, q02 in scripts/eval_queries.json),
+ * each answered cleanly in both runs of scripts/eval_citations.py.
+ */
 export const EXAMPLE_QUESTIONS = [
-  "How do I verify webhook signatures?",
+  "How do I set up a webhook endpoint?",
   "Can I get paid out once a week instead of every day?",
   "Where do I get my publishable and secret keys?",
 ];

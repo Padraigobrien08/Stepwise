@@ -238,8 +238,8 @@ only. Newer runs can't be compared with this table.
   tutorial's step 10, "Construct and Verify the Stripe Event", answers it, but with
   HyDE the three steps fetched were about storing the signing secret, so both
   citation runs answered that the tutorials don't cover verification. The retrieval
-  eval still scores q05 PASS, because it scores by tutorial, not by step. q05 is one
-  of the chat page's example questions.
+  eval still scores q05 PASS, because it scores by tutorial, not by step. q05 was
+  one of the chat page's example questions; q03 replaced it.
 - **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
   webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
   (1.15) drops it before re-ranking: its distance is 1.22 and 1.29 without HyDE.
