@@ -6,6 +6,8 @@ import {
   AlertTriangle, RefreshCw, Loader2, ExternalLink, ChevronDown,
   ChevronUp, Search, BookOpen, Rss,
 } from "lucide-react";
+import { usePublicDemo } from "@/components/public-demo";
+import { DemoNotice } from "@/components/demo-notice";
 
 type Gap = {
   topic: string;
@@ -122,6 +124,7 @@ type State =
 
 export default function GapsPage() {
   const [state, setState] = useState<State>({ phase: "idle" });
+  const { mode } = usePublicDemo();
 
   const runAnalysis = useCallback(async (force = false) => {
     setState({ phase: "loading" });
@@ -153,7 +156,7 @@ export default function GapsPage() {
           </p>
         </div>
 
-        <div className="mt-8 flex items-center gap-2">
+        <div className={`mt-8 flex items-center gap-2 ${mode === "full" ? "" : "hidden"}`}>
           {state.phase === "done" && (
             <button
               onClick={() => runAnalysis(true)}
@@ -163,7 +166,7 @@ export default function GapsPage() {
               Re-analyse
             </button>
           )}
-          {state.phase !== "done" && state.phase !== "loading" && (
+          {state.phase === "error" && (
             <button
               onClick={() => runAnalysis(false)}
               className="flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"
@@ -176,7 +179,14 @@ export default function GapsPage() {
       </div>
 
       {/* States */}
-      {state.phase === "idle" && (
+      {mode === "demo" && (
+        <DemoNotice>
+          Gap analysis is off in the public demo: it sends visitors&apos; questions to Claude.
+          Run Stepwise locally to try it.
+        </DemoNotice>
+      )}
+
+      {mode === "full" && state.phase === "idle" && (
         <div className="rounded-xl border border-dashed border-border/60 p-20 text-center">
           <div className="h-12 w-12 rounded-xl bg-white/[0.04] border border-border/60 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="h-5 w-5 text-muted-foreground" />

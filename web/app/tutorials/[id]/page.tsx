@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Clock, ExternalLink, ImageIcon, MessageSquare } from "lucide-react";
+import { ArrowLeft, Clock, ExternalLink, MessageSquare } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EmbeddedVideos } from "./embedded-videos";
 import { fetchBackend } from "@/lib/backend";
@@ -119,21 +119,17 @@ export default async function TutorialDetailPage({ params }: { params: Promise<{
                 {/* Card */}
                 <div className="flex-1 rounded-xl border border-border/60 bg-card p-4 hover:border-border transition-colors mb-1">
                   <div className="flex gap-4">
-                    {/* Screenshot */}
-                    <div className="shrink-0" style={{ width: 112, height: 72 }}>
-                      {step.visual_reference ? (
-                        // eslint-disable-next-line @next/next/no-img-element
+                    {/* Screenshot, if the step has one */}
+                    {step.visual_reference && (
+                      <div className="shrink-0" style={{ width: 112, height: 72 }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`/api/frame?path=${encodeURIComponent(step.visual_reference)}`}
                           alt={`Step ${step.step_number}`}
                           className="w-full h-full object-cover rounded-lg border border-border/60"
                         />
-                      ) : (
-                        <div className="w-full h-full rounded-lg border border-border/40 bg-muted/20 flex items-center justify-center">
-                          <ImageIcon className="h-4 w-4 text-muted-foreground/30" />
-                        </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">

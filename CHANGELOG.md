@@ -86,6 +86,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Datetimes in API responses end in `+00:00`. They were sent without an
+  offset, so browsers outside UTC read them as local time: job, library and
+  eval-run times were hours off, and so was a running job's elapsed time.
 - Search compares a query with the text half of each step's vector. It compared
   whole vectors, and a query has no image, so steps with a screenshot looked
   further away than steps without one. `MAX_DISTANCE` (now 1.15) and

@@ -13,6 +13,7 @@ import {
   RefreshCw,
   XCircle,
 } from "lucide-react";
+import { usePublicDemo } from "@/components/public-demo";
 
 type JobEvent = {
   stage: string | null;
@@ -82,6 +83,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
   const [notFound, setNotFound] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionNote, setActionNote] = useState<string | null>(null);
+  const { mode } = usePublicDemo();
   const wasActive = useRef(false);
 
   const load = useCallback(async () => {
@@ -223,7 +225,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
 
         {/* Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          {isActive && (
+          {mode === "full" && isActive && (
             <button
               onClick={handleCancel}
               disabled={actionBusy}
@@ -233,7 +235,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
               Cancel
             </button>
           )}
-          {(job.status === "error" || job.status === "cancelled") && job.retryable && (
+          {mode === "full" && (job.status === "error" || job.status === "cancelled") && job.retryable && (
             <button
               onClick={handleRetry}
               disabled={actionBusy}

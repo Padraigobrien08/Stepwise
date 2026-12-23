@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Play, ImageIcon, X, Loader2, AlertTriangle } from "lucide-react";
+import { usePublicDemo } from "@/components/public-demo";
 
 type Tutorial = {
   id: string;
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export function LibrarySidebar({ onClose, libraryId, scopedId, onScopeTutorial, refreshKey }: Props) {
+  const { mode } = usePublicDemo();
   const [tutorials, setTutorials] = useState<Tutorial[]>([]);
   const [jobs, setJobs] = useState<ActiveJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +76,7 @@ export function LibrarySidebar({ onClose, libraryId, scopedId, onScopeTutorial, 
         <span className="text-sm font-semibold text-foreground">Library</span>
         <button
           onClick={onClose}
+          aria-label="Close library"
           className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors"
         >
           <X className="h-3.5 w-3.5" />
@@ -107,7 +110,7 @@ export function LibrarySidebar({ onClose, libraryId, scopedId, onScopeTutorial, 
         {!loading && tutorials.length === 0 && (
           <div className="px-2 py-8 text-center">
             <p className="text-xs text-muted-foreground/50 mb-1">No tutorials yet</p>
-            <p className="text-[11px] text-muted-foreground/30">Click <span className="font-medium">+ Add</span> to ingest your first tutorial</p>
+            {mode === "full" && <p className="text-[11px] text-muted-foreground/30">Click <span className="font-medium">+ Add</span> to ingest your first tutorial</p>}
           </div>
         )}
 

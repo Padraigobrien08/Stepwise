@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Boxes, Check, Plus, ChevronDown, Loader2 } from "lucide-react";
+import { usePublicDemo } from "@/components/public-demo";
 import { cn } from "@/lib/utils";
 
 export type Library = { id: string; name: string };
@@ -17,6 +18,7 @@ export function WorkspaceSelector({ libraryId, onSelect }: Props) {
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
+  const { mode } = usePublicDemo();
   const rootRef = useRef<HTMLDivElement>(null);
 
   async function fetchLibraries() {
@@ -103,7 +105,7 @@ export function WorkspaceSelector({ libraryId, onSelect }: Props) {
             ))}
           </div>
 
-          <div className="mt-1 pt-1.5 border-t border-border/40 flex items-center gap-1.5 px-1">
+          {mode === "full" && <div className="mt-1 pt-1.5 border-t border-border/40 flex items-center gap-1.5 px-1">
             <input
               type="text"
               placeholder="New workspace…"
@@ -120,7 +122,7 @@ export function WorkspaceSelector({ libraryId, onSelect }: Props) {
             >
               {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
             </button>
-          </div>
+          </div>}
         </div>
       )}
     </div>

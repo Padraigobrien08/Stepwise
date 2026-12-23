@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { BookOpen, Plus, AlertTriangle, Rss } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import { TutorialList } from "./tutorial-list";
 import { ActiveJobs } from "./active-jobs";
+import { LibraryLinks } from "./library-links";
 
 type Tutorial = {
   id: string;
@@ -43,18 +44,7 @@ export default async function TutorialsPage() {
         </div>
 
         <div className="animate-fade-up animation-delay-100 flex items-center gap-2 mt-2">
-          <Link href="/watchers" className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-all">
-            <Rss className="h-3.5 w-3.5" />
-            Watchers
-          </Link>
-          <Link href="/gaps" className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-all">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            Gaps
-          </Link>
-          <Link href="/" className="flex items-center gap-1.5 h-9 px-4 rounded-lg border border-border bg-card text-sm font-medium text-foreground hover:bg-white/[0.06] hover:border-border/80 transition-all">
-            <Plus className="h-3.5 w-3.5" />
-            Ingest
-          </Link>
+          <LibraryLinks />
         </div>
       </div>
 
