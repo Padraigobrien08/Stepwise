@@ -243,6 +243,31 @@ only. Newer runs can't be compared with this table.
    had; both now use the identical synthesis prompt. This is the real backstop
    for the no-answer cases the CE floor can't catch (below).
 
+## Experiments
+
+Each one is written down before it runs, with what it should change, and kept
+whatever the result.
+
+### Fetch 30 candidates instead of 15 (2026-12-23)
+
+`scripts/trace_steps.py` follows each labelled step through the retriever. Without
+HyDE, the answering steps of q21, q22 and q25 are not among the 15 nearest steps
+fetched for re-ranking: they rank 29 to 69 by distance. The slots go to other Stripe
+steps and to the right tutorial's other steps, not to the Claude Code tutorials.
+
+**Prediction**, from the cross-encoder scores the trace gives, before the run:
+
+- Step retrieval: 25 → 26 of 36. Only q22 gains, through step 7 (distance rank 29,
+  CE −0.73, over its keep floor of −1.08). q21's and q25's steps get fetched but
+  fall under the keep floor (CE −3.43 and −7.77 against −2.29; −6.19 against
+  −3.34), so they stay out.
+- Verdicts: no answerable question gets worse. The risk is the 20 no-answer
+  questions: more candidates give an uncovered question more chances to clear
+  the −6.5 floor, so one or two might now return steps.
+- Kept if step retrieval rises and no verdict gets worse; otherwise rejected.
+
+**Result:** pending.
+
 ## Remaining failure modes
 
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable
