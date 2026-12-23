@@ -248,18 +248,18 @@ only. Newer runs can't be compared with this table.
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable
   questions get a step from the right tutorial and 25 get a step that answers them
   (19 at rank 1). q14, q19, q22 and q25 get only the right tutorial.
-- **HyDE finds the tutorial more often but the step less often.** One HyDE run on the
-  same day: 27 of 36 PASS (25 without HyDE), but only 22 of 36 got an answering step
-  (25 without). q05, q13, q15 and q21 lost their answering step with HyDE, and q08
-  gained one. A hypothetical answer seems to land near a tutorial's generic setup
-  steps rather than the specific one. HyDE runs differ by up to three questions, so
-  this needs three runs before anything is changed on the strength of it.
+- **HyDE finds the right tutorial more often, but not the answering step.** Four
+  HyDE runs on 2026-12-23 scored 27, 28, 28 and 28 of 36 PASS (25 without HyDE) and
+  22, 25, 25 and 25 answering steps (25 without). The first run alone suggested HyDE
+  loses steps; the next three didn't repeat it. Per question, HyDE is not neutral:
+  q21 lost its answering step in all four runs and q07 gained one in three, while
+  q05, q08 and q15 changed from run to run.
 - **q05 "verify webhook signatures" with HyDE.** The webhooks
   tutorial's step 10, "Construct and Verify the Stripe Event", answers it, but with
   HyDE the three steps fetched were about storing the signing secret, so both
   citation runs answered that the tutorials don't cover verification. The retrieval
   eval still scores q05 PASS, because it scores by tutorial, not by step. Without
-  HyDE, step 10 comes back at rank 2, so the miss is HyDE's. q05 was one of the chat
+  HyDE, step 10 comes back at rank 2; with HyDE it was missing in two of four runs. q05 was one of the chat
   page's example questions; q03 replaced it.
 - **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
   webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
