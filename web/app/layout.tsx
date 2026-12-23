@@ -5,19 +5,21 @@ import { DemoBanner } from "@/components/demo-banner";
 import { PublicDemoProvider } from "@/components/public-demo";
 
 // Self-hosted so the production build never reaches out to Google Fonts,
-// which hangs in network-restricted build environments. These are the latin
-// variable woff2 files for Space Grotesk / JetBrains Mono.
-const spaceGrotesk = localFont({
-  src: "./fonts/SpaceGrotesk-latin.woff2",
+// which hangs in network-restricted build environments. Latin subsets from
+// Fontsource: @fontsource-variable/hanken-grotesk 5.3.1 (variable weight) and
+// @fontsource/source-serif-4 5.3.2 (400 only). OFL texts sit beside them.
+// Code terms use the system monospace stack (--font-mono in globals.css).
+const hankenGrotesk = localFont({
+  src: "./fonts/HankenGrotesk-latin.woff2",
   variable: "--font-sans",
-  weight: "300 700",
+  weight: "400 700",
   display: "swap",
 });
 
-const jetbrainsMono = localFont({
-  src: "./fonts/JetBrainsMono-latin.woff2",
-  variable: "--font-mono",
-  weight: "300 600",
+const sourceSerif = localFont({
+  src: "./fonts/SourceSerif4-latin-400.woff2",
+  variable: "--font-serif",
+  weight: "400",
   display: "swap",
 });
 
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full`}>
+    <html lang="en" className={`${hankenGrotesk.variable} ${sourceSerif.variable} h-full`}>
       <body className="h-full bg-background text-foreground font-sans antialiased">
         <DemoBanner />
         <PublicDemoProvider>
