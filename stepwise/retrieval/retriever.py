@@ -434,8 +434,10 @@ CITED_SYSTEM_PROMPT = (
     "using ONLY the numbered context steps. Be direct. After each claim, add the "
     "number of the step that supports it in square brackets, like [2]; use only "
     "numbers from the context. Put code, keys, file names, environment variables "
-    "and HTTP headers in backticks. If the steps don't answer the question, say "
-    "so clearly and cite nothing."
+    "and HTTP headers in backticks. The reader can't see these steps, so refer to "
+    "them as the tutorials, never as context or steps provided. If the tutorials "
+    "don't fully answer the question, say plainly what they don't cover, and cite "
+    "only what they do."
 )
 
 
