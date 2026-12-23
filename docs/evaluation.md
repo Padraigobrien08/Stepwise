@@ -42,6 +42,17 @@ harness (`scripts/run_eval.py`) reports three separate metrics:
    no-answer-correct). Reported for completeness, but never quoted alone: it
    climbs whenever *either* sub-metric does, so it hides regressions.
 
+A fourth number, **step retrieval**, is reported but gates nothing yet. The three
+above count a hit when a step comes from the right *tutorial*, even if it isn't the
+step that answers the question. Each answerable question therefore also lists
+`expected_steps`: the steps that answer it on their own, as `<video_id>#<step_number>`.
+A question scores a step hit when any of them is in the top k. The runner lists the
+questions that got the right tutorial but none of these steps. The labels were
+drafted from the step text alone, with no retrieval scores, and reviewed by hand.
+`scripts/label_steps.py` lists each question with every step of its tutorials, for
+writing or checking them. `--self-check` fails on a label that isn't a step of an
+expected tutorial.
+
 Per query the runner also reports retrieved tutorial/step IDs, L2 distance,
 cross-encoder score, `expected_in_top_k`, and any **cross-corpus bleed** (steps
 from tutorials outside the intended corpus).
@@ -234,12 +245,22 @@ only. Newer runs can't be compared with this table.
 
 ## Remaining failure modes
 
-- **Right tutorial, wrong steps (q05 "verify webhook signatures").** The webhooks
+- **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable
+  questions get a step from the right tutorial and 25 get a step that answers them
+  (19 at rank 1). q14, q19, q22 and q25 get only the right tutorial.
+- **HyDE finds the right tutorial more often, but not the answering step.** Four
+  HyDE runs on 2026-12-23 scored 27, 28, 28 and 28 of 36 PASS (25 without HyDE) and
+  22, 25, 25 and 25 answering steps (25 without). The first run alone suggested HyDE
+  loses steps; the next three didn't repeat it. Per question, HyDE is not neutral:
+  q21 lost its answering step in all four runs and q07 gained one in three, while
+  q05, q08 and q15 changed from run to run.
+- **q05 "verify webhook signatures" with HyDE.** The webhooks
   tutorial's step 10, "Construct and Verify the Stripe Event", answers it, but with
   HyDE the three steps fetched were about storing the signing secret, so both
   citation runs answered that the tutorials don't cover verification. The retrieval
-  eval still scores q05 PASS, because it scores by tutorial, not by step. q05 was
-  one of the chat page's example questions; q03 replaced it.
+  eval still scores q05 PASS, because it scores by tutorial, not by step. Without
+  HyDE, step 10 comes back at rank 2; with HyDE it was missing in two of four runs. q05 was one of the chat
+  page's example questions; q03 replaced it.
 - **Covered steps cut by the distance filter (q07 "cancel", q08 "pause").** The
   webhooks tutorial's step 29 answers both and is fetched, but `MAX_DISTANCE`
   (1.15) drops it before re-ranking: its distance is 1.22 and 1.29 without HyDE.

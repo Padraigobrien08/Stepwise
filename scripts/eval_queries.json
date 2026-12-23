@@ -15,6 +15,7 @@
       "topic": "account_setup",
       "expected_topics": ["account_setup", "getting_started"],
       "expected_video_ids": ["lqRxtGOUQ2o", "1l4NMj-NTUE"],
+      "expected_steps": ["lqRxtGOUQ2o#2", "1l4NMj-NTUE#5"],
       "coverage": "full"
     },
     {
@@ -23,6 +24,7 @@
       "topic": "account_setup",
       "expected_topics": ["account_setup", "getting_started"],
       "expected_video_ids": ["lqRxtGOUQ2o", "1l4NMj-NTUE"],
+      "expected_steps": ["lqRxtGOUQ2o#2"],
       "coverage": "full"
     },
     {
@@ -31,6 +33,7 @@
       "topic": "webhooks",
       "expected_topics": ["webhooks"],
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#7", "1l4NMj-NTUE#26"],
       "coverage": "full"
     },
     {
@@ -39,6 +42,7 @@
       "topic": "webhooks",
       "expected_topics": ["webhooks"],
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#22", "1l4NMj-NTUE#27"],
       "coverage": "full"
     },
     {
@@ -47,6 +51,7 @@
       "topic": "webhooks",
       "expected_topics": ["webhooks"],
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#10"],
       "coverage": "full"
     },
     {
@@ -55,6 +60,7 @@
       "topic": "subscriptions",
       "expected_topics": ["subscriptions"],
       "expected_video_ids": ["Q6-jmzYF55A"],
+      "expected_steps": ["Q6-jmzYF55A#6"],
       "coverage": "partial"
     },
     {
@@ -63,6 +69,7 @@
       "topic": "subscriptions",
       "expected_topics": ["subscriptions"],
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#29"],
       "coverage": "partial"
     },
     {
@@ -71,6 +78,7 @@
       "topic": "subscriptions",
       "expected_topics": ["subscriptions"],
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#29"],
       "coverage": "partial"
     },
     {
@@ -95,6 +103,7 @@
       "topic": "getting_started",
       "expected_topics": ["getting_started", "integration"],
       "expected_video_ids": ["lqRxtGOUQ2o"],
+      "expected_steps": ["lqRxtGOUQ2o#12"],
       "coverage": "partial"
     },
     {
@@ -103,6 +112,7 @@
       "topic": "getting_started",
       "expected_topics": ["getting_started", "integration"],
       "expected_video_ids": ["1l4NMj-NTUE", "lqRxtGOUQ2o"],
+      "expected_steps": ["1l4NMj-NTUE#21", "lqRxtGOUQ2o#12"],
       "coverage": "full"
     },
     {
@@ -111,6 +121,7 @@
       "topic": "payouts",
       "expected_topics": ["payouts"],
       "expected_video_ids": ["3v0ADH-xnrE"],
+      "expected_steps": ["3v0ADH-xnrE#9"],
       "coverage": "full"
     },
     {
@@ -119,6 +130,7 @@
       "topic": "payouts",
       "expected_topics": ["payouts"],
       "expected_video_ids": ["3v0ADH-xnrE"],
+      "expected_steps": ["3v0ADH-xnrE#8"],
       "coverage": "full"
     },
     {
@@ -127,6 +139,7 @@
       "topic": "payment_links",
       "expected_topics": ["payment_links"],
       "expected_video_ids": ["Q6-jmzYF55A", "4eN9by7m2eA"],
+      "expected_steps": ["Q6-jmzYF55A#6", "Q6-jmzYF55A#8", "4eN9by7m2eA#8"],
       "coverage": "full"
     },
     {
@@ -135,6 +148,7 @@
       "topic": "payment_links",
       "expected_topics": ["payment_links"],
       "expected_video_ids": ["Q6-jmzYF55A", "4eN9by7m2eA"],
+      "expected_steps": ["Q6-jmzYF55A#9", "4eN9by7m2eA#12"],
       "coverage": "full"
     },
     {
@@ -151,6 +165,7 @@
       "topic": "payment_methods",
       "expected_topics": ["payment_methods"],
       "expected_video_ids": ["J62rD-pvzck"],
+      "expected_steps": ["J62rD-pvzck#5", "J62rD-pvzck#6"],
       "coverage": "partial"
     },
     {
@@ -159,6 +174,7 @@
       "topic": "payment_methods",
       "expected_topics": ["payment_methods"],
       "expected_video_ids": ["J62rD-pvzck"],
+      "expected_steps": ["J62rD-pvzck#5", "J62rD-pvzck#6"],
       "coverage": "partial"
     },
     {
@@ -175,6 +191,7 @@
       "topic": "integration",
       "expected_topics": ["integration", "getting_started"],
       "expected_video_ids": ["lqRxtGOUQ2o", "4eN9by7m2eA"],
+      "expected_steps": ["lqRxtGOUQ2o#4", "4eN9by7m2eA#12", "4eN9by7m2eA#13"],
       "coverage": "full"
     },
     {
@@ -183,6 +200,7 @@
       "topic": "subscriptions",
       "expected_topics": ["subscriptions", "payment_links"],
       "expected_video_ids": ["4eN9by7m2eA", "lqRxtGOUQ2o"],
+      "expected_steps": ["4eN9by7m2eA#6", "4eN9by7m2eA#7"],
       "coverage": "full"
     },
     {
@@ -199,6 +217,7 @@
       "topic": "getting_started",
       "expected_topics": ["getting_started", "account_setup"],
       "expected_video_ids": ["4eN9by7m2eA", "J62rD-pvzck"],
+      "expected_steps": ["J62rD-pvzck#7", "4eN9by7m2eA#19"],
       "coverage": "partial"
     },
     {
@@ -207,6 +226,7 @@
       "topic": "account_setup",
       "expected_topics": ["account_setup", "getting_started"],
       "expected_video_ids": ["4eN9by7m2eA"],
+      "expected_steps": ["4eN9by7m2eA#15"],
       "coverage": "partial"
     },
     {
@@ -228,6 +248,7 @@
       "ticket": "I signed up but it says I can't take real payments yet, what's left to do?",
       "topic": "opening_account",
       "expected_video_ids": ["4eN9by7m2eA", "J62rD-pvzck"],
+      "expected_steps": ["J62rD-pvzck#7", "4eN9by7m2eA#19"],
       "coverage": "full"
     },
     {
@@ -235,6 +256,7 @@
       "ticket": "turn off payment link",
       "topic": "payment_links",
       "expected_video_ids": ["Q6-jmzYF55A"],
+      "expected_steps": ["Q6-jmzYF55A#10"],
       "coverage": "full"
     },
     {
@@ -242,6 +264,7 @@
       "ticket": "Can people choose how much they want to pay, like for a donation?",
       "topic": "payment_links",
       "expected_video_ids": ["4eN9by7m2eA", "Q6-jmzYF55A"],
+      "expected_steps": ["Q6-jmzYF55A#2", "4eN9by7m2eA#7"],
       "coverage": "full"
     },
     {
@@ -249,6 +272,7 @@
       "ticket": "I need to collect a delivery address when someone pays through my link",
       "topic": "payment_links",
       "expected_video_ids": ["4eN9by7m2eA", "Q6-jmzYF55A"],
+      "expected_steps": ["Q6-jmzYF55A#5", "4eN9by7m2eA#10"],
       "coverage": "full"
     },
     {
@@ -263,6 +287,7 @@
       "ticket": "Can I get paid out once a week instead of every day?",
       "topic": "payouts",
       "expected_video_ids": ["3v0ADH-xnrE"],
+      "expected_steps": ["3v0ADH-xnrE#9"],
       "coverage": "full"
     },
     {
@@ -284,6 +309,7 @@
       "ticket": "I put my prices up, how do I change the amount on an existing product?",
       "topic": "products_prices",
       "expected_video_ids": ["3v0ADH-xnrE", "J62rD-pvzck"],
+      "expected_steps": ["J62rD-pvzck#3", "3v0ADH-xnrE#5"],
       "coverage": "full"
     },
     {
@@ -298,6 +324,7 @@
       "ticket": "which event should i listen for to know an order has been paid",
       "topic": "webhooks_setup",
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#18"],
       "coverage": "full"
     },
     {
@@ -305,6 +332,7 @@
       "ticket": "webhook signing secret location",
       "topic": "webhooks_setup",
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#11", "1l4NMj-NTUE#28"],
       "coverage": "full"
     },
     {
@@ -312,6 +340,7 @@
       "ticket": "How can I get Stripe events sent to localhost while I'm developing?",
       "topic": "webhooks_setup",
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#15"],
       "coverage": "full"
     },
     {
@@ -319,6 +348,7 @@
       "ticket": "What happens if my server is down when Stripe sends an event, does it try again?",
       "topic": "webhooks_code",
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#19"],
       "coverage": "full"
     },
     {
@@ -326,6 +356,7 @@
       "ticket": "How do I create a checkout session in Python and send the customer to it?",
       "topic": "checkout_code",
       "expected_video_ids": ["lqRxtGOUQ2o"],
+      "expected_steps": ["lqRxtGOUQ2o#5", "lqRxtGOUQ2o#7"],
       "coverage": "full"
     },
     {
@@ -340,6 +371,7 @@
       "ticket": "how do i get the order details on my thank you page after someone pays",
       "topic": "checkout_code",
       "expected_video_ids": ["lqRxtGOUQ2o"],
+      "expected_steps": ["lqRxtGOUQ2o#8", "lqRxtGOUQ2o#9"],
       "coverage": "full"
     },
     {
@@ -347,6 +379,7 @@
       "ticket": "attach my own order id to a payment so I can match it up later",
       "topic": "checkout_code",
       "expected_video_ids": ["1l4NMj-NTUE"],
+      "expected_steps": ["1l4NMj-NTUE#16", "1l4NMj-NTUE#24"],
       "coverage": "full"
     },
     {
@@ -382,6 +415,7 @@
       "ticket": "How much does Stripe take from each card payment?",
       "topic": "fees_taxes",
       "expected_video_ids": ["4eN9by7m2eA"],
+      "expected_steps": ["4eN9by7m2eA#2"],
       "coverage": "full"
     },
     {
@@ -389,6 +423,7 @@
       "ticket": "add VAT automatically",
       "topic": "fees_taxes",
       "expected_video_ids": ["4eN9by7m2eA"],
+      "expected_steps": ["4eN9by7m2eA#16"],
       "coverage": "partial"
     },
     {
@@ -424,6 +459,7 @@
       "ticket": "connect to quickbooks or xero",
       "topic": "reporting",
       "expected_video_ids": ["4eN9by7m2eA"],
+      "expected_steps": ["4eN9by7m2eA#17"],
       "coverage": "partial"
     }
   ]

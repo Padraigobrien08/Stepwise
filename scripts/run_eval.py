@@ -91,6 +91,17 @@ def first_hit_rank(got_video_ids: list[str], expected: set[str]) -> int | None:
     return None
 
 
+def first_step_rank(retrieved: list[dict], expected_steps: set[str]) -> int | None:
+    """1-based rank of the first retrieved step labelled as answering the question.
+
+    Labels are "<video_id>#<step_number>" (expected_steps in eval_queries.json).
+    """
+    for rank, s in enumerate(retrieved, 1):
+        if f"{s.get('video_id')}#{s.get('step_number')}" in expected_steps:
+            return rank
+    return None
+
+
 # ── Transports ──────────────────────────────────────────────────────────────
 
 def post_json(url: str, payload: dict) -> dict:
@@ -193,6 +204,9 @@ def interactive_score(result: dict) -> tuple[str, str]:
 
 def self_check(queries: list[dict], corpus: set[str]) -> int:
     """Validate the queries file and auto-scoring logic without any network."""
+    corpus_file = BASE_DIR / "eval_corpus" / "corpus.json"
+    step_numbers = {t["video_id"]: {str(s["step_number"]) for s in t["steps"]}
+                    for t in json.loads(corpus_file.read_text())["tutorials"]}
     problems = []
     ids = set()
     for q in queries:
@@ -216,6 +230,14 @@ def self_check(queries: list[dict], corpus: set[str]) -> int:
         for v in exp or []:
             if v not in corpus:
                 problems.append(f"{qid}: expected {v} not in intended corpus")
+        steps = q.get("expected_steps")
+        if cov == "none" and steps:
+            problems.append(f"{qid}: coverage none but has expected_steps")
+        for label in steps or []:
+            vid, _, num = label.partition("#")
+            if vid not in (exp or []) or num not in step_numbers.get(vid, set()):
+                problems.append(f"{qid}: expected step {label!r} is not a step of "
+                                "an expected tutorial")
 
     # Exercise the scoring logic on synthetic retrievals.
     cases = [
@@ -331,6 +353,9 @@ def main() -> int:
             "expected_in_top_k": diag["expected_in_top_k"],
             "bleed_video_ids": diag["bleed_video_ids"],
             "first_hit_rank": first_hit_rank(got, set(q.get("expected_video_ids") or [])),
+            "step_labelled": bool(q.get("expected_steps")),
+            "first_step_rank": first_step_rank(result.get("steps", []),
+                                               set(q.get("expected_steps") or [])),
             "retrieved": [{k: s.get(k) for k in RETRIEVED_FIELDS}
                           for s in result.get("steps", [])],
         })
@@ -437,6 +462,10 @@ def compute_metrics(scores: list[dict]) -> dict:
        correctly return no steps instead of surfacing something irrelevant?
     3. overall_support_success — strict PASS across all queries (the combined
        number; reported but never used alone, since no-answer wins inflate it).
+
+    Plus step_retrieval, over answerable queries with expected_steps: did a step
+    that answers the question come back, not just a step from the right tutorial?
+    Reported only; the baseline compares verdicts.
     """
     counted = [s for s in scores if s["score"] in ("PASS", "PARTIAL", "MISS")]
     answerable = [s for s in counted if s.get("coverage") in ("full", "partial")]
@@ -446,6 +475,8 @@ def compute_metrics(scores: list[dict]) -> dict:
     ans_partial = [s for s in answerable if s["score"] == "PARTIAL"]
     na_correct = [s for s in uncovered if s["score"] == "PASS"]  # returned nothing
     overall_pass = [s for s in counted if s["score"] == "PASS"]
+    labelled = [s for s in answerable if s.get("step_labelled")]
+    step_hits = [s for s in labelled if s.get("first_step_rank")]
 
     return {
         "answerable_retrieval": {
@@ -464,6 +495,15 @@ def compute_metrics(scores: list[dict]) -> dict:
             "total": len(counted),
             "success": len(overall_pass),
             "success_rate": _pct(len(overall_pass), len(counted)),
+        },
+        "step_retrieval": {
+            "total": len(labelled),
+            "hit": len(step_hits),
+            "at_1": len([s for s in step_hits if s["first_step_rank"] == 1]),
+            "hit_rate": _pct(len(step_hits), len(labelled)),
+            # The right tutorial came back but none of the steps that answer it.
+            "tutorial_only": sorted(s["id"] for s in labelled
+                                    if s.get("expected_in_top_k") and s not in step_hits),
         },
         "errors": len([s for s in scores if s["score"] == "ERROR"]),
         "bleed_queries": len([s for s in counted if s.get("bleed_video_ids")]),
@@ -484,6 +524,12 @@ def _summarize(scores: list[dict], queries: list[dict], args) -> dict:
     print(f"     accuracy:  {na['accuracy']:.0f}%  ({na['correct']}/{na['total']})")
     print("\n  3. Overall support success  (strict PASS across all queries)")
     print(f"     success:   {ov['success_rate']:.0f}%  ({ov['success']}/{ov['total']})")
+    st = m["step_retrieval"]
+    print("\n  4. Step retrieval  (answerable queries with labelled steps; report only)")
+    print(f"     hit_rate:  {st['hit_rate']:.0f}%  ({st['hit']}/{st['total']} with an "
+          f"answering step in the top {args.top_k}, {st['at_1']} at rank 1)")
+    if st["tutorial_only"]:
+        print(f"     right tutorial, no answering step: {', '.join(st['tutorial_only'])}")
     print(f"\n  Cross-corpus bleed: {m['bleed_queries']}/{ov['total']} queries")
     if m["errors"]:
         print(f"  💥 ERROR: {m['errors']}")

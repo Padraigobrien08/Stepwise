@@ -103,3 +103,32 @@ def test_first_hit_rank():
     assert run_eval.first_hit_rank(["x"], {"a"}) is None
     assert run_eval.first_hit_rank([], set()) is None
 
+
+
+def test_first_step_rank_matches_video_and_step_number():
+    got = [{"video_id": "v", "step_number": 3}, {"video_id": "w", "step_number": 4},
+           {"video_id": "v", "step_number": 4}]
+    assert run_eval.first_step_rank(got, {"v#4"}) == 3  # w#4: right number, wrong video
+    assert run_eval.first_step_rank(got, {"v#9"}) is None
+    assert run_eval.first_step_rank(got, set()) is None
+
+
+def test_step_retrieval_counts_only_labelled_answerable_questions():
+    def case(id, coverage, labelled, step_rank, tutorial_hit, score="PASS"):
+        return {"id": id, "score": score, "coverage": coverage, "step_labelled": labelled,
+                "first_step_rank": step_rank, "expected_in_top_k": tutorial_hit}
+
+    m = run_eval.compute_metrics([
+        case("a", "full", True, 1, True),
+        case("b", "full", True, 3, True),
+        case("c", "partial", True, None, True, "PARTIAL"),  # right tutorial, wrong steps
+        case("d", "full", True, None, False, "MISS"),
+        case("e", "full", False, None, True),             # no labels: not counted
+        case("f", "none", False, None, False),
+    ])["step_retrieval"]
+    assert (m["total"], m["hit"], m["at_1"], m["tutorial_only"]) == (4, 2, 1, ["c"])
+
+
+def test_every_answerable_question_has_step_labels():
+    missing = [q["id"] for q in QUERIES if q["coverage"] != "none" and not q.get("expected_steps")]
+    assert missing == []

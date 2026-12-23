@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The retrieval eval reports step retrieval: whether a step that answers the
+  question came back, not just a step from the right tutorial. Each answerable
+  question lists its answering steps (`expected_steps`); the metric is reported but
+  doesn't gate CI yet.
+
 - Chat answers carry source numbers after their claims. Each number is a step
   shown under the answer, and clicking it opens that step. Numbers that match
   no step are dropped, and "Copy answer" and follow-up questions leave them
