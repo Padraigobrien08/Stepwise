@@ -32,11 +32,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${hankenGrotesk.variable} ${sourceSerif.variable} h-full`} suppressHydrationWarning>
-      <body className="h-full bg-background text-foreground font-sans antialiased">
+      <body className="h-full flex flex-col bg-background text-foreground font-sans antialiased">
         <ThemeProvider>
           <DemoBanner />
           <PublicDemoProvider>
-            <main>{children}</main>
+            <main className="flex-1 min-h-0">{children}</main>
           </PublicDemoProvider>
         </ThemeProvider>
       </body>

@@ -1,0 +1,96 @@
+// The answer view's pure logic: numbering, grouping and the video strip.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+
+import {
+  EXAMPLE_QUESTIONS,
+  fmtTime,
+  groupByTutorial,
+  hasVideoTimes,
+  stripFor,
+  videoUrl,
+  type AnswerStep,
+} from "../lib/answer.ts";
+
+const step = (id: string, tutorial: string, start: number | null, end: number | null,
+              source_type = "youtube"): AnswerStep =>
+  ({ step_id: id, tutorial_id: tutorial, source_type, video_id: "vid", timestamp_start: start, timestamp_end: end });
+
+describe("groupByTutorial", () => {
+  test("numbers steps in returned order and groups them by tutorial", () => {
+    const groups = groupByTutorial([
+      step("a1", "A", 10, 20), step("b1", "B", 5, 9), step("a2", "A", 30, 40),
+    ]);
+    assert.deepEqual(groups.map(g => g.tutorialId), ["A", "B"]);
+    assert.deepEqual(groups[0].steps.map(s => [s.step_id, s.n]), [["a1", 1], ["a2", 3]]);
+    assert.deepEqual(groups[1].steps.map(s => [s.step_id, s.n]), [["b1", 2]]);
+  });
+});
+
+describe("stripFor", () => {
+  const numbered = (steps: AnswerStep[]) => groupByTutorial(steps)[0].steps;
+
+  test("spans 33 s before the first step to 32 s after the last", () => {
+    // Returned out of time order, as the API does.
+    const strip = stripFor(numbered([step("x", "T", 500, 560), step("y", "T", 453, 500)]), 1746)!;
+    assert.equal(strip.start, 420);
+    assert.equal(strip.end, 592);
+    const [x, y] = strip.sections.sort((a, b) => a.n - b.n);
+    assert.equal(x.n, 1);
+    assert.ok(Math.abs(y.left - (33 / 172) * 100) < 1e-9);
+    assert.ok(Math.abs(x.left + x.width - (140 / 172) * 100) < 1e-9);
+  });
+
+  test("is kept within the video", () => {
+    const strip = stripFor(numbered([step("x", "T", 10, 20), step("y", "T", 100, 110)]), 120)!;
+    assert.equal(strip.start, 0);
+    assert.equal(strip.end, 120);
+  });
+
+  test("ignores a length shorter than the steps", () => {
+    const strip = stripFor(numbered([step("x", "T", 100, 200)]), 150)!;
+    assert.equal(strip.end, 232);
+  });
+
+  test("draws a step with no end time up to the next step, or as a point if last", () => {
+    const strip = stripFor(numbered([step("x", "T", 100, null), step("y", "T", 160, null)]), null)!;
+    const [x, y] = strip.sections.sort((a, b) => a.n - b.n);
+    assert.ok(Math.abs(x.width - (60 / 125) * 100) < 1e-9);
+    assert.equal(y.width, 0);
+  });
+
+  test("returns null for steps without video times", () => {
+    assert.equal(stripFor(numbered([step("x", "T", 0, null, "notion")]), null), null);
+    assert.equal(stripFor(numbered([step("x", "T", null, null)]), null), null);
+    assert.equal(stripFor([], null), null);
+  });
+});
+
+describe("hasVideoTimes and videoUrl", () => {
+  test("only youtube and video steps have real times; only youtube links out", () => {
+    assert.equal(hasVideoTimes(step("x", "T", 5, 9, "video")), true);
+    assert.equal(hasVideoTimes(step("x", "T", 0, 60, "notion")), false);
+    assert.equal(hasVideoTimes(step("x", "T", 0, null, "image")), false);
+    assert.equal(videoUrl(step("x", "T", 75.4, 80)), "https://youtu.be/vid?t=75");
+    assert.equal(videoUrl(step("x", "T", 75, 80, "video")), null);
+    assert.equal(videoUrl(step("x", "T", 0, 60, "notion")), null);
+  });
+});
+
+test("fmtTime", () => {
+  assert.equal(fmtTime(0), "0:00");
+  assert.equal(fmtTime(75.9), "1:15");
+  assert.equal(fmtTime(1746), "29:06");
+  assert.equal(fmtTime(3725), "1:02:05");
+});
+
+test("every example question is one the library answers", () => {
+  // A suggestion that returns "nothing found" makes the demo look fake.
+  const evalSet = JSON.parse(readFileSync(new URL("../../scripts/eval_queries.json", import.meta.url), "utf8"));
+  for (const q of EXAMPLE_QUESTIONS) {
+    const match = evalSet.queries.find((c: { ticket: string }) => c.ticket === q);
+    assert.ok(match, `"${q}" is not in scripts/eval_queries.json`);
+    assert.equal(match.coverage, "full", `"${q}" has coverage ${match.coverage}`);
+  }
+});

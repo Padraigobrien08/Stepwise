@@ -59,6 +59,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The chat page follows the redesign: one sidebar instead of the header and
+  library panel, a question box with a tutorial menu, and answers with a video
+  strip and step rows for each tutorial. The example questions are ones the
+  library answers in full. Keyboard focus is clearly marked, and animations
+  stop when the system asks for reduced motion.
+
 - The web app has a light and a dark theme from the redesign, following the
   system setting (`next-themes`). The green-on-black palette, glow styles and
   colour-coded badges are gone, and no text is faded, monospace or under 13px.
@@ -96,6 +102,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the job in the background.
 
 ### Fixed
+
+- A question with no matching steps is saved to Recent: the page now saves when
+  the answer stream ends rather than waiting for a `done` event, which the API
+  doesn't send in that case.
 
 - Datetimes in API responses end in `+00:00`. They were sent without an
   offset, so browsers outside UTC read them as local time: job, library and
