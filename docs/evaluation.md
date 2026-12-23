@@ -266,7 +266,19 @@ steps and to the right tutorial's other steps, not to the Claude Code tutorials.
   the −6.5 floor, so one or two might now return steps.
 - Kept if step retrieval rises and no verdict gets worse; otherwise rejected.
 
-**Result:** pending.
+**Result: rejected.** The prediction was wrong about q22. Step retrieval stayed at 25
+of 36 and every verdict matched the baseline (`compare_eval.py`: 0 worse, 0 better).
+Six questions' returned steps changed, all below the top hit.
+
+q22's pricing step was fetched (rank 29 of 30) and cleared the keep floor, as
+predicted, but then ranked 16th of 16 kept steps by the cross-encoder, below the
+top 5. The prediction checked the keep floor and forgot the top-5 cut. Steps such as
+"Sign In or Create a Stripe Account" (+3.35) score well above "Configure Product
+Pricing" (−0.73) for "How do I create a product and price in Stripe?".
+
+So the fetch is not what holds q22 back: the cross-encoder's ranking is. Fetching
+more only gives it more candidates to rank above the answer, for twice the
+re-ranking work. FETCH_K stays at 15. The next experiment is the re-ranker itself.
 
 ## Remaining failure modes
 
