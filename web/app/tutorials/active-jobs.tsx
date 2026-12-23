@@ -65,7 +65,7 @@ function JobCard({ job }: { job: Job }) {
           {isActive && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary shrink-0" />}
           {job.status === "done" && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
           {job.status === "error" && <AlertCircle className="h-3.5 w-3.5 text-destructive shrink-0" />}
-          <span className={`text-xs font-mono font-medium uppercase tracking-widest ${
+          <span className={`text-sm font-medium uppercase tracking-widest ${
             job.status === "error" ? "text-destructive" :
             job.status === "done"  ? "text-primary"     :
                                      "text-primary"
@@ -77,23 +77,23 @@ function JobCard({ job }: { job: Job }) {
           </span>
         </div>
         {isActive && (
-          <div className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground">
+          <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <Clock className="h-3 w-3" />
             {fmt(elapsed)}
           </div>
         )}
         {job.status === "done" && job.step_count && (
-          <span className="text-xs font-mono text-primary">{job.step_count} steps</span>
+          <span className="text-sm text-primary">{job.step_count} steps</span>
         )}
       </div>
 
       {/* Stage + progress */}
       {job.status === "running" && stageLabel && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-mono">{stageLabel}</span>
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span className="">{stageLabel}</span>
             {job.stage === "structuring" && job.segments_total && (
-              <span className="font-mono tabular-nums">
+              <span className="tabular-nums">
                 {job.segments_done ?? 0}/{job.segments_total}
               </span>
             )}
@@ -110,7 +110,7 @@ function JobCard({ job }: { job: Job }) {
             <div className="h-1 rounded-full bg-border/60 overflow-hidden">
               <div className="h-full w-1/3 bg-primary/60 rounded-full animate-[shimmer_1.5s_infinite]"
                 style={{
-                  backgroundImage: "linear-gradient(90deg, transparent, rgba(0,255,136,0.4), transparent)",
+                  backgroundImage: "linear-gradient(90deg, transparent, var(--input), transparent)",
                   backgroundSize: "200% 100%",
                   animation: "shimmer 1.5s infinite",
                 }}
@@ -122,14 +122,14 @@ function JobCard({ job }: { job: Job }) {
 
       {/* Error */}
       {job.status === "error" && job.error && (
-        <p className="text-xs text-destructive/80 font-mono leading-relaxed">{job.error}</p>
+        <p className="text-sm text-destructive leading-relaxed">{job.error}</p>
       )}
 
       {/* Done — link to tutorial */}
       {job.status === "done" && job.tutorial_id && (
         <a
           href={`/tutorials/${job.tutorial_id}`}
-          className="text-xs font-mono text-primary hover:underline"
+          className="text-sm text-primary hover:underline"
         >
           → View tutorial
         </a>
@@ -138,7 +138,7 @@ function JobCard({ job }: { job: Job }) {
       {/* Job ID → detail view */}
       <Link
         href={`/jobs/${job.job_id}`}
-        className="text-[10px] font-mono text-muted-foreground/40 hover:text-primary truncate transition-colors"
+        className="text-sm text-muted-foreground hover:text-primary truncate transition-colors"
       >
         {job.job_id} · details →
       </Link>
@@ -184,7 +184,7 @@ export function ActiveJobs() {
     <div className="mb-8 animate-fade-up">
       <div className="flex items-center gap-2 mb-4">
         <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-        <h2 className="text-xs font-mono font-medium text-muted-foreground uppercase tracking-widest">
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-widest">
           In Progress ({jobs.length})
         </h2>
       </div>

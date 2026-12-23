@@ -81,10 +81,10 @@ function fmtDate(iso: string | null) {
 function PollResult({ result }: { result: { jobs_queued: number } | null }) {
   if (!result) return null;
   return (
-    <div className={`flex items-center gap-1.5 text-xs font-mono rounded-lg px-3 py-1.5 ${
+    <div className={`flex items-center gap-1.5 text-sm rounded-lg px-3 py-1.5 ${
       result.jobs_queued > 0
         ? "bg-primary/10 text-primary border border-primary/20"
-        : "bg-white/[0.04] text-muted-foreground border border-border/60"
+        : "bg-muted text-muted-foreground border border-border/60"
     }`}>
       {result.jobs_queued > 0
         ? <><CheckCircle2 className="h-3 w-3" />{result.jobs_queued} job{result.jobs_queued !== 1 ? "s" : ""} queued</>
@@ -134,15 +134,15 @@ function WatcherCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-muted-foreground">{icon}</span>
-            <span className="text-[11px] font-mono text-muted-foreground/60">{typeLabel}</span>
+            <span className="text-sm text-muted-foreground">{typeLabel}</span>
           </div>
           <p className="text-sm font-medium text-foreground truncate">{watcher.label}</p>
-          <p className="text-[11px] font-mono text-muted-foreground/40 truncate mt-0.5">{watcher.source_id}</p>
+          <p className="text-sm text-muted-foreground truncate mt-0.5">{watcher.source_id}</p>
         </div>
         {mode === "full" && <button
           onClick={handleDelete}
           disabled={deleting}
-          className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+          className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
           title="Remove watcher"
         >
           {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
@@ -150,7 +150,7 @@ function WatcherCard({
       </div>
 
       <div className="flex items-center justify-between gap-3 pt-1 border-t border-border/40">
-        <div className="text-[11px] font-mono text-muted-foreground/50">
+        <div className="text-sm text-muted-foreground">
           Last checked: {fmtDate(watcher.last_seen_at)}
         </div>
         <div className="flex items-center gap-2">
@@ -158,7 +158,7 @@ function WatcherCard({
           {mode === "full" && <button
             onClick={handlePoll}
             disabled={polling}
-            className="flex items-center gap-1.5 h-7 px-3 rounded-lg border border-border/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] disabled:opacity-40 transition-colors"
+            className="flex items-center gap-1.5 h-7 px-3 rounded-lg border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent disabled:opacity-40 transition-colors"
           >
             {polling ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
             Poll
@@ -271,13 +271,13 @@ export default function WatchersPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-10">
         <div className="animate-fade-up">
-          <Link href="/tutorials" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-4 transition-colors">
+          <Link href="/tutorials" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
             <ArrowLeft className="h-3 w-3" />
             Library
           </Link>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-primary/20 bg-primary/5 mb-4 ml-4">
             <Rss className="h-3 w-3 text-primary" />
-            <span className="text-xs font-mono text-primary font-medium">Auto-Ingest</span>
+            <span className="text-sm text-primary font-medium">Auto-Ingest</span>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground mb-2">
             Watched Sources
@@ -291,7 +291,7 @@ export default function WatchersPage() {
                 <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-75 animate-ping" />
                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
               </span>
-              <span className="text-xs font-mono text-primary">
+              <span className="text-sm text-primary">
                 Auto-polling every {scheduler.interval_minutes} min
               </span>
             </div>
@@ -304,7 +304,7 @@ export default function WatchersPage() {
             <button
               onClick={handlePollAll}
               disabled={pollingAll}
-              className="flex items-center gap-1.5 h-9 px-4 rounded-lg border border-border bg-card text-sm font-medium text-foreground hover:bg-white/[0.06] disabled:opacity-40 transition-all shrink-0"
+              className="flex items-center gap-1.5 h-9 px-4 rounded-lg border border-border bg-card text-sm font-medium text-foreground hover:bg-accent disabled:opacity-40 transition-all shrink-0"
             >
               {pollingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
               Poll All
@@ -312,7 +312,7 @@ export default function WatchersPage() {
           )}
           {mode === "full" && <button
             onClick={() => { setShowForm(v => !v); setFormError(null); }}
-            className="flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors shrink-0"
+            className="flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Source
@@ -331,7 +331,7 @@ export default function WatchersPage() {
               <button
                 key={t}
                 onClick={() => { setSourceType(t); setSourceId(""); }}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
                   sourceType === t
                     ? "border-primary/40 bg-primary/10 text-primary"
                     : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
@@ -351,9 +351,9 @@ export default function WatchersPage() {
                 placeholder={SOURCE_ID_PLACEHOLDER[sourceType]}
                 value={sourceId}
                 onChange={e => setSourceId(e.target.value)}
-                className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40"
+                className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground"
               />
-              <p className="text-[11px] text-muted-foreground/50 mt-1.5 pl-0.5">{SOURCE_ID_HINT[sourceType]}</p>
+              <p className="text-sm text-muted-foreground mt-1.5 pl-0.5">{SOURCE_ID_HINT[sourceType]}</p>
             </div>
 
             <input
@@ -361,7 +361,7 @@ export default function WatchersPage() {
               placeholder="Label (optional)"
               value={label}
               onChange={e => setLabel(e.target.value)}
-              className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40"
+              className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground"
             />
 
             {needsNotionToken(sourceType) && (
@@ -371,9 +371,9 @@ export default function WatchersPage() {
                   placeholder="Notion integration token (secret_…)"
                   value={notionToken}
                   onChange={e => setNotionToken(e.target.value)}
-                  className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40"
+                  className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground"
                 />
-                <p className="text-[11px] text-muted-foreground/50 mt-1.5 pl-0.5">
+                <p className="text-sm text-muted-foreground mt-1.5 pl-0.5">
                   Create at notion.so/my-integrations and share your page/database with it.
                 </p>
               </div>
@@ -381,7 +381,7 @@ export default function WatchersPage() {
           </div>
 
           {formError && (
-            <div className="flex items-center gap-2 text-xs text-destructive">
+            <div className="flex items-center gap-2 text-sm text-destructive">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               {formError}
             </div>
@@ -390,14 +390,14 @@ export default function WatchersPage() {
           <div className="flex gap-2 pt-1">
             <button
               onClick={() => { setShowForm(false); setFormError(null); }}
-              className="flex-1 py-2 text-sm border border-border/60 rounded-lg hover:bg-white/[0.04] text-muted-foreground transition-colors"
+              className="flex-1 py-2 text-sm border border-border/60 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={handleSubmit}
               disabled={!canSubmit || submitting}
-              className="flex-1 py-2 text-sm bg-primary text-black font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+              className="flex-1 py-2 text-sm bg-primary text-primary-foreground font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Watch Source
@@ -414,7 +414,7 @@ export default function WatchersPage() {
         </div>
       ) : watchers.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/60 p-20 text-center">
-          <div className="h-12 w-12 rounded-xl bg-white/[0.04] border border-border/60 flex items-center justify-center mx-auto mb-4">
+          <div className="h-12 w-12 rounded-xl bg-muted border border-border/60 flex items-center justify-center mx-auto mb-4">
             <Rss className="h-5 w-5 text-muted-foreground" />
           </div>
           <p className="text-sm text-muted-foreground mb-4">No watched sources yet.</p>
@@ -441,7 +441,7 @@ export default function WatchersPage() {
 
       {/* Link to active jobs */}
       {watchers.length > 0 && (
-        <p className="text-xs text-muted-foreground/50 text-center mt-10">
+        <p className="text-sm text-muted-foreground text-center mt-10">
           Queued ingestion jobs appear on the{" "}
           <Link href="/tutorials" className="text-primary hover:underline">Library</Link> page.
         </p>

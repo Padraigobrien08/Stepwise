@@ -14,7 +14,7 @@ async function getRun(id: string): Promise<(EvalRun & { cases: EvalCase[] }) | n
 
 const VERDICT_STYLE: Record<EvalCase["verdict"], string> = {
   PASS: "text-primary bg-primary/10",
-  PARTIAL: "text-amber-300 bg-amber-300/10",
+  PARTIAL: "text-soft-foreground bg-secondary",
   MISS: "text-destructive bg-destructive/10",
   ERROR: "text-destructive bg-destructive/10",
 };
@@ -22,9 +22,9 @@ const VERDICT_STYLE: Record<EvalCase["verdict"], string> = {
 function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
     <div className="rounded-xl border border-border/50 bg-card px-4 py-3">
-      <p className="text-xs text-muted-foreground mb-1">{label}</p>
+      <p className="text-sm text-muted-foreground mb-1">{label}</p>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="text-xs text-muted-foreground mt-1">{detail}</p>
+      <p className="text-sm text-muted-foreground mt-1">{detail}</p>
     </div>
   );
 }
@@ -42,7 +42,7 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
       </Link>
 
       <h1 className="text-2xl font-semibold tracking-tight mb-2">Eval run, {utcMinute(run.created_at)}</h1>
-      <p className="text-xs font-mono text-muted-foreground mb-8">
+      <p className="text-sm text-muted-foreground mb-8">
         commit {commitLabel(run)} · {setupLabel(run)} · {run.config.embedding_model ?? "?"} ·{" "}
         {run.dataset_path} ({run.dataset_sha256.slice(0, 8)})
       </p>
@@ -60,7 +60,7 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
 
       <div className="rounded-xl border border-border/50 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted-foreground border-b border-border/50">
+          <thead className="text-left text-sm text-muted-foreground border-b border-border/50">
             <tr>
               <th className="px-4 py-3 font-medium">Case</th>
               <th className="px-4 py-3 font-medium">Question</th>
@@ -72,18 +72,18 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
           <tbody>
             {run.cases.map(c => (
               <tr key={c.case_id} className="border-b border-border/30 last:border-0 align-top">
-                <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{c.case_id}</td>
+                <td className="px-4 py-3 text-sm text-muted-foreground">{c.case_id}</td>
                 <td className="px-4 py-3 max-w-xl">
                   {c.query}
-                  {c.error && <p className="text-xs text-destructive mt-1">{c.error}</p>}
+                  {c.error && <p className="text-sm text-destructive mt-1">{c.error}</p>}
                 </td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">{c.coverage}</td>
+                <td className="px-4 py-3 text-sm text-muted-foreground">{c.coverage}</td>
                 <td className="px-4 py-3">
-                  <span className={cn("text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded", VERDICT_STYLE[c.verdict])}>
+                  <span className={cn("text-sm font-semibold px-1.5 py-0.5 rounded", VERDICT_STYLE[c.verdict])}>
                     {c.verdict}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums text-xs">
+                <td className="px-4 py-3 text-right tabular-nums text-sm">
                   {c.first_hit_rank ?? (c.coverage === "none" ? "" : "–")}
                 </td>
               </tr>

@@ -64,7 +64,7 @@ const STATUS_META: Record<
   error: { label: "Failed", className: "text-destructive border-destructive/30 bg-destructive/5" },
   cancelled: {
     label: "Cancelled",
-    className: "text-muted-foreground border-border/60 bg-white/[0.03]",
+    className: "text-muted-foreground border-border/60 bg-muted",
   },
 };
 
@@ -193,7 +193,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-3">
             <span
-              className={`inline-flex items-center gap-1.5 text-xs font-mono font-medium px-2.5 py-1 rounded-full border ${status.className}`}
+              className={`inline-flex items-center gap-1.5 text-sm font-medium px-2.5 py-1 rounded-full border ${status.className}`}
             >
               {isActive && <Loader2 className="h-3 w-3 animate-spin" />}
               {job.status === "done" && <CheckCircle2 className="h-3 w-3" />}
@@ -202,7 +202,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
               {status.label}
             </span>
             {job.source_type && (
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full border border-border/60 text-muted-foreground">
+              <span className="text-sm px-2 py-0.5 rounded-full border border-border/60 text-muted-foreground">
                 {job.source_type}
               </span>
             )}
@@ -215,7 +215,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
               href={job.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-flex items-center gap-1 text-xs font-mono text-muted-foreground hover:text-primary transition-colors truncate max-w-full"
+              className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors truncate max-w-full"
             >
               {job.source_url}
               <ExternalLink className="h-3 w-3 shrink-0" />
@@ -251,7 +251,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
       {/* Progress bar for structuring */}
       {job.status === "running" && (
         <div className="mt-6 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>{stageLabel ?? "Processing"}</span>
             {job.stage === "structuring" && job.segments_total && (
               <span className="tabular-nums">
@@ -275,7 +275,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
         <div className="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
           <p className="text-sm text-destructive leading-relaxed">{job.error}</p>
           {!job.retryable && (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               This job can&apos;t be retried automatically — re-submit it from the original source.
             </p>
           )}
@@ -283,7 +283,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
       )}
 
       {actionNote && (
-        <p className="mt-4 text-xs text-muted-foreground font-mono">{actionNote}</p>
+        <p className="mt-4 text-sm text-muted-foreground">{actionNote}</p>
       )}
 
       {/* Done — link to tutorial */}
@@ -297,7 +297,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
       )}
 
       {/* Metadata grid */}
-      <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+      <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
         <Meta label="Created" value={fmtTime(job.created_at)} />
         <Meta label="Started" value={fmtTime(job.started_at)} />
         <Meta label="Completed" value={fmtTime(job.completed_at)} />
@@ -308,7 +308,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
       <div className="mt-10">
         <div className="flex items-center gap-2 mb-4">
           <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-          <h2 className="text-xs font-mono font-medium text-muted-foreground uppercase tracking-widest">
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-widest">
             Event log
           </h2>
         </div>
@@ -323,8 +323,8 @@ export function JobDetail({ jobId }: { jobId: string }) {
                     e.level === "error"
                       ? "bg-destructive"
                       : e.level === "warning"
-                      ? "bg-yellow-500"
-                      : "bg-primary/60"
+                      ? "bg-destructive/50"
+                      : "bg-input"
                   }`}
                 />
                 <div className="flex items-baseline justify-between gap-3">
@@ -335,7 +335,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
                   >
                     {e.message}
                   </p>
-                  <time className="text-[10px] font-mono text-muted-foreground/60 shrink-0 tabular-nums">
+                  <time className="text-sm text-muted-foreground shrink-0 tabular-nums">
                     {e.created_at ? new Date(e.created_at).toLocaleTimeString() : ""}
                   </time>
                 </div>
@@ -345,7 +345,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
         )}
       </div>
 
-      <p className="mt-10 text-[10px] font-mono text-muted-foreground/30">{job.job_id}</p>
+      <p className="mt-10 text-sm text-muted-foreground">{job.job_id}</p>
     </div>
   );
 }
@@ -365,10 +365,10 @@ function BackLink() {
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-muted-foreground/60 font-mono uppercase tracking-wider text-[10px] mb-1">
+      <dt className="text-muted-foreground uppercase tracking-wider text-sm mb-1">
         {label}
       </dt>
-      <dd className="text-foreground font-mono">{value}</dd>
+      <dd className="text-foreground">{value}</dd>
     </div>
   );
 }

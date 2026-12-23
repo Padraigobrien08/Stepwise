@@ -24,13 +24,8 @@ type Tutorial = {
   steps: Step[];
 };
 
-const ACTION_STYLE: Record<string, { border: string; text: string; bg: string }> = {
-  click:     { border: "border-sky-500/30",    text: "text-sky-400",    bg: "bg-sky-500/5"    },
-  configure: { border: "border-primary/30",    text: "text-primary",    bg: "bg-primary/5"    },
-  navigate:  { border: "border-amber-500/30",  text: "text-amber-400",  bg: "bg-amber-500/5"  },
-  explain:   { border: "border-slate-500/30",  text: "text-slate-400",  bg: "bg-slate-500/5"  },
-  verify:    { border: "border-orange-500/30", text: "text-orange-400", bg: "bg-orange-500/5" },
-};
+// One neutral style for every action type: the label says which it is.
+const ACTION_STYLE = { border: "border-border", text: "text-muted-foreground", bg: "bg-secondary" };
 
 async function getTutorial(id: string): Promise<Tutorial | null> {
   const res = await fetchBackend(`/tutorials/${id}`, { cache: "no-store" });
@@ -71,7 +66,7 @@ export default async function TutorialDetailPage({ params }: { params: Promise<{
               href={tutorial.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors font-mono"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors"
             >
               {tutorial.source_url}
               <ExternalLink className="h-3 w-3" />
@@ -79,12 +74,12 @@ export default async function TutorialDetailPage({ params }: { params: Promise<{
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className="px-3 py-1.5 rounded-lg border border-border/60 bg-card text-xs font-mono text-muted-foreground">
+          <div className="px-3 py-1.5 rounded-lg border border-border/60 bg-card text-sm text-muted-foreground">
             {tutorial.steps.length} steps
           </div>
           <Link
             href={`/query?tutorial_id=${tutorial.id}`}
-            className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+            className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             <MessageSquare className="h-3.5 w-3.5" />
             Query
@@ -104,7 +99,7 @@ export default async function TutorialDetailPage({ params }: { params: Promise<{
 
         <div className="space-y-4">
           {tutorial.steps.map((step, i) => {
-            const action = step.action_type ? (ACTION_STYLE[step.action_type] ?? ACTION_STYLE.explain) : null;
+            const action = step.action_type ? ACTION_STYLE : null;
             return (
               <div
                 key={step.id}
@@ -112,7 +107,7 @@ export default async function TutorialDetailPage({ params }: { params: Promise<{
                 style={{ animationDelay: `${Math.min(i * 30, 400)}ms` }}
               >
                 {/* Node */}
-                <div className="shrink-0 h-10 w-10 rounded-full border border-border/80 bg-card flex items-center justify-center z-10 text-xs font-mono font-semibold text-muted-foreground group-hover:border-primary/40 transition-colors">
+                <div className="shrink-0 h-10 w-10 rounded-full border border-border/80 bg-card flex items-center justify-center z-10 text-sm font-semibold text-muted-foreground group-hover:border-primary/40 transition-colors">
                   {step.step_number}
                 </div>
 
@@ -136,12 +131,12 @@ export default async function TutorialDetailPage({ params }: { params: Promise<{
                       <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                         <span className="font-semibold text-sm text-foreground">{step.title}</span>
                         {action && step.action_type && (
-                          <span className={`text-[10px] font-mono font-medium px-2 py-0.5 rounded-full border ${action.border} ${action.text} ${action.bg}`}>
+                          <span className={`text-sm font-medium px-2 py-0.5 rounded-full border ${action.border} ${action.text} ${action.bg}`}>
                             {step.action_type}
                           </span>
                         )}
                         {step.timestamp_start !== null && (
-                          <span className="flex items-center gap-1 text-[11px] font-mono text-muted-foreground/50 ml-auto">
+                          <span className="flex items-center gap-1 text-sm text-muted-foreground ml-auto">
                             <Clock className="h-3 w-3" />
                             {fmt(step.timestamp_start)}
                           </span>

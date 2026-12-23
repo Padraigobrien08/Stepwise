@@ -156,7 +156,7 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
         <div className="flex items-center justify-between px-6 py-4 border-b border-border/60">
           <span className="font-semibold text-foreground">Add to Library</span>
           <button onClick={() => { stopPoll(); onClose(); }}
-            className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors">
+            className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -165,11 +165,11 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
           {!job ? (
             <>
               {/* Tabs */}
-              <div className="flex gap-1 p-1 bg-white/[0.04] rounded-lg mb-5">
+              <div className="flex gap-1 p-1 bg-muted rounded-lg mb-5">
                 {(["youtube", "images", "notion"] as const).map(t => (
                   <button key={t} onClick={() => setTab(t)}
                     className={`flex-1 py-1.5 text-sm rounded-md font-medium transition-colors ${
-                      tab === t ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:text-foreground"
+                      tab === t ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"
                     }`}>
                     {t === "youtube" ? "YouTube" : t === "images" ? "Screenshots" : "Notion"}
                   </button>
@@ -181,12 +181,12 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
                   <input type="url" placeholder="https://youtube.com/watch?v=…" value={url}
                     onChange={e => setUrl(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && submitYouTube()}
-                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40" />
+                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground" />
                   <input type="text" placeholder="Title (optional)" value={title}
                     onChange={e => setTitle(e.target.value)}
-                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40" />
+                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground" />
                   <button onClick={submitYouTube} disabled={!url.trim() || loading}
-                    className="w-full py-2.5 bg-primary text-black text-sm font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+                    className="w-full py-2.5 bg-primary text-primary-foreground text-sm font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
                     {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     Ingest Tutorial
                   </button>
@@ -197,10 +197,10 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
                 <div className="space-y-3">
                   <input type="text" placeholder="Title (required)" value={imageTitle}
                     onChange={e => setImageTitle(e.target.value)}
-                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40" />
+                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground" />
                   <div onClick={() => fileRef.current?.click()}
                     className="w-full border-2 border-dashed border-border/60 rounded-lg px-4 py-8 text-center cursor-pointer hover:border-primary/40 transition-colors">
-                    <ImageIcon className="h-6 w-6 text-muted-foreground/30 mx-auto mb-2" />
+                    <ImageIcon className="h-6 w-6 text-muted-foreground mx-auto mb-2" />
                     <p className="text-sm text-muted-foreground">
                       {files ? `${files.length} file${files.length > 1 ? "s" : ""} selected` : "Click to select screenshots"}
                     </p>
@@ -208,7 +208,7 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
                       onChange={e => setFiles(e.target.files)} />
                   </div>
                   <button onClick={submitImages} disabled={!files?.length || !imageTitle.trim() || loading}
-                    className="w-full py-2.5 bg-primary text-black text-sm font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+                    className="w-full py-2.5 bg-primary text-primary-foreground text-sm font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
                     {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     Ingest Screenshots
                   </button>
@@ -219,18 +219,18 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
                 <div className="space-y-3">
                   <input type="text" placeholder="Notion page URL or page ID" value={notionUrl}
                     onChange={e => setNotionUrl(e.target.value)}
-                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40" />
+                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground" />
                   <input type="password" placeholder="Notion integration token (secret_…)" value={notionToken}
                     onChange={e => setNotionToken(e.target.value)}
-                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40" />
+                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground" />
                   <input type="text" placeholder="Title (optional)" value={notionTitle}
                     onChange={e => setNotionTitle(e.target.value)}
-                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground/40" />
-                  <p className="text-[11px] text-muted-foreground/50 leading-relaxed">
+                    className="w-full bg-background border border-border/60 rounded-lg px-3.5 py-2.5 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10 text-foreground placeholder:text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     Create an integration at notion.so/my-integrations and share the page with it.
                   </p>
                   <button onClick={submitNotion} disabled={!notionReady || loading}
-                    className="w-full py-2.5 bg-primary text-black text-sm font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+                    className="w-full py-2.5 bg-primary text-primary-foreground text-sm font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
                     {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     Ingest Notion Page
                   </button>
@@ -241,19 +241,19 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
             <div className="text-center py-4">
               <AlertCircle className="h-8 w-8 text-destructive mx-auto mb-3" />
               <p className="text-sm text-foreground mb-1">Ingestion failed</p>
-              <p className="text-xs text-muted-foreground mb-4 max-w-xs mx-auto">{job.error}</p>
+              <p className="text-sm text-muted-foreground mb-4 max-w-xs mx-auto">{job.error}</p>
               <button onClick={reset} className="text-sm text-primary hover:underline">Try again</button>
             </div>
           ) : job.status === "done" ? (
             <div className="text-center py-4">
               <CheckCircle className="h-8 w-8 text-primary mx-auto mb-3" />
               <p className="text-sm text-foreground mb-1">Added to library</p>
-              {job.step_count && <p className="text-xs text-muted-foreground mb-5">{job.step_count} steps extracted</p>}
+              {job.step_count && <p className="text-sm text-muted-foreground mb-5">{job.step_count} steps extracted</p>}
               <div className="flex gap-2">
-                <button onClick={reset} className="flex-1 py-2 text-sm border border-border/60 rounded-lg hover:bg-white/[0.04] text-muted-foreground transition-colors">
+                <button onClick={reset} className="flex-1 py-2 text-sm border border-border/60 rounded-lg hover:bg-muted text-muted-foreground transition-colors">
                   Add another
                 </button>
-                <button onClick={() => { stopPoll(); onClose(); }} className="flex-1 py-2 text-sm bg-primary text-black font-medium rounded-lg hover:bg-primary/90 transition-colors">
+                <button onClick={() => { stopPoll(); onClose(); }} className="flex-1 py-2 text-sm bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary/90 transition-colors">
                   Done
                 </button>
               </div>
@@ -272,10 +272,10 @@ export function IngestModal({ onClose, libraryId }: { onClose: () => void; libra
                 {STAGES.map((s, i) => (
                   <div key={s} className="flex items-center gap-2.5">
                     <div className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                      i < stageIdx ? "bg-primary" : i === stageIdx ? "bg-primary animate-pulse" : "bg-white/[0.1]"
+                      i < stageIdx ? "bg-primary" : i === stageIdx ? "bg-primary animate-pulse" : "bg-accent"
                     }`} />
-                    <span className={`text-xs capitalize transition-colors ${
-                      i === stageIdx ? "text-foreground" : i < stageIdx ? "text-primary/60" : "text-muted-foreground/30"
+                    <span className={`text-sm capitalize transition-colors ${
+                      i === stageIdx ? "text-foreground" : i < stageIdx ? "text-muted-foreground" : "text-muted-foreground"
                     }`}>{s}</span>
                   </div>
                 ))}

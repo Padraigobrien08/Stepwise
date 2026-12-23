@@ -172,16 +172,16 @@ function StepCard({ step, index, query, libraryId }: { step: StepResult; index: 
   return (
     <div className="rounded-xl border border-border/50 bg-card overflow-hidden animate-fade-up"
       style={{ animationDelay: `${index * 60}ms` }}>
-      <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-border/40 bg-white/[0.02]">
-        <span className="text-[11px] font-mono font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+      <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-border/40 bg-muted">
+        <span className="text-sm font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
           {index + 1}
         </span>
-        <span className="text-xs text-muted-foreground truncate flex-1">
+        <span className="text-sm text-muted-foreground truncate flex-1">
           {step.tutorial_title ?? "Tutorial"}
         </span>
         {url && ts && (
           <a href={url} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-1 text-[11px] font-mono text-muted-foreground/50 hover:text-primary transition-colors shrink-0">
+            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors shrink-0">
             <Clock className="h-3 w-3" />{ts}<ExternalLink className="h-2.5 w-2.5" />
           </a>
         )}
@@ -194,17 +194,17 @@ function StepCard({ step, index, query, libraryId }: { step: StepResult; index: 
         </div>
       )}
       <div className="group/card px-4 py-3 flex items-start gap-3">
-        <p className="text-sm text-foreground/80 leading-relaxed flex-1">{step.text}</p>
+        <p className="text-sm text-soft-foreground leading-relaxed flex-1">{step.text}</p>
         <div className={cn("flex gap-1 shrink-0 mt-0.5 transition-opacity duration-150", feedback ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")}>
           <button onClick={() => sendFeedback(true)}
             className={cn("h-6 w-6 rounded flex items-center justify-center transition-colors",
-              feedback === "up" ? "text-primary bg-primary/10" : "text-muted-foreground/40 hover:text-primary hover:bg-primary/10")}
+              feedback === "up" ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary hover:bg-primary/10")}
             title="Helpful">
             <ThumbsUp className="h-3 w-3" />
           </button>
           <button onClick={() => sendFeedback(false)}
             className={cn("h-6 w-6 rounded flex items-center justify-center transition-colors",
-              feedback === "down" ? "text-destructive bg-destructive/10" : "text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10")}
+              feedback === "down" ? "text-destructive bg-destructive/10" : "text-muted-foreground hover:text-destructive hover:bg-destructive/10")}
             title="Not helpful">
             <ThumbsDown className="h-3 w-3" />
           </button>
@@ -220,11 +220,11 @@ function AssistantMessage({ msg, query, libraryId }: { msg: Message; query?: str
   if (msg.loading) return (
     <div className="flex items-center gap-2 py-2">
       <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
-      <span className="text-xs text-muted-foreground animate-pulse">Searching knowledge base…</span>
+      <span className="text-sm text-muted-foreground animate-pulse">Searching knowledge base…</span>
     </div>
   );
   if (msg.error) return (
-    <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-foreground/70">{msg.error}</div>
+    <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-soft-foreground">{msg.error}</div>
   );
   if (!msg.result) return null;
   const { answer, steps } = msg.result;
@@ -237,7 +237,7 @@ function AssistantMessage({ msg, query, libraryId }: { msg: Message; query?: str
     <div className="space-y-3">
       {/* Synthesised answer — streams in above the cards */}
       {(answer || msg.answerStreaming) && (
-        <p className="text-sm text-foreground/80 leading-relaxed px-1">
+        <p className="text-sm text-soft-foreground leading-relaxed px-1">
           {answer}
           {msg.answerStreaming && (
             <span className="inline-block w-0.5 h-3.5 bg-primary ml-0.5 animate-pulse align-middle" />
@@ -266,13 +266,13 @@ function AdminGateway() {
       href="/admin"
       className={cn(
         "h-8 flex items-center gap-1.5 px-2.5 rounded-lg transition-colors",
-        "text-muted-foreground hover:text-foreground hover:bg-white/[0.06]",
+        "text-muted-foreground hover:text-foreground hover:bg-accent",
       )}
       title="Admin dashboard"
     >
       <BarChart2 className="h-3.5 w-3.5 shrink-0" />
       {count !== null && count > 0 && (
-        <span className="text-[11px] font-mono tabular-nums">{count}</span>
+        <span className="text-sm tabular-nums">{count}</span>
       )}
     </Link>
   );
@@ -475,7 +475,7 @@ export default function Page() {
         <button
           onClick={() => setLeftOpen(v => !v)}
           className={cn("h-8 w-8 rounded-lg flex items-center justify-center transition-colors",
-            leftOpen ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground")}
+            leftOpen ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
           title="History"
         >
           <PanelLeft className="h-4 w-4" />
@@ -485,7 +485,7 @@ export default function Page() {
           <div className="relative h-6 w-6 flex items-center justify-center">
             <div className="absolute inset-0 rounded bg-primary/15" />
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="relative z-10">
-              <path d="M2 3h10M2 7h7M2 11h4" stroke="#00ff88" strokeWidth="1.5" strokeLinecap="round"/>
+              <path d="M2 3h10M2 7h7M2 11h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
             </svg>
           </div>
           <h1 className="font-semibold text-[15px] tracking-tight">Stepwise</h1>
@@ -496,7 +496,7 @@ export default function Page() {
         <WorkspaceSelector libraryId={libraryId} onSelect={changeLibrary} />
 
         {scoped && (
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-primary/30 bg-primary/5 text-xs text-primary max-w-[180px]">
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-primary/30 bg-primary/5 text-sm text-primary max-w-[180px]">
             <span className="truncate">{scoped.title}</span>
             <button onClick={() => setScoped(null)} className="shrink-0 opacity-60 hover:opacity-100">×</button>
           </div>
@@ -507,7 +507,7 @@ export default function Page() {
           href="/eval"
           aria-label="Eval runs"
           title="Eval runs"
-          className="h-8 flex items-center gap-1.5 px-2.5 rounded-lg transition-colors text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+          className="h-8 flex items-center gap-1.5 px-2.5 rounded-lg transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
         >
           <FlaskConical className="h-3.5 w-3.5 shrink-0" />
         </Link>
@@ -515,7 +515,7 @@ export default function Page() {
           href="/gaps"
           className={cn(
             "h-8 flex items-center gap-1.5 px-2.5 rounded-lg transition-colors",
-            "text-muted-foreground hover:text-foreground hover:bg-white/[0.06]",
+            "text-muted-foreground hover:text-foreground hover:bg-accent",
           )}
           title="Coverage gaps"
         >
@@ -528,7 +528,7 @@ export default function Page() {
           aria-label="View library"
           className={cn(
             "h-8 flex items-center gap-1.5 px-3 rounded-lg text-sm font-medium transition-colors",
-            rightOpen ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
+            rightOpen ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
           )}
         >
           <BookOpen className="h-3.5 w-3.5" />
@@ -538,7 +538,7 @@ export default function Page() {
         {mode === "full" && (
           <button
             onClick={() => setIngestOpen(true)}
-            className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-primary text-black text-sm font-semibold hover:bg-primary/90 transition-colors"
+            className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" /><span>Add</span>
           </button>
@@ -579,7 +579,7 @@ export default function Page() {
                 <div className="text-center">
                   <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-4">
                     <svg width="18" height="18" viewBox="0 0 14 14" fill="none">
-                      <path d="M2 3h10M2 7h7M2 11h4" stroke="#00ff88" strokeWidth="1.5" strokeLinecap="round" />
+                      <path d="M2 3h10M2 7h7M2 11h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                     </svg>
                   </div>
                   <h2 className="text-xl font-semibold mb-1.5">Ask anything</h2>
@@ -590,7 +590,7 @@ export default function Page() {
                 <div className="flex flex-col gap-2 w-full max-w-sm">
                   {EXAMPLES.map(ex => (
                     <button key={ex} onClick={() => submit(ex)} disabled={outOfQuestions}
-                      className="disabled:opacity-40 disabled:pointer-events-none text-left text-sm text-muted-foreground px-4 py-2.5 rounded-lg border border-border/50 hover:border-primary/30 hover:text-foreground hover:bg-white/[0.03] transition-all">
+                      className="disabled:opacity-40 disabled:pointer-events-none text-left text-sm text-muted-foreground px-4 py-2.5 rounded-lg border border-border/50 hover:border-primary/30 hover:text-foreground hover:bg-muted transition-all">
                       {ex}
                     </button>
                   ))}
@@ -604,18 +604,18 @@ export default function Page() {
                       <div className="flex justify-end">
                         <div className="max-w-[80%]">
                           {msg.scopedTitle && (
-                            <p className="text-right text-[10px] text-primary/50 mb-1 pr-1 truncate">
+                            <p className="text-right text-sm text-primary mb-1 pr-1 truncate">
                               Scoped to: {msg.scopedTitle}
                             </p>
                           )}
-                          <div className="bg-white/[0.06] border border-border/40 rounded-2xl px-4 py-2.5 text-sm">{msg.text}</div>
+                          <div className="bg-accent border border-border/40 rounded-2xl px-4 py-2.5 text-sm">{msg.text}</div>
                         </div>
                       </div>
                     ) : (
                       <div className="flex gap-3">
                         <div className="h-6 w-6 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 mt-0.5">
                           <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
-                            <path d="M2 3h10M2 7h7M2 11h4" stroke="#00ff88" strokeWidth="1.5" strokeLinecap="round" />
+                            <path d="M2 3h10M2 7h7M2 11h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                           </svg>
                         </div>
                         <div className="flex-1 min-w-0 pt-0.5"><AssistantMessage msg={msg} query={messages[idx - 1]?.text} libraryId={libraryId} /></div>
@@ -637,14 +637,14 @@ export default function Page() {
                   maxLength={demo ? DEMO_MAX_QUERY_CHARS : undefined}
                   disabled={outOfQuestions}
                   onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!outOfQuestions) submit(input); } }}
-                  className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/40 resize-none outline-none leading-relaxed"
+                  className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground resize-none outline-none leading-relaxed"
                   style={{ minHeight: "24px", maxHeight: "160px" }} />
                 <button onClick={() => submit(input)} disabled={!input.trim() || outOfQuestions} aria-label="Send"
                   className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shrink-0 hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all mb-0.5">
-                  <ArrowUp className="h-4 w-4 text-black" />
+                  <ArrowUp className="h-4 w-4 text-primary-foreground" />
                 </button>
               </div>
-              <p className="text-center text-[11px] text-muted-foreground/40 mt-2">
+              <p className="text-center text-sm text-muted-foreground mt-2">
                 {demo ? <DemoLimits demo={demo} /> : "Enter↵ to send · Shift+Enter for new line"}
               </p>
             </div>
