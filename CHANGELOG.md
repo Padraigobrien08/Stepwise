@@ -54,6 +54,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The web app has a light and a dark theme from the redesign, following the
+  system setting (`next-themes`). The green-on-black palette, glow styles and
+  colour-coded badges are gone, and no text is faded, monospace or under 13px.
+  Fonts are Hanken Grotesk and Source Serif 4, replacing Space
+  Grotesk and JetBrains Mono. axe finds no contrast violations in either theme.
+
 - Relational data moves from SQLite to Postgres, with the schema managed by
   Alembic migrations instead of `create_all` plus hand-written `ALTER`s at
   startup. Set `DATABASE_URL` (`postgres://` and `postgresql://` URLs are
