@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Chat answers carry source numbers after their claims. Each number is a step
+  shown under the answer, and clicking it opens that step. Numbers that match
+  no step are dropped, and "Copy answer" and follow-up questions leave them
+  out. The Zendesk app's answers are unchanged.
+
 - Query results carry each step's `title`, `description` and `timestamp_end`,
   and its tutorial's `tutorial_step_count` and `tutorial_length_s` (the last
   step's end time, `null` without video), for the chat page's video strips.

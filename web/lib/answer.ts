@@ -100,3 +100,43 @@ export function videoUrl(step: AnswerStep): string | null {
   if (step.source_type === "youtube" && step.video_id) return `https://youtu.be/${step.video_id}?t=${ts}`;
   return null;
 }
+
+/** A piece of answer text: plain, a `code term`, or a source number. */
+export type AnswerPart =
+  | { kind: "text"; text: string }
+  | { kind: "code"; text: string }
+  | { kind: "cite"; n: number };
+
+const CODE = /(`[^`\n]+`)/;
+// "[2]" or "[1, 3]", with any spaces before it (kept with a number, dropped without).
+const CITE = /(\s*)\[(\d+(?:\s*,\s*\d+)*)\]/g;
+// While streaming, a marker can arrive split across tokens: hide "[" or "[1," at the end.
+const PARTIAL_CITE = /\s*\[[\d,\s]*$/;
+
+/**
+ * Splits an answer into text, code terms and source numbers. Numbers that match
+ * no step (1..stepCount) are dropped, and markers inside code terms are left alone.
+ */
+export function parseAnswer(text: string, stepCount: number, streaming = false): AnswerPart[] {
+  const parts: AnswerPart[] = [];
+  const pieces = text.split(CODE);
+  pieces.forEach((piece, i) => {
+    if (i % 2 === 1) { parts.push({ kind: "code", text: piece.slice(1, -1) }); return; }
+    if (streaming && i === pieces.length - 1) piece = piece.replace(PARTIAL_CITE, "");
+    let last = 0;
+    for (const m of piece.matchAll(CITE)) {
+      const ns = [...new Set(m[2].split(",").map(Number))].filter(n => n >= 1 && n <= stepCount);
+      const before = piece.slice(last, m.index) + (ns.length ? m[1] : "");
+      if (before) parts.push({ kind: "text", text: before });
+      for (const n of ns) parts.push({ kind: "cite", n });
+      last = m.index + m[0].length;
+    }
+    if (piece.slice(last)) parts.push({ kind: "text", text: piece.slice(last) });
+  });
+  return parts;
+}
+
+/** The answer without source numbers, for "Copy answer" and the next question's history. */
+export function stripCitations(text: string): string {
+  return text.split(CODE).map((piece, i) => i % 2 ? piece : piece.replace(CITE, "")).join("");
+}

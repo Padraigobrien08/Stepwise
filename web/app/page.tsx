@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { EXAMPLE_QUESTIONS } from "@/lib/answer";
+import { EXAMPLE_QUESTIONS, stripCitations } from "@/lib/answer";
 import {
   type ConvSummary, loadHistory, loadMessages, makeTitle, persistConversation, removeConversation,
 } from "@/lib/conversations";
@@ -140,7 +140,7 @@ export default function Page() {
       const historyMsgs = messagesRef.current
         .filter(m => !m.loading && (m.text || m.result?.answer))
         .slice(-6)
-        .map(m => ({ role: m.role, text: m.text ?? m.result?.answer ?? "" }));
+        .map(m => ({ role: m.role, text: m.text ?? stripCitations(m.result?.answer ?? "") }));
 
       const res = await fetch("/api/query", {
         method: "POST",
