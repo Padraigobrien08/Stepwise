@@ -280,6 +280,38 @@ So the fetch is not what holds q22 back: the cross-encoder's ranking is. Fetchin
 more only gives it more candidates to rank above the answer, for twice the
 re-ranking work. FETCH_K stays at 15. The next experiment is the re-ranker itself.
 
+### Re-rank by step: four cross-encoders (2026-12-23)
+
+A comparison on 2026-12-21 (`scripts/compare_rerankers.py`) kept the current
+re-ranker, `ms-marco-MiniLM-L6-v2`. It measured tutorials only, because there were
+no step labels yet. The fetch experiment above showed the failure now is the
+ordering of the 15 fetched steps: q22's answer was fetched and ranked last.
+
+**Measure.** For each model and each labelled question, the 15 nearest steps are
+ordered by the model's score. A step hit is a labelled answering step in the top 5.
+No score gates, since each model has its own scale, so the current model's count
+here can differ from the eval's 25. It is measured the same way as the others,
+which is what the comparison needs. Also kept: held-out AUC (answerable vs
+uncovered, q26–q56) and median CPU time per search, on this laptop with 4 threads.
+
+**Rule**, set before the run. It trades accuracy against speed, as asked:
+
+1. A model can replace the current one only if it gets at least 2 more step hits,
+   its held-out AUC is no lower, and it takes at most 1.5 s per search.
+2. Of the models that qualify, pick the fastest whose step hits are within 1 of
+   the best.
+3. If none qualifies, keep the current model.
+
+The earlier comparison's limit was 0.5 s. It is raised to 1.5 s here on purpose,
+because accuracy is now measured by step. That decision was made knowing
+`bge-reranker-v2-m3` took about 1 s before, so it is not blind.
+
+**Prediction:** `bge-reranker-v2-m3` gets the most step hits, at least 2 more than
+the current model, and qualifies. `MiniLM-L12` and `bge-reranker-base` are within 1
+of the current model. Of the target questions, v2-m3 recovers q22.
+
+**Result:** pending.
+
 ## Remaining failure modes
 
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable

@@ -8,7 +8,9 @@ re-ranker gives an answerable question a higher best score than an uncovered one
 so the main measure is AUC: how often that is true over all such pairs (0.5 is
 chance). It needs no score threshold, which matters because each model scores on its
 own scale. ``top_step`` is how often an answerable question's best-scoring step comes
-from a tutorial that answers it.
+from a tutorial that answers it. ``step_hits`` is how often a step labelled as
+answering it (expected_steps) is among its TOP_K best-scoring candidates. That is
+measured before any score gate, since each model's gates would sit on its own scale.
 
 No database and no Claude calls. Downloads about 3.5 GB of models the first time.
 """
@@ -23,7 +25,7 @@ from eval_corpus import read
 from sentence_transformers import CrossEncoder
 
 from stepwise.indexing.indexer import _get_text_model
-from stepwise.retrieval.retriever import FETCH_K
+from stepwise.retrieval.retriever import FETCH_K, TOP_K
 
 QUERIES = Path(__file__).parent / "eval_queries.json"
 RESULTS = Path(__file__).parent.parent / "docs" / "eval" / "reranker_comparison.json"
@@ -42,18 +44,25 @@ def auc(positive: list[float], negative: list[float]) -> float:
     return wins / (len(positive) * len(negative))
 
 
+def hit(row: dict) -> bool:
+    """An answering step is among the TOP_K best-scoring candidates."""
+    return row["step_rank"] is not None and row["step_rank"] <= TOP_K
+
+
 def summarise(rows: list[dict]) -> dict:
     covered = [r for r in rows if r["covered"]]
+    labelled = [r for r in covered if r["labelled"]]
     return {
         "auc": round(auc([r["best"] for r in covered],
                          [r["best"] for r in rows if not r["covered"]]), 3),
         "top_step": f"{sum(r['right_tutorial'] for r in covered)}/{len(covered)}",
+        "step_hits": f"{sum(hit(r) for r in labelled)}/{len(labelled)}",
     }
 
 
 def main() -> None:
     queries = json.loads(QUERIES.read_text())["queries"]
-    steps = [(t.meta["video_id"], f"{s.title}. {s.description}")
+    steps = [(t.meta["video_id"], f"{s.title}. {s.description}", s.step_number)
              for t, _images in read() for s in t.steps]
     encode = _get_text_model().encode
     step_vectors = encode([text for _, text in steps], normalize_embeddings=True)
@@ -70,11 +79,17 @@ def main() -> None:
             scores = model.predict(pairs, activation_fn=torch.nn.Identity())
             seconds.append(time.perf_counter() - start)
             best = int(np.argmax(scores))
+            order = [candidates[i] for i in np.argsort(-scores)]
+            answering = set(query.get("expected_steps", []))
             rows.append({
                 "id": query["id"],
                 "covered": query["coverage"] != "none",
                 "best": round(float(scores[best]), 3),
                 "right_tutorial": steps[candidates[best]][0] in query["expected_video_ids"],
+                "labelled": bool(answering),
+                # Rank of the first answering step once the model orders the candidates.
+                "step_rank": next((rank for rank, i in enumerate(order, 1)
+                                   if f"{steps[i][0]}#{steps[i][2]}" in answering), None),
             })
         results[name] = {
             "revision": revision,
