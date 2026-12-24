@@ -113,6 +113,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A follow-up question no longer sends itself twice. The chat page used to include
+  the question being asked in its history, which took one of the 4 history messages
+  the answer prompt keeps and pushed an older exchange out.
+
 - In a container with a CPU limit, PyTorch now uses as many threads as the limit
   allows instead of one per core of the machine. In a 1-CPU container on a 6-core
   machine, re-ranking a search took 1,288 ms with 6 threads and 336 ms with 1.

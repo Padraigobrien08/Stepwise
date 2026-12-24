@@ -143,3 +143,18 @@ export function parseAnswer(text: string, stepCount: number, streaming = false):
 export function stripCitations(text: string): string {
   return text.split(CODE).map((piece, i) => i % 2 ? piece : piece.replace(CITE, "")).join("");
 }
+
+type HistoryMessage = { role: "user" | "assistant"; text?: string; loading?: boolean; result?: { answer: string } };
+
+/**
+ * What the API gets as history: the last 6 messages that have text, without source
+ * numbers. Pass only the messages before the question being asked: the API adds
+ * that question itself, so including it would send it twice and push an older
+ * exchange out of the 4 messages the answer prompt keeps.
+ */
+export function historyFor(messages: HistoryMessage[]): { role: "user" | "assistant"; text: string }[] {
+  return messages
+    .filter(m => !m.loading && (m.text || m.result?.answer))
+    .slice(-6)
+    .map(m => ({ role: m.role, text: m.text ?? stripCitations(m.result?.answer ?? "") }));
+}

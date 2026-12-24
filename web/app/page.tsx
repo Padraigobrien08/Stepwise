@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { EXAMPLE_QUESTIONS, stripCitations } from "@/lib/answer";
+import { EXAMPLE_QUESTIONS, historyFor } from "@/lib/answer";
 import {
   type ConvSummary, loadHistory, loadMessages, makeTitle, persistConversation, removeConversation,
 } from "@/lib/conversations";
@@ -130,17 +130,14 @@ export default function Page() {
 
     const userMsg: Message = { id: crypto.randomUUID(), role: "user", text: q, scopedTitle: scoped?.title };
     const pendingId = crypto.randomUUID();
-    const next = [...messagesRef.current, userMsg, { id: pendingId, role: "assistant" as const, loading: true }];
+    const earlier = messagesRef.current;
+    const next = [...earlier, userMsg, { id: pendingId, role: "assistant" as const, loading: true }];
     setMessages(next); messagesRef.current = next;
     setInput("");
     if (textareaRef.current) textareaRef.current.style.height = "auto";
 
     try {
-      // History: the last 6 messages (3 exchanges) before the pending placeholder.
-      const historyMsgs = messagesRef.current
-        .filter(m => !m.loading && (m.text || m.result?.answer))
-        .slice(-6)
-        .map(m => ({ role: m.role, text: m.text ?? stripCitations(m.result?.answer ?? "") }));
+      const historyMsgs = historyFor(earlier);
 
       const res = await fetch("/api/query", {
         method: "POST",
