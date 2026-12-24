@@ -4,6 +4,8 @@ export type EvalMetrics = {
   answerable_retrieval: { total: number; pass: number; partial: number; pass_rate: number; hit_rate: number };
   no_answer_calibration: { total: number; correct: number; accuracy: number };
   overall_support_success: { total: number; success: number; success_rate: number };
+  /** Runs saved before the step labels (#113) don't have it. */
+  step_retrieval?: { total: number; hit: number; at_1: number; hit_rate: number; tutorial_only: string[] };
   errors: number;
   bleed_queries: number;
 };

@@ -69,6 +69,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The eval pages follow the redesign's rules: hairlines instead of boxed cards and
+  tables, no coloured badges, and only failing verdicts marked. Both now show step
+  retrieval, and a run's page lists the questions that got the right tutorial but
+  no answering step.
+
 - The chat page follows the redesign: one sidebar instead of the header and
   library panel, a question box with a tutorial menu, and answers with a video
   strip and step rows for each tutorial. The example questions are ones the
