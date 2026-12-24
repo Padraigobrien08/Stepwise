@@ -8,6 +8,7 @@ import {
   fmtTime,
   groupByTutorial,
   hasVideoTimes,
+  historyFor,
   parseAnswer,
   stripCitations,
   stripFor,
@@ -127,4 +128,23 @@ test("a repeated number in one marker is shown once", () => {
 
 test("stripCitations removes markers but not code", () => {
   assert.equal(stripCitations("Copy the secret [1]. Use `args[1]` [2, 3]."), "Copy the secret. Use `args[1]`.");
+});
+
+test("history is the exchanges before the question being asked, without markers", () => {
+  const past = [
+    { role: "user" as const, text: "q1" },
+    { role: "assistant" as const, result: { answer: "Do it [1]." } },
+    { role: "user" as const, text: "q2" },
+    { role: "assistant" as const, error: "failed" },           // no answer: left out
+  ];
+  assert.deepEqual(historyFor(past), [
+    { role: "user", text: "q1" },
+    { role: "assistant", text: "Do it." },
+    { role: "user", text: "q2" },
+  ]);
+});
+
+test("history keeps only the last 6 messages", () => {
+  const past = Array.from({ length: 10 }, (_, i) => ({ role: "user" as const, text: `q${i}` }));
+  assert.deepEqual(historyFor(past).map(m => m.text), ["q4", "q5", "q6", "q7", "q8", "q9"]);
 });
