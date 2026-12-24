@@ -12,19 +12,20 @@ async function getRun(id: string): Promise<(EvalRun & { cases: EvalCase[] }) | n
   return res.json();
 }
 
+// Words, not coloured chips: only failures are marked, and in text colour.
 const VERDICT_STYLE: Record<EvalCase["verdict"], string> = {
-  PASS: "text-primary bg-primary/10",
-  PARTIAL: "text-soft-foreground bg-secondary",
-  MISS: "text-destructive bg-destructive/10",
-  ERROR: "text-destructive bg-destructive/10",
+  PASS: "text-foreground",
+  PARTIAL: "text-soft-foreground",
+  MISS: "text-destructive",
+  ERROR: "text-destructive",
 };
 
 function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="rounded-xl border border-border/50 bg-card px-4 py-3">
-      <p className="text-sm text-muted-foreground mb-1">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="text-sm text-muted-foreground mt-1">{detail}</p>
+    <div className="py-3 sm:px-5 sm:first:pl-0 border-b sm:border-b-0 sm:border-l sm:first:border-l-0 border-border">
+      <dt className="text-sm text-muted-foreground mb-1">{label}</dt>
+      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+      <dd className="text-sm text-muted-foreground mt-1">{detail}</dd>
     </div>
   );
 }
@@ -47,20 +48,30 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
         {run.dataset_path} ({run.dataset_sha256.slice(0, 8)})
       </p>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-10">
+      <dl className="grid sm:grid-cols-2 lg:grid-cols-5 mb-10">
         <Metric label="Answerable pass" value={`${m.answerable_retrieval.pass_rate}%`}
           detail={`${m.answerable_retrieval.pass} of ${m.answerable_retrieval.total}: top step from an expected tutorial`} />
         <Metric label="In top k" value={`${m.answerable_retrieval.hit_rate}%`}
           detail={`also counts ${m.answerable_retrieval.partial} where it was lower down`} />
         <Metric label="No-answer correct" value={`${m.no_answer_calibration.accuracy}%`}
           detail={`${m.no_answer_calibration.correct} of ${m.no_answer_calibration.total}: returned nothing`} />
+        <Metric label="Answering step" value={m.step_retrieval ? `${m.step_retrieval.hit_rate}%` : "–"}
+          detail={m.step_retrieval
+            ? `${m.step_retrieval.hit} of ${m.step_retrieval.total}: a labelled answering step in the top k`
+            : "not measured: this run is from before the step labels"} />
         <Metric label="Errors" value={String(m.errors)}
           detail={`queries with steps from outside the corpus: ${m.bleed_queries}`} />
-      </div>
+      </dl>
+      {m.step_retrieval?.tutorial_only.length ? (
+        <p className="text-[15px] text-soft-foreground mb-10 -mt-4">
+          Right tutorial, but no answering step: {m.step_retrieval.tutorial_only.join(", ")}
+        </p>
+      ) : null}
 
-      <div className="rounded-xl border border-border/50 overflow-x-auto">
+      {/* Focusable, so the table can be scrolled sideways from the keyboard on a phone. */}
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Every question in this run">
         <table className="w-full text-sm">
-          <thead className="text-left text-sm text-muted-foreground border-b border-border/50">
+          <thead className="text-left text-sm text-muted-foreground border-b border-border whitespace-nowrap">
             <tr>
               <th className="px-4 py-3 font-medium">Case</th>
               <th className="px-4 py-3 font-medium">Question</th>
@@ -71,7 +82,7 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
           </thead>
           <tbody>
             {run.cases.map(c => (
-              <tr key={c.case_id} className="border-b border-border/30 last:border-0 align-top">
+              <tr key={c.case_id} className="border-b border-border last:border-0 align-top">
                 <td className="px-4 py-3 text-sm text-muted-foreground">{c.case_id}</td>
                 <td className="px-4 py-3 max-w-xl">
                   {c.query}
@@ -79,7 +90,7 @@ export default async function EvalRunPage({ params }: { params: Promise<{ id: st
                 </td>
                 <td className="px-4 py-3 text-sm text-muted-foreground">{c.coverage}</td>
                 <td className="px-4 py-3">
-                  <span className={cn("text-sm font-semibold px-1.5 py-0.5 rounded", VERDICT_STYLE[c.verdict])}>
+                  <span className={cn("text-sm font-semibold", VERDICT_STYLE[c.verdict])}>
                     {c.verdict}
                   </span>
                 </td>
