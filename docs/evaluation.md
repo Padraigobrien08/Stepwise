@@ -358,7 +358,29 @@ container, it:
 One CPU of this laptop inside Docker is likely faster than a cloud CPU, so passing
 is necessary but not enough. Failing is decisive.
 
-**Result:** pending.
+**Result: rejected on rules 2 and 3.** The current re-ranker stays.
+
+| In 1 CPU, 2 GB, 1 thread | MiniLM-L6 (current) | bge-reranker-v2-m3 |
+| --- | --- | --- |
+| Loads next to the text encoder | yes | yes |
+| Peak memory | 1,097 MB | 2,349 MB |
+| Median per search (p90) | 336 ms (493 ms) | 11,574 ms (17,740 ms) |
+
+v2-m3 is about 34 times slower than the current model and almost 8 times over the
+limit. Its peak is over the container's 2 GB, yet it wasn't killed. That is likely
+because the reading counts the memory-mapped model file, which the container can
+reclaim, so treat the peak as approximate. It still doesn't leave room for the API.
+
+**Method change, stated plainly.** The first attempt didn't fix the thread count, and
+PyTorch started 6 threads, one per core of the machine, inside a 1-CPU container.
+The current model took 1,288 ms per search that way. v2-m3 was still running at 1.6
+GB after 17 minutes and was stopped. Both were rerun with `OMP_NUM_THREADS=1`, as a
+1-CPU host should be set up. The rule itself didn't change.
+
+**What it leaves.** The step-level gain from v2-m3 (above) is real, but it doesn't
+fit the host chosen for the demo. It might suit a larger host or a GPU. The first
+attempt also showed that the API's thread count should follow the container's CPU
+limit: on this host, the current model runs about 4 times faster with 1 thread.
 
 ## Remaining failure modes
 
