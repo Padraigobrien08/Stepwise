@@ -69,6 +69,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Anthropic SDK goes from 0.116 to 2.16, which sends API version 2026-10-21
+  and the API key as `Authorization: Bearer`. Nothing in the code needed to change:
+  no sampling parameters, documents in assistant turns, citations in user turns,
+  Admin API reads, Text Completions, raw responses or custom HTTP clients. The SDK
+  is now licensed under Apache 2.0 (earlier releases were MIT).
+
 - The eval pages follow the redesign's rules: hairlines instead of boxed cards and
   tables, no coloured badges, and only failing verdicts marked. Both now show step
   retrieval, and a run's page lists the questions that got the right tutorial but
