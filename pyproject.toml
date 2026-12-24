@@ -39,7 +39,7 @@ classifiers = [
     "Topic :: Multimedia :: Video",
 ]
 dependencies = [
-    "anthropic>=0.40.0",
+    "anthropic>=2.16.0",
     "sqlalchemy>=2.0.0",
     "alembic>=1.13.0",
     "psycopg[binary]>=3.2.0",
