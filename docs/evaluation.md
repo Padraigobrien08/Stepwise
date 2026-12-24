@@ -382,6 +382,33 @@ fit the host chosen for the demo. It might suit a larger host or a GPU. The firs
 attempt also showed that the API's thread count should follow the container's CPU
 limit: on this host, the current model runs about 4 times faster with 1 thread.
 
+### Keyword search beside vector search (2026-12-24)
+
+Three answering steps are never among the 15 nearest by vector: q22's "Configure
+Product Pricing" (rank 29), q25's "Explore Billing, Invoicing…" (44) and q45's
+"Checkout Session with Metadata" (34). Postgres full-text search stems "price" and
+"pricing" to the same word, and "invoice" and "invoicing", so it might find the
+first two.
+
+**Measure** (`scripts/compare_fetch.py`, no Claude calls, no pipeline change). For
+each question it fetches candidates three ways: the vector top 15 within
+`MAX_DISTANCE`, as now; the full-text top 15 (`to_tsvector('english')`, the
+question's words OR-ed, ranked by `ts_rank_cd`); and the union of both. Each set is
+re-ranked by the current cross-encoder with its gates and dedup, and the top 5 are
+kept. It reports recall@15 for each fetch, step hits after re-ranking, and how
+many of the 20 uncovered questions return any step.
+
+**Rule**, set before the run: hybrid fetch goes on to a pipeline change only if the
+union gets at least 2 more step hits than vector alone. Otherwise it is rejected,
+and the bottleneck is the re-ranker, not the fetch.
+
+**Prediction:** full-text fetches q22's and q25's answering steps but not q45's,
+which shares no words with its question. After re-ranking the union gains at most
+1 step hit (q22): q25's step scores −6.19, under its keep floor of −3.34. So it is
+likely rejected. Uncovered questions that return steps: no more than one extra.
+
+**Result:** pending.
+
 ## Remaining failure modes
 
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable
