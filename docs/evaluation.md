@@ -407,7 +407,32 @@ which shares no words with its question. After re-ranking the union gains at mos
 1 step hit (q22): q25's step scores −6.19, under its keep floor of −3.34. So it is
 likely rejected. Uncovered questions that return steps: no more than one extra.
 
-**Result:** pending.
+**Result: meets the rule, with a no-answer cost.** Saved in `docs/eval/fetch_comparison.json`.
+The vector row matches the full eval without HyDE (25 step hits; 6 uncovered
+questions return steps), so the script reproduces the pipeline.
+
+| Fetch | Answering step fetched | Step hits | Held-out step hits | Uncovered returning steps |
+| --- | --- | --- | --- | --- |
+| Vector (now) | 26/36 | 25/36 | 11/16 | 6/20 |
+| Keyword only | 32/36 | 29/36 | 11/16 | 9/20 |
+| Union | 32/36 | 28/36 | 11/16 | 9/20 |
+
+- **The union gains q07, q08 and q19** (cancelling or pausing a subscription, and
+  SEPA/BACS). That is 3 more step hits, over the rule's 2.
+- **It costs no-answer accuracy.** Three uncovered questions now return steps: q26
+  (identity documents), q49 (partial refund) and q52 (VAT number on invoices). That
+  is 3 more no-answer misses, against a predicted one at most.
+- **The prediction was mostly wrong.** q22's step is fetched but again loses the
+  re-rank in the union, though keyword alone keeps it. Keyword search didn't reach
+  q25's step: common words like "download" and "Stripe" outrank it, because
+  `ts_rank_cd` doesn't weight words by rarity. It did fetch q45's step, which shared
+  no words in the way predicted, but that step still failed the re-rank. None of the
+  three gains were predicted.
+- **The held-out questions don't move** (11/16 for all three), so the gains are all
+  in q01–q25, the questions the gates were tuned on.
+
+**Decision.** The rule's step-hit bar is met. But stage 2 requires no verdict worse,
+and three no-answer verdicts would be, so the union as measured would not ship.
 
 ## Remaining failure modes
 
