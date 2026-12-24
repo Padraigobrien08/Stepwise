@@ -280,6 +280,108 @@ So the fetch is not what holds q22 back: the cross-encoder's ranking is. Fetchin
 more only gives it more candidates to rank above the answer, for twice the
 re-ranking work. FETCH_K stays at 15. The next experiment is the re-ranker itself.
 
+### Re-rank by step: four cross-encoders (2026-12-23)
+
+A comparison on 2026-12-21 (`scripts/compare_rerankers.py`) kept the current
+re-ranker, `ms-marco-MiniLM-L6-v2`. It measured tutorials only, because there were
+no step labels yet. The fetch experiment above showed the failure now is the
+ordering of the 15 fetched steps: q22's answer was fetched and ranked last.
+
+**Measure.** For each model and each labelled question, the 15 nearest steps are
+ordered by the model's score. A step hit is a labelled answering step in the top 5.
+No score gates, since each model has its own scale, so the current model's count
+here can differ from the eval's 25. It is measured the same way as the others,
+which is what the comparison needs. Also kept: held-out AUC (answerable vs
+uncovered, q26–q56) and median CPU time per search, on this laptop with 4 threads.
+
+**Rule**, set before the run. It trades accuracy against speed, as asked:
+
+1. A model can replace the current one only if it gets at least 2 more step hits,
+   its held-out AUC is no lower, and it takes at most 1.5 s per search.
+2. Of the models that qualify, pick the fastest whose step hits are within 1 of
+   the best.
+3. If none qualifies, keep the current model.
+
+The earlier comparison's limit was 0.5 s. It is raised to 1.5 s here on purpose,
+because accuracy is now measured by step. That decision was made knowing
+`bge-reranker-v2-m3` took about 1 s before, so it is not blind.
+
+**Prediction:** `bge-reranker-v2-m3` gets the most step hits, at least 2 more than
+the current model, and qualifies. `MiniLM-L12` and `bge-reranker-base` are within 1
+of the current model. Of the target questions, v2-m3 recovers q22.
+
+**Result: v2-m3 meets the rule.** Full numbers, with every question's ranks, are in
+`docs/eval/reranker_comparison.json`.
+
+| Model | Step hits (of 36) | Held-out AUC | ms per search |
+| --- | --- | --- | --- |
+| MiniLM-L6 (current) | 28 | 0.779 | 53 |
+| MiniLM-L12 | 28 | 0.783 | 102 |
+| bge-reranker-base | 27 | 0.787 | 315 |
+| bge-reranker-v2-m3 | 30 | 0.829 | 1015 |
+
+- **Gains:** q38 moves its answering step from rank 12 to 3, and q44 from 10 to 3.
+  Six more questions move their answering step up to rank 1 (q04, q05, q15, q21,
+  q29, q41). q14 improves from 9 to 6, still outside the top 5.
+- **Losses:** q19 goes from 2 to 3 and q42 from 1 to 2, both still hits.
+- **Prediction:** right that v2-m3 gets the most step hits and qualifies, and that
+  the other two stay within 1. Wrong about q22. Its answering step is 29th nearest,
+  so it isn't among the 15 any re-ranker sees; the fetch experiment had already
+  shown that. q25 and q45 are out of reach for the same reason.
+- The current model's AUC matches the 21 Dec run exactly (0.865 and 0.779), so the
+  comparison reproduces.
+
+**What this does not decide.** It leaves out the score gates and runs on a laptop.
+Switching is its own change, and must still:
+- re-set `MIN_CE_SCORE` and `CE_DROP_GAP` on v2-m3's score scale;
+- pass the full eval with no verdict worse, the no-answer questions included;
+- check the speed on the deploy host, which is likely slower than this laptop.
+
+If any of these fails, the current model stays.
+
+### Can v2-m3 run on a small host? (2026-12-24)
+
+v2-m3 has 567 M parameters to the current model's 22 M. Before retuning anything
+for it, `scripts/measure_reranker_host.py` runs inside the project's Docker image,
+limited to 1 CPU and 2 GB, the host size chosen for the demo. It loads the text
+encoder and one re-ranker, as the API holds them at query time, then times 36
+searches of 15 candidates each.
+
+**Rule**, set before the run. v2-m3 goes on to the switch only if, in that
+container, it:
+
+1. loads next to the text encoder without being killed for memory;
+2. peaks at no more than 1.6 GB, leaving a fifth of the 2 GB for the API and
+   requests;
+3. takes no more than 1.5 s per search (median).
+
+One CPU of this laptop inside Docker is likely faster than a cloud CPU, so passing
+is necessary but not enough. Failing is decisive.
+
+**Result: rejected on rules 2 and 3.** The current re-ranker stays.
+
+| In 1 CPU, 2 GB, 1 thread | MiniLM-L6 (current) | bge-reranker-v2-m3 |
+| --- | --- | --- |
+| Loads next to the text encoder | yes | yes |
+| Peak memory | 1,097 MB | 2,349 MB |
+| Median per search (p90) | 336 ms (493 ms) | 11,574 ms (17,740 ms) |
+
+v2-m3 is about 34 times slower than the current model and almost 8 times over the
+limit. Its peak is over the container's 2 GB, yet it wasn't killed. That is likely
+because the reading counts the memory-mapped model file, which the container can
+reclaim, so treat the peak as approximate. It still doesn't leave room for the API.
+
+**Method change, stated plainly.** The first attempt didn't fix the thread count, and
+PyTorch started 6 threads, one per core of the machine, inside a 1-CPU container.
+The current model took 1,288 ms per search that way. v2-m3 was still running at 1.6
+GB after 17 minutes and was stopped. Both were rerun with `OMP_NUM_THREADS=1`, as a
+1-CPU host should be set up. The rule itself didn't change.
+
+**What it leaves.** The step-level gain from v2-m3 (above) is real, but it doesn't
+fit the host chosen for the demo. It might suit a larger host or a GPU. The first
+attempt also showed that the API's thread count should follow the container's CPU
+limit: on this host, the current model runs about 4 times faster with 1 thread.
+
 ## Remaining failure modes
 
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable

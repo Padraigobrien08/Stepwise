@@ -1,0 +1,1882 @@
+{
+ "fetch_k": 15,
+ "torch_threads": 4,
+ "models": {
+  "cross-encoder/ms-marco-MiniLM-L6-v2": {
+   "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+   "tuned_on": {
+    "auc": 0.86,
+    "top_step": "18/20",
+    "step_hits": "17/20"
+   },
+   "held_out": {
+    "auc": 0.779,
+    "top_step": "12/16",
+    "step_hits": "11/16"
+   },
+   "all": {
+    "auc": 0.865,
+    "top_step": "30/36",
+    "step_hits": "28/36"
+   },
+   "median_ms_per_search": 53,
+   "questions": [
+    {
+     "id": "q01",
+     "covered": true,
+     "best": 6.643,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q02",
+     "covered": true,
+     "best": 4.648,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q03",
+     "covered": true,
+     "best": 7.304,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q04",
+     "covered": true,
+     "best": 0.403,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 3
+    },
+    {
+     "id": "q05",
+     "covered": true,
+     "best": 6.373,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q06",
+     "covered": true,
+     "best": 4.61,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q07",
+     "covered": true,
+     "best": 2.89,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q08",
+     "covered": true,
+     "best": 1.349,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q09",
+     "covered": false,
+     "best": -6.969,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q10",
+     "covered": false,
+     "best": -9.343,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q11",
+     "covered": true,
+     "best": 5.414,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q12",
+     "covered": true,
+     "best": 3.963,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q13",
+     "covered": true,
+     "best": 1.478,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q14",
+     "covered": true,
+     "best": 5.734,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 9
+    },
+    {
+     "id": "q15",
+     "covered": true,
+     "best": 8.747,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q16",
+     "covered": true,
+     "best": -2.704,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 5
+    },
+    {
+     "id": "q17",
+     "covered": false,
+     "best": 5.607,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q18",
+     "covered": true,
+     "best": 0.588,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q19",
+     "covered": true,
+     "best": -1.543,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q20",
+     "covered": false,
+     "best": -7.109,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q21",
+     "covered": true,
+     "best": 4.705,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q22",
+     "covered": true,
+     "best": 5.915,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q23",
+     "covered": false,
+     "best": -9.402,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q24",
+     "covered": true,
+     "best": 5.149,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q25",
+     "covered": true,
+     "best": 3.656,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q26",
+     "covered": false,
+     "best": 0.985,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q27",
+     "covered": false,
+     "best": -5.668,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q28",
+     "covered": true,
+     "best": -4.822,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q29",
+     "covered": true,
+     "best": 5.846,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q30",
+     "covered": true,
+     "best": 0.084,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q31",
+     "covered": true,
+     "best": -0.944,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q32",
+     "covered": false,
+     "best": -1.46,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q33",
+     "covered": true,
+     "best": 2.251,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q34",
+     "covered": false,
+     "best": -10.706,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q35",
+     "covered": false,
+     "best": -2.619,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q36",
+     "covered": true,
+     "best": 1.148,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q37",
+     "covered": false,
+     "best": -4.29,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q38",
+     "covered": true,
+     "best": -6.478,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 12
+    },
+    {
+     "id": "q39",
+     "covered": true,
+     "best": 4.82,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q40",
+     "covered": true,
+     "best": 4.707,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q41",
+     "covered": true,
+     "best": 0.777,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 4
+    },
+    {
+     "id": "q42",
+     "covered": true,
+     "best": 5.067,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q43",
+     "covered": false,
+     "best": -0.111,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q44",
+     "covered": true,
+     "best": 4.857,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 10
+    },
+    {
+     "id": "q45",
+     "covered": true,
+     "best": -8.119,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q46",
+     "covered": false,
+     "best": -10.46,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q47",
+     "covered": false,
+     "best": -6.061,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q48",
+     "covered": false,
+     "best": -10.771,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q49",
+     "covered": false,
+     "best": -4.298,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q50",
+     "covered": true,
+     "best": 5.558,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q51",
+     "covered": true,
+     "best": -5.832,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q52",
+     "covered": false,
+     "best": -3.848,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q53",
+     "covered": false,
+     "best": -9.467,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q54",
+     "covered": false,
+     "best": -9.465,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q55",
+     "covered": false,
+     "best": -7.635,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q56",
+     "covered": true,
+     "best": -11.196,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": null
+    }
+   ]
+  },
+  "cross-encoder/ms-marco-MiniLM-L12-v2": {
+   "revision": "7b0235231ca2674cb8ca8f022859a6eba2b1c968",
+   "tuned_on": {
+    "auc": 0.91,
+    "top_step": "19/20",
+    "step_hits": "17/20"
+   },
+   "held_out": {
+    "auc": 0.783,
+    "top_step": "11/16",
+    "step_hits": "11/16"
+   },
+   "all": {
+    "auc": 0.871,
+    "top_step": "30/36",
+    "step_hits": "28/36"
+   },
+   "median_ms_per_search": 102,
+   "questions": [
+    {
+     "id": "q01",
+     "covered": true,
+     "best": 6.976,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q02",
+     "covered": true,
+     "best": 5.967,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q03",
+     "covered": true,
+     "best": 7.387,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q04",
+     "covered": true,
+     "best": -1.443,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q05",
+     "covered": true,
+     "best": 7.005,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 3
+    },
+    {
+     "id": "q06",
+     "covered": true,
+     "best": 5.941,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q07",
+     "covered": true,
+     "best": 4.198,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q08",
+     "covered": true,
+     "best": 2.352,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q09",
+     "covered": false,
+     "best": -6.201,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q10",
+     "covered": false,
+     "best": -9.951,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q11",
+     "covered": true,
+     "best": 5.498,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q12",
+     "covered": true,
+     "best": 4.698,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q13",
+     "covered": true,
+     "best": 0.473,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q14",
+     "covered": true,
+     "best": 6.809,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 10
+    },
+    {
+     "id": "q15",
+     "covered": true,
+     "best": 9.161,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q16",
+     "covered": true,
+     "best": -1.557,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 5
+    },
+    {
+     "id": "q17",
+     "covered": false,
+     "best": 5.367,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q18",
+     "covered": true,
+     "best": 0.237,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q19",
+     "covered": true,
+     "best": -3.071,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q20",
+     "covered": false,
+     "best": -7.101,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q21",
+     "covered": true,
+     "best": 6.13,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q22",
+     "covered": true,
+     "best": 7.219,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q23",
+     "covered": false,
+     "best": -9.518,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q24",
+     "covered": true,
+     "best": 5.373,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q25",
+     "covered": true,
+     "best": 2.201,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q26",
+     "covered": false,
+     "best": 1.364,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q27",
+     "covered": false,
+     "best": -4.891,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q28",
+     "covered": true,
+     "best": -4.359,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q29",
+     "covered": true,
+     "best": 6.746,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q30",
+     "covered": true,
+     "best": 0.774,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q31",
+     "covered": true,
+     "best": -1.199,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q32",
+     "covered": false,
+     "best": -1.083,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q33",
+     "covered": true,
+     "best": 2.995,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q34",
+     "covered": false,
+     "best": -10.763,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q35",
+     "covered": false,
+     "best": -1.475,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q36",
+     "covered": true,
+     "best": 1.57,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q37",
+     "covered": false,
+     "best": -3.552,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q38",
+     "covered": true,
+     "best": -5.165,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 11
+    },
+    {
+     "id": "q39",
+     "covered": true,
+     "best": 5.476,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q40",
+     "covered": true,
+     "best": 6.382,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q41",
+     "covered": true,
+     "best": 1.528,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 4
+    },
+    {
+     "id": "q42",
+     "covered": true,
+     "best": 6.231,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q43",
+     "covered": false,
+     "best": -0.176,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q44",
+     "covered": true,
+     "best": 5.621,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 9
+    },
+    {
+     "id": "q45",
+     "covered": true,
+     "best": -7.607,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q46",
+     "covered": false,
+     "best": -10.379,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q47",
+     "covered": false,
+     "best": -5.514,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q48",
+     "covered": false,
+     "best": -10.721,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q49",
+     "covered": false,
+     "best": -3.226,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q50",
+     "covered": true,
+     "best": 5.055,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q51",
+     "covered": true,
+     "best": -7.376,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q52",
+     "covered": false,
+     "best": -3.978,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q53",
+     "covered": false,
+     "best": -9.573,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q54",
+     "covered": false,
+     "best": -9.662,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q55",
+     "covered": false,
+     "best": -9.707,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q56",
+     "covered": true,
+     "best": -11.115,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": null
+    }
+   ]
+  },
+  "BAAI/bge-reranker-base": {
+   "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+   "tuned_on": {
+    "auc": 0.84,
+    "top_step": "17/20",
+    "step_hits": "15/20"
+   },
+   "held_out": {
+    "auc": 0.787,
+    "top_step": "11/16",
+    "step_hits": "12/16"
+   },
+   "all": {
+    "auc": 0.842,
+    "top_step": "28/36",
+    "step_hits": "27/36"
+   },
+   "median_ms_per_search": 315,
+   "questions": [
+    {
+     "id": "q01",
+     "covered": true,
+     "best": 4.505,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q02",
+     "covered": true,
+     "best": 5.345,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q03",
+     "covered": true,
+     "best": 5.329,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q04",
+     "covered": true,
+     "best": 1.084,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q05",
+     "covered": true,
+     "best": 3.821,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q06",
+     "covered": true,
+     "best": 1.06,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q07",
+     "covered": true,
+     "best": 3.525,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q08",
+     "covered": true,
+     "best": 0.498,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q09",
+     "covered": false,
+     "best": -1.582,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q10",
+     "covered": false,
+     "best": -2.286,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q11",
+     "covered": true,
+     "best": 3.965,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q12",
+     "covered": true,
+     "best": 1.856,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q13",
+     "covered": true,
+     "best": -5.226,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q14",
+     "covered": true,
+     "best": 2.792,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 11
+    },
+    {
+     "id": "q15",
+     "covered": true,
+     "best": 8.022,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q16",
+     "covered": true,
+     "best": -0.205,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 5
+    },
+    {
+     "id": "q17",
+     "covered": false,
+     "best": 2.718,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q18",
+     "covered": true,
+     "best": -2.852,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 5
+    },
+    {
+     "id": "q19",
+     "covered": true,
+     "best": -2.01,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 6
+    },
+    {
+     "id": "q20",
+     "covered": false,
+     "best": -6.277,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q21",
+     "covered": true,
+     "best": 3.098,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 8
+    },
+    {
+     "id": "q22",
+     "covered": true,
+     "best": 6.065,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q23",
+     "covered": false,
+     "best": -4.66,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q24",
+     "covered": true,
+     "best": 0.614,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q25",
+     "covered": true,
+     "best": -1.538,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q26",
+     "covered": false,
+     "best": 0.243,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q27",
+     "covered": false,
+     "best": -2.671,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q28",
+     "covered": true,
+     "best": -2.401,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q29",
+     "covered": true,
+     "best": 4.275,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q30",
+     "covered": true,
+     "best": 0.521,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q31",
+     "covered": true,
+     "best": -3.934,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q32",
+     "covered": false,
+     "best": -2.211,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q33",
+     "covered": true,
+     "best": 3.235,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q34",
+     "covered": false,
+     "best": -7.772,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q35",
+     "covered": false,
+     "best": -3.348,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q36",
+     "covered": true,
+     "best": 2.366,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q37",
+     "covered": false,
+     "best": -4.06,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q38",
+     "covered": true,
+     "best": -4.583,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 4
+    },
+    {
+     "id": "q39",
+     "covered": true,
+     "best": 5.392,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q40",
+     "covered": true,
+     "best": 6.101,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q41",
+     "covered": true,
+     "best": 1.521,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q42",
+     "covered": true,
+     "best": 3.296,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q43",
+     "covered": false,
+     "best": -0.725,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q44",
+     "covered": true,
+     "best": 4.378,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 6
+    },
+    {
+     "id": "q45",
+     "covered": true,
+     "best": -4.625,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q46",
+     "covered": false,
+     "best": -5.818,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q47",
+     "covered": false,
+     "best": -2.249,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q48",
+     "covered": false,
+     "best": -7.984,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q49",
+     "covered": false,
+     "best": -0.967,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q50",
+     "covered": true,
+     "best": 3.388,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q51",
+     "covered": true,
+     "best": -2.495,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q52",
+     "covered": false,
+     "best": -2.749,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q53",
+     "covered": false,
+     "best": -8.019,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q54",
+     "covered": false,
+     "best": -5.761,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q55",
+     "covered": false,
+     "best": -3.02,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q56",
+     "covered": true,
+     "best": -7.752,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    }
+   ]
+  },
+  "BAAI/bge-reranker-v2-m3": {
+   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+   "tuned_on": {
+    "auc": 0.93,
+    "top_step": "19/20",
+    "step_hits": "17/20"
+   },
+   "held_out": {
+    "auc": 0.829,
+    "top_step": "12/16",
+    "step_hits": "13/16"
+   },
+   "all": {
+    "auc": 0.894,
+    "top_step": "31/36",
+    "step_hits": "30/36"
+   },
+   "median_ms_per_search": 1015,
+   "questions": [
+    {
+     "id": "q01",
+     "covered": true,
+     "best": 3.288,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q02",
+     "covered": true,
+     "best": 3.642,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q03",
+     "covered": true,
+     "best": 5.034,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q04",
+     "covered": true,
+     "best": -0.501,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q05",
+     "covered": true,
+     "best": 2.486,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q06",
+     "covered": true,
+     "best": -1.069,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q07",
+     "covered": true,
+     "best": -0.737,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q08",
+     "covered": true,
+     "best": -2.705,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q09",
+     "covered": false,
+     "best": -6.942,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q10",
+     "covered": false,
+     "best": -9.366,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q11",
+     "covered": true,
+     "best": -0.991,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q12",
+     "covered": true,
+     "best": 2.189,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q13",
+     "covered": true,
+     "best": -3.221,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q14",
+     "covered": true,
+     "best": -0.042,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 6
+    },
+    {
+     "id": "q15",
+     "covered": true,
+     "best": 5.016,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q16",
+     "covered": true,
+     "best": -3.62,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 5
+    },
+    {
+     "id": "q17",
+     "covered": false,
+     "best": -1.179,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q18",
+     "covered": true,
+     "best": -2.268,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q19",
+     "covered": true,
+     "best": -5.229,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 3
+    },
+    {
+     "id": "q20",
+     "covered": false,
+     "best": -4.983,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q21",
+     "covered": true,
+     "best": 1.424,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q22",
+     "covered": true,
+     "best": 2.372,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q23",
+     "covered": false,
+     "best": -7.802,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q24",
+     "covered": true,
+     "best": 1.757,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q25",
+     "covered": true,
+     "best": -1.717,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q26",
+     "covered": false,
+     "best": -2.424,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q27",
+     "covered": false,
+     "best": -4.473,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q28",
+     "covered": true,
+     "best": -1.772,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q29",
+     "covered": true,
+     "best": 2.815,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q30",
+     "covered": true,
+     "best": -0.207,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q31",
+     "covered": true,
+     "best": -4.896,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q32",
+     "covered": false,
+     "best": -4.696,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q33",
+     "covered": true,
+     "best": -1.014,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q34",
+     "covered": false,
+     "best": -8.85,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q35",
+     "covered": false,
+     "best": -3.91,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q36",
+     "covered": true,
+     "best": -2.699,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q37",
+     "covered": false,
+     "best": -4.639,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q38",
+     "covered": true,
+     "best": -3.663,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 3
+    },
+    {
+     "id": "q39",
+     "covered": true,
+     "best": 3.53,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q40",
+     "covered": true,
+     "best": 4.174,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q41",
+     "covered": true,
+     "best": -2.173,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q42",
+     "covered": true,
+     "best": 2.779,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 2
+    },
+    {
+     "id": "q43",
+     "covered": false,
+     "best": -4.989,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q44",
+     "covered": true,
+     "best": -0.404,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": 3
+    },
+    {
+     "id": "q45",
+     "covered": true,
+     "best": -7.24,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q46",
+     "covered": false,
+     "best": -8.027,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q47",
+     "covered": false,
+     "best": -2.027,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q48",
+     "covered": false,
+     "best": -9.852,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q49",
+     "covered": false,
+     "best": -6.939,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q50",
+     "covered": true,
+     "best": 2.795,
+     "right_tutorial": true,
+     "labelled": true,
+     "step_rank": 1
+    },
+    {
+     "id": "q51",
+     "covered": true,
+     "best": -5.315,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    },
+    {
+     "id": "q52",
+     "covered": false,
+     "best": -6.431,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q53",
+     "covered": false,
+     "best": -7.807,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q54",
+     "covered": false,
+     "best": -7.214,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q55",
+     "covered": false,
+     "best": -5.981,
+     "right_tutorial": false,
+     "labelled": false,
+     "step_rank": null
+    },
+    {
+     "id": "q56",
+     "covered": true,
+     "best": -7.812,
+     "right_tutorial": false,
+     "labelled": true,
+     "step_rank": null
+    }
+   ]
+  }
+ }
+}
