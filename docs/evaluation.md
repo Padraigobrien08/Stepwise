@@ -382,6 +382,65 @@ fit the host chosen for the demo. It might suit a larger host or a GPU. The firs
 attempt also showed that the API's thread count should follow the container's CPU
 limit: on this host, the current model runs about 4 times faster with 1 thread.
 
+### Keyword search beside vector search (2026-12-24)
+
+Three answering steps are never among the 15 nearest by vector: q22's "Configure
+Product Pricing" (rank 29), q25's "Explore Billing, Invoicing…" (44) and q45's
+"Checkout Session with Metadata" (34). Postgres full-text search stems "price" and
+"pricing" to the same word, and "invoice" and "invoicing", so it might find the
+first two.
+
+**Measure** (`scripts/compare_fetch.py`, no Claude calls, no pipeline change). For
+each question it fetches candidates three ways: the vector top 15 within
+`MAX_DISTANCE`, as now; the full-text top 15 (`to_tsvector('english')`, the
+question's words OR-ed, ranked by `ts_rank_cd`); and the union of both. Each set is
+re-ranked by the current cross-encoder with its gates and dedup, and the top 5 are
+kept. It reports recall@15 for each fetch, step hits after re-ranking, and how
+many of the 20 uncovered questions return any step.
+
+**Rule**, set before the run: hybrid fetch goes on to a pipeline change only if the
+union gets at least 2 more step hits than vector alone. Otherwise it is rejected,
+and the bottleneck is the re-ranker, not the fetch.
+
+**Prediction:** full-text fetches q22's and q25's answering steps but not q45's,
+which shares no words with its question. After re-ranking the union gains at most
+1 step hit (q22): q25's step scores −6.19, under its keep floor of −3.34. So it is
+likely rejected. Uncovered questions that return steps: no more than one extra.
+
+**Result: meets the rule, with a no-answer cost.** Saved in `docs/eval/fetch_comparison.json`.
+The vector row matches the full eval without HyDE (25 step hits; 6 uncovered
+questions return steps), so the script reproduces the pipeline.
+
+| Fetch | Answering step fetched | Step hits | Held-out step hits | Uncovered returning steps |
+| --- | --- | --- | --- | --- |
+| Vector (now) | 26/36 | 25/36 | 11/16 | 6/20 |
+| Keyword only | 32/36 | 29/36 | 11/16 | 9/20 |
+| Union | 32/36 | 28/36 | 11/16 | 9/20 |
+
+- **The union gains q07, q08 and q19** (cancelling or pausing a subscription, and
+  SEPA/BACS). That is 3 more step hits, over the rule's 2.
+- **It costs no-answer accuracy.** Three uncovered questions now return steps: q26
+  (identity documents), q49 (partial refund) and q52 (VAT number on invoices). That
+  is 3 more no-answer misses, against a predicted one at most.
+- **The prediction was mostly wrong.** q22's step is fetched but again loses the
+  re-rank in the union, though keyword alone keeps it. Keyword search didn't reach
+  q25's step: common words like "download" and "Stripe" outrank it, because
+  `ts_rank_cd` doesn't weight words by rarity. It did fetch q45's step, which shared
+  no words in the way predicted, but that step still failed the re-rank. None of the
+  three gains were predicted.
+- **The held-out questions don't move** (11/16 for all three), so the gains are all
+  in q01–q25, the questions the gates were tuned on.
+
+**Decision: not taken to stage 2.** The rule's step-hit bar is met. But stage 2
+requires no verdict worse, and three no-answer verdicts would be. All three gains are
+on the questions the gates were tuned on, and held-out step hits don't move. Closing
+the no-answer gap would mean tuning the gates on these same questions. The vector
+fetch stays as it is.
+
+If this is taken up again, the next attempt is true BM25 with rare-word weighting
+(for example `bm25s`), with its own prediction, judged on held-out questions, and
+ideally after more held-out questions have been written.
+
 ## Remaining failure modes
 
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable
