@@ -67,6 +67,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each query log row stores the Claude tokens its query used and what they
   cost (migration `0005`), priced from `stepwise/pricing.py`.
 
+### Removed
+
+- The canned no-API-key demo (`DEMO_MODE`, `docker-compose.demo.yml` and the
+  `demo/` fixtures). The live public demo, with its guardrails, replaces it.
+
 ### Changed
 
 - The Anthropic SDK goes from 0.116 to 2.16, which sends API version 2026-10-21

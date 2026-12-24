@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { DemoBanner } from "@/components/demo-banner";
 import { PublicDemoProvider } from "@/components/public-demo";
 import { ThemeProvider } from "@/components/theme-provider";
 
@@ -34,7 +33,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${hankenGrotesk.variable} ${sourceSerif.variable} h-full`} suppressHydrationWarning>
       <body className="h-full flex flex-col bg-background text-foreground font-sans antialiased">
         <ThemeProvider>
-          <DemoBanner />
           <PublicDemoProvider>
             <main className="flex-1 min-h-0">{children}</main>
           </PublicDemoProvider>
