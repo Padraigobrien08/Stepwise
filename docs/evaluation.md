@@ -431,8 +431,15 @@ questions return steps), so the script reproduces the pipeline.
 - **The held-out questions don't move** (11/16 for all three), so the gains are all
   in q01–q25, the questions the gates were tuned on.
 
-**Decision.** The rule's step-hit bar is met. But stage 2 requires no verdict worse,
-and three no-answer verdicts would be, so the union as measured would not ship.
+**Decision: not taken to stage 2.** The rule's step-hit bar is met. But stage 2
+requires no verdict worse, and three no-answer verdicts would be. All three gains are
+on the questions the gates were tuned on, and held-out step hits don't move. Closing
+the no-answer gap would mean tuning the gates on these same questions. The vector
+fetch stays as it is.
+
+If this is taken up again, the next attempt is true BM25 with rare-word weighting
+(for example `bm25s`), with its own prediction, judged on held-out questions, and
+ideally after more held-out questions have been written.
 
 ## Remaining failure modes
 
