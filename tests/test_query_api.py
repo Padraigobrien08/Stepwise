@@ -88,7 +88,9 @@ class TestQuerySSE:
         assert events[1]["text"] == "Open "
         assert events[2]["text"] == "Refund."
 
-    def test_sse_empty_steps_then_done(self, app_client):
+    def test_sse_empty_steps_is_the_only_event(self, app_client):
+        # With no matching steps, query_steps_stream sends one event and no "done",
+        # so clients must treat the end of the stream as the end of the answer.
         def fake_stream(*_args, **_kwargs):
             yield f"data: {json.dumps({'type': 'steps', 'steps': []})}\n\n"
 
@@ -96,8 +98,7 @@ class TestQuerySSE:
             resp = app_client.post("/query", json={"query": "nothing matches"})
 
         events = self._parse_sse_events(resp.text)
-        assert events[0]["type"] == "steps"
-        assert events[0]["steps"] == []
+        assert events == [{"type": "steps", "steps": []}]
 
     def test_sse_content_type_and_no_cache(self, app_client):
         def fake_stream(*_args, **_kwargs):

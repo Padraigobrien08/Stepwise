@@ -194,7 +194,7 @@ function QueryTable({ logs }: { logs: QueryLog[] }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border/40 bg-muted">
-            <th className="w-8 px-3 py-2.5" />
+            <th className="w-8 px-3 py-2.5"><span className="sr-only">Details</span></th>
             <th className="text-left px-4 py-2.5 text-sm text-muted-foreground font-medium">Query</th>
             <th className="text-right px-4 py-2.5 text-sm text-muted-foreground font-medium whitespace-nowrap">Total</th>
             <th className="text-right px-4 py-2.5 text-sm text-muted-foreground font-medium">Steps</th>

@@ -33,9 +33,9 @@ GREEN_DIM = (0, 90, 52)
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
     """Load a system sans-serif, falling back to Pillow's bitmap default."""
     candidates = [
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf" if bold else "/System/Library/Fonts/Supplemental/Arial.ttf",
+        f"/System/Library/Fonts/Supplemental/Arial{' Bold' if bold else ''}.ttf",
         "/System/Library/Fonts/Helvetica.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf",
     ]
     for path in candidates:
         try:
@@ -101,7 +101,8 @@ def render(filename: str, breadcrumb: str, menu: list[str], active: str,
     # ── DEMO watermark chip (so a screenshot is never mistaken for prod) ────
     chip_w, chip_h = 118, 30
     cx, cy = W - chip_w - 24, 58
-    _rounded(d, [cx, cy, cx + chip_w, cy + chip_h], 15, fill=(24, 40, 32), outline=GREEN_DIM, width=1)
+    _rounded(d, [cx, cy, cx + chip_w, cy + chip_h], 15,
+             fill=(24, 40, 32), outline=GREEN_DIM, width=1)
     d.text((cx + 16, cy + 7), "DEMO DATA", font=f_chip, fill=GREEN)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
