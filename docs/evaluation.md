@@ -339,6 +339,27 @@ Switching is its own change, and must still:
 
 If any of these fails, the current model stays.
 
+### Can v2-m3 run on a small host? (2026-12-24)
+
+v2-m3 has 567 M parameters to the current model's 22 M. Before retuning anything
+for it, `scripts/measure_reranker_host.py` runs inside the project's Docker image,
+limited to 1 CPU and 2 GB, the host size chosen for the demo. It loads the text
+encoder and one re-ranker, as the API holds them at query time, then times 36
+searches of 15 candidates each.
+
+**Rule**, set before the run. v2-m3 goes on to the switch only if, in that
+container, it:
+
+1. loads next to the text encoder without being killed for memory;
+2. peaks at no more than 1.6 GB, leaving a fifth of the 2 GB for the API and
+   requests;
+3. takes no more than 1.5 s per search (median).
+
+One CPU of this laptop inside Docker is likely faster than a cloud CPU, so passing
+is necessary but not enough. Failing is decisive.
+
+**Result:** pending.
+
 ## Remaining failure modes
 
 - **Right tutorial, wrong steps.** Without HyDE (2026-12-23), 29 of 36 answerable
