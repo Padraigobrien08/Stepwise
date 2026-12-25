@@ -4,7 +4,7 @@ Ask a question about a library of tutorial videos and get the steps that answer 
 
 [![CI](https://github.com/Padraigobrien08/Stepwise/actions/workflows/ci.yml/badge.svg)](https://github.com/Padraigobrien08/Stepwise/actions/workflows/ci.yml)
 
-![A cited answer with its steps and screenshots](docs/assets/answer-cited-steps.png)
+![An answer citing three steps from two tutorial videos, each placed on a strip of its video](docs/assets/answer-with-sources.png)
 
 Support and onboarding teams record a lot of screen-share tutorials. The answer someone needs is usually thirty seconds somewhere in a twenty-minute video, and half of it is on screen rather than in what's said. Stepwise turns each video, Notion page or folder of screenshots into timestamped steps, reading the frames as well as the transcript. Ask it a question and it finds the steps that answer it, writes a short answer that cites them by number, and links each one to its moment in the video.
 
