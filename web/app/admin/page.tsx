@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, RefreshCw, ChevronDown, ChevronRight, ThumbsDown, AlertTriangle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -92,9 +92,21 @@ const PHASES = [
 
 function BarChartSVG({ data }: { data: { label: string; count: number }[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  // Draw at the container's real width, so one unit is one pixel and the 13px
+  // labels stay 13px. A fixed viewBox scaled them down to about 9px on a phone.
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(480);
+  const hasData = data.length > 0;  // the box only exists once there is data to draw
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setW(Math.max(Math.round(entry.contentRect.width), 120)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasData]);
   if (!data.length) return <div className="h-32 flex items-center justify-center text-sm text-muted-foreground">No data</div>;
 
-  const W = 480; const H = 120;
+  const H = 120;
   const PL = 28; const PR = 8; const PT = 6; const PB = 22;
   const cW = W - PL - PR; const cH = H - PT - PB;
   const maxVal = Math.max(...data.map(d => d.count), 1);
@@ -105,8 +117,8 @@ function BarChartSVG({ data }: { data: { label: string; count: number }[] }) {
   const labelIdxs = new Set([0, Math.floor(n / 2), n - 1]);
 
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} preserveAspectRatio="xMidYMid meet">
+    <div className="relative" ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block max-w-full">
         {yTicks.map((v, i) => {
           const y = PT + cH - (v / maxVal) * cH;
           return <line key={i} x1={PL} x2={W - PR} y1={y} y2={y} stroke="var(--border)" strokeWidth={1} />;

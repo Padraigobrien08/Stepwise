@@ -148,3 +148,12 @@ test("history keeps only the last 6 messages", () => {
   const past = Array.from({ length: 10 }, (_, i) => ({ role: "user" as const, text: `q${i}` }));
   assert.deepEqual(historyFor(past).map(m => m.text), ["q4", "q5", "q6", "q7", "q8", "q9"]);
 });
+
+test("markdown bold shows as plain text, not asterisks", () => {
+  assert.equal(plain(parseAnswer("Go to **Developers → API Keys** [1].", 1)), "Go to Developers → API Keys <1>.");
+  // Inside a code term, asterisks are code.
+  assert.deepEqual(parseAnswer("Run `a**b**c`.", 1).filter(p => p.kind === "code"), [{ kind: "code", text: "a**b**c" }]);
+  // While streaming, an opening "**" with no close yet is hidden until it closes.
+  assert.equal(plain(parseAnswer("Go to **Develo", 1, true)), "Go to Develo");
+  assert.equal(stripCitations("Go to **Settings** [1]."), "Go to Settings.");
+});

@@ -115,6 +115,10 @@ const CODE = /(`[^`\n]+`)/;
 const CITE = /(\s*)\[(\d+(?:\s*,\s*\d+)*)\]/g;
 // While streaming, a marker can arrive split across tokens: hide "[" or "[1," at the end.
 const PARTIAL_CITE = /\s*\[[\d,\s]*$/;
+// The prompt asks for backticks only, but answers sometimes use markdown bold.
+// It's shown as plain text; an unclosed "**" (mid-stream) is hidden until it closes.
+const BOLD = /\*\*([^*\n]+?)\*\*/g;
+const unbold = (s: string) => s.replace(BOLD, "$1").replace(/\*\*/g, "");
 
 /**
  * Splits an answer into text, code terms and source numbers. Numbers that match
@@ -125,6 +129,7 @@ export function parseAnswer(text: string, stepCount: number, streaming = false):
   const pieces = text.split(CODE);
   pieces.forEach((piece, i) => {
     if (i % 2 === 1) { parts.push({ kind: "code", text: piece.slice(1, -1) }); return; }
+    piece = unbold(piece);
     if (streaming && i === pieces.length - 1) piece = piece.replace(PARTIAL_CITE, "");
     let last = 0;
     for (const m of piece.matchAll(CITE)) {
@@ -141,7 +146,7 @@ export function parseAnswer(text: string, stepCount: number, streaming = false):
 
 /** The answer without source numbers, for "Copy answer" and the next question's history. */
 export function stripCitations(text: string): string {
-  return text.split(CODE).map((piece, i) => i % 2 ? piece : piece.replace(CITE, "")).join("");
+  return text.split(CODE).map((piece, i) => i % 2 ? piece : unbold(piece).replace(CITE, "")).join("");
 }
 
 type HistoryMessage = { role: "user" | "assistant"; text?: string; loading?: boolean; result?: { answer: string } };
