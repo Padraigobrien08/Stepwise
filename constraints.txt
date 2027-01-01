@@ -20,7 +20,7 @@ cuda-toolkit==13.0.2
 defusedxml==0.7.1
 docstring_parser==0.18.0
 fastapi==0.139.0
-filelock==3.29.5
+filelock==4.7.0
 fsspec==2026.6.0
 google-api-core==2.31.0
 google-api-python-client==2.198.0
