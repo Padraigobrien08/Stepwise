@@ -86,7 +86,7 @@ opentelemetry-semantic-conventions==0.67b2
 opentelemetry-util-http==0.67b2
 packaging==26.2
 pgvector==0.5.1
-pillow==12.3.0
+pillow==13.0.0
 proto-plus==1.28.0
 protobuf==7.35.1
 psycopg-binary==3.3.10
