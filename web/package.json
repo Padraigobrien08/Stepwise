@@ -32,7 +32,7 @@
     "eslint-config-next": "16.4.6",
     "shadcn": "^4.23.1",
     "tailwindcss": "^4",
-    "typescript": "^6"
+    "typescript": "^7"
   },
   "overrides": {
     "hono": ">=4.12.25",
